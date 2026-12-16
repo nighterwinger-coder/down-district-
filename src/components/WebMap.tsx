@@ -1,0 +1,280 @@
+import React from 'react';
+import {
+  Check,
+  Coins,
+  Flag,
+  Heart,
+  Skull,
+  Store,
+  Swords,
+  Zap,
+} from 'lucide-react';
+import { HeroDefinition, MapNode, NodeType, UpgradeSticker } from '../game/types';
+import { HeroPortrait, StickerIcon } from './CardArt';
+
+interface WebMapProps {
+  hero: HeroDefinition;
+  hp: number;
+  maxHp: number;
+  gold: number;
+  nodes: MapNode[];
+  currentNodeId: string;
+  stickers: UpgradeSticker[];
+  onEnterNode: (nodeId: string) => void;
+}
+
+const NODE_STYLE: Record<
+  NodeType,
+  { bg: string; iconColor: string; label: string }
+> = {
+  START: { bg: '#d9cbb2', iconColor: '#2a1f18', label: 'Start' },
+  BATTLE: { bg: '#f2e4ca', iconColor: '#8c3329', label: 'Battle' },
+  ELITE: { bg: '#e3cfe6', iconColor: '#5c2d6e', label: 'Elite' },
+  SHOP: { bg: '#dce6d5', iconColor: '#2e5938', label: 'Rest / Shop' },
+  BOSS: { bg: '#f2cb68', iconColor: '#691b14', label: 'Boss' },
+};
+
+const COL_X_PERCENT = [7, 24, 42, 60, 77, 92];
+
+const NodeIcon: React.FC<{ type: NodeType; className?: string }> = ({
+  type,
+  className = 'h-5 w-5',
+}) => {
+  switch (type) {
+    case 'START':
+      return <Flag className={className} />;
+    case 'BATTLE':
+      return <Swords className={className} />;
+    case 'ELITE':
+      return <Skull className={className} />;
+    case 'SHOP':
+      return <Store className={className} />;
+    case 'BOSS':
+      return <Skull className={className} strokeWidth={2.5} />;
+  }
+};
+
+export const WebMap: React.FC<WebMapProps> = ({
+  hero,
+  hp,
+  maxHp,
+  gold,
+  nodes,
+  currentNodeId,
+  stickers,
+  onEnterNode,
+}) => {
+  const currentNode = nodes.find((n) => n.id === currentNodeId);
+  const availableIds = new Set(currentNode?.nextIds ?? []);
+
+  return (
+    <div className="flex h-full w-full flex-col justify-between gap-3 px-4 py-4 sm:px-7 sm:py-5">
+      {/* Top Status Plaque */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Compact Hero card badge */}
+        <div className="paper-shadow-md flex items-center gap-3 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-3 py-1.5">
+          <div className="h-10 w-10 overflow-hidden rounded-[3px] border-2 border-[#2a1f18]">
+            <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
+          </div>
+          <div>
+            <div className="font-display text-sm font-extrabold leading-tight text-[#2a1f18]">
+              {hero.name}
+            </div>
+            <div className="flex items-center gap-3 text-xs font-bold font-mono tabular-nums text-[#2a1f18]">
+              <span className="inline-flex items-center gap-1 text-[#8f2d24]">
+                <Heart className="h-3.5 w-3.5 fill-[#c94e42]" />
+                {hp}/{maxHp}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[#2c5e78]">
+                <Zap className="h-3.5 w-3.5 fill-[#4f8eb0]" />
+                {hero.maxEnergy}
+              </span>
+              <span className="inline-flex items-center gap-1 text-[#8a601b]">
+                <Coins className="h-3.5 w-3.5 fill-[#e5b95c]" />
+                {gold}g
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Map Title Banner */}
+        <div className="paper-shadow-md border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-5 py-2 text-center">
+          <div className="font-display text-lg sm:text-xl font-extrabold text-[#2a1f18] leading-none">
+            Stage 1 District Map
+          </div>
+          <div className="mt-0.5 text-[11px] font-medium text-[#594638]">
+            Pick a highlighted street node to advance
+          </div>
+        </div>
+
+        {/* Quiet Legend */}
+        <div className="paper-shadow-sm hidden lg:flex items-center gap-3 border-2 border-[#2a1f18] bg-[#efe3c8] px-3 py-1.5 text-[11px] font-bold text-[#3f3127] mr-24">
+          <span className="inline-flex items-center gap-1">
+            <Swords className="h-3.5 w-3.5 text-[#8c3329]" /> Battle
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Store className="h-3.5 w-3.5 text-[#2e5938]" /> Shop
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Skull className="h-3.5 w-3.5 text-[#5c2d6e]" /> Elite
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <Skull className="h-3.5 w-3.5 text-[#9c2d17]" /> Boss
+          </span>
+        </div>
+      </div>
+
+      {/* Main Tactile Blueprint Parchment Web Map */}
+      <div className="paper-grain paper-shadow-lg relative flex-1 min-h-[280px] w-full overflow-hidden rounded-[6px] border-[3px] border-[#2a1f18] bg-[#efe4cb] p-3 sm:p-5">
+        {/* Corner masking tape strips */}
+        <div className="pointer-events-none absolute left-4 top-2 h-5 w-16 -rotate-12 bg-[#d9c7a0]/85 border border-[#b09a72]" />
+        <div className="pointer-events-none absolute right-4 top-2 h-5 w-16 rotate-12 bg-[#d9c7a0]/85 border border-[#b09a72]" />
+
+        {/* Subtle grid drafting lines */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #8c7658 1px, transparent 1px), linear-gradient(to bottom, #8c7658 1px, transparent 1px)',
+            backgroundSize: '44px 44px',
+          }}
+        />
+
+        {/* SVG Branching Path Lines */}
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox="0 0 1000 500"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {nodes.map((node) => {
+            const x1 = COL_X_PERCENT[node.col] * 10;
+            const y1 = node.yPercent * 5;
+            return node.nextIds.map((nextId) => {
+              const target = nodes.find((n) => n.id === nextId);
+              if (!target) return null;
+              const x2 = COL_X_PERCENT[target.col] * 10;
+              const y2 = target.yPercent * 5;
+              const isNextChoice = node.id === currentNodeId && availableIds.has(nextId);
+              const isTaken = node.visited && target.visited;
+              const midX = (x1 + x2) / 2;
+
+              return (
+                <path
+                  key={`${node.id}-${nextId}`}
+                  d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
+                  fill="none"
+                  stroke={
+                    isTaken ? '#496b50' : isNextChoice ? '#b8502e' : '#857054'
+                  }
+                  strokeWidth={isNextChoice ? 5 : isTaken ? 4 : 2.5}
+                  strokeDasharray={isTaken ? undefined : '9 7'}
+                  opacity={isTaken || isNextChoice ? 0.95 : 0.55}
+                />
+              );
+            });
+          })}
+        </svg>
+
+        {/* Interactive Paper-Cutout Map Nodes */}
+        <div className="relative h-full w-full">
+          {nodes.map((node) => {
+            const isCurrent = node.id === currentNodeId;
+            const isAvailable = availableIds.has(node.id);
+            const style = NODE_STYLE[node.type];
+            const isBoss = node.type === 'BOSS';
+
+            return (
+              <div
+                key={node.id}
+                className="absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
+                style={{
+                  left: `${COL_X_PERCENT[node.col]}%`,
+                  top: `${node.yPercent}%`,
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={!isAvailable}
+                  onClick={() => onEnterNode(node.id)}
+                  aria-label={`${node.label} (${style.label})${isAvailable ? ' — available' : ''}`}
+                  className={`relative flex items-center justify-center border-[3px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${
+                    isBoss ? 'h-16 w-16 sm:h-[74px] sm:w-[74px] rounded-[10px] rotate-45' : 'h-12 w-12 sm:h-14 sm:w-14 rounded-full'
+                  } ${
+                    isAvailable
+                      ? 'paper-shadow-lg cursor-pointer border-[#b83b32] ring-4 ring-[#f4cb58] scale-110 hover:scale-125'
+                      : isCurrent
+                      ? 'paper-shadow-md border-[#2a1f18] ring-4 ring-[#496b50]/70 cursor-default'
+                      : node.cleared
+                      ? 'border-[#496b50] opacity-75 cursor-default'
+                      : 'border-[#5c4a3a] opacity-65 cursor-not-allowed'
+                  }`}
+                  style={{ backgroundColor: style.bg, color: style.iconColor }}
+                >
+                  <span className={isBoss ? '-rotate-45 flex items-center justify-center' : ''}>
+                    {node.cleared && node.type !== 'START' ? (
+                      <Check className="h-6 w-6 text-[#2f5b38]" strokeWidth={3} />
+                    ) : (
+                      <NodeIcon
+                        type={node.type}
+                        className={isBoss ? 'h-7 w-7' : 'h-5 w-5 sm:h-6 sm:w-6'}
+                      />
+                    )}
+                  </span>
+
+                  {/* "YOU" pin marker above current node */}
+                  {isCurrent && (
+                    <span
+                      className={`paper-shadow-sm absolute -top-7 left-1/2 -translate-x-1/2 border-2 border-[#2a1f18] bg-[#496b50] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider text-[#f5efe2] whitespace-nowrap ${
+                        isBoss ? '-rotate-45' : ''
+                      }`}
+                    >
+                      HERE
+                    </span>
+                  )}
+                </button>
+
+                <div
+                  className={`mt-1.5 px-1.5 py-0.5 text-center text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap ${
+                    isAvailable
+                      ? 'bg-[#f4cb58] border border-[#2a1f18] text-[#2a1f18] paper-shadow-sm'
+                      : 'text-[#3c2f25]'
+                  }`}
+                >
+                  {node.label}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Bottom Collected Passive Stickers Tray */}
+      <div className="paper-shadow-sm flex items-center gap-3 border-2 border-[#2a1f18] bg-[#efe3c8] px-3 py-1.5 overflow-x-auto">
+        <span className="shrink-0 text-[11px] font-extrabold tracking-wide text-[#594638]">
+          Stickers ({stickers.length}):
+        </span>
+        {stickers.length === 0 ? (
+          <span className="text-[11px] text-[#786352]">
+            Win battles or visit shops to collect passive upgrade stickers.
+          </span>
+        ) : (
+          <div className="flex items-center gap-2">
+            {stickers.map((s) => (
+              <div
+                key={s.id}
+                title={`${s.name}: ${s.summary}`}
+                className="flex shrink-0 items-center gap-1.5 border-[1.5px] border-[#2a1f18] bg-[#fbf4e4] px-2 py-0.5 text-[11px] font-bold text-[#2a1f18]"
+              >
+                <span style={{ color: s.tint }}>
+                  <StickerIcon icon={s.icon} className="h-3.5 w-3.5" />
+                </span>
+                <span className="whitespace-nowrap">{s.name}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

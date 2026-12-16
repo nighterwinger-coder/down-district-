@@ -1,0 +1,188 @@
+export type ScreenState =
+  | 'TITLE'
+  | 'CHARACTER_SELECT'
+  | 'MAP'
+  | 'BATTLE'
+  | 'VICTORY_DRAFT'
+  | 'REST_SHOP'
+  | 'RUN_VICTORY'
+  | 'GAME_OVER';
+
+export type ElementType = 'FIRE' | 'SLASH' | 'PIERCE';
+
+export type NodeType = 'START' | 'BATTLE' | 'ELITE' | 'SHOP' | 'BOSS';
+
+export type DioramaMood = 'DAY_ALLEY' | 'DUSK_ELITE' | 'MIDNIGHT_BOSS' | 'WARM_SHOP';
+
+export interface Ability {
+  id: string;
+  name: string;
+  slot: 'STRIKE' | 'SPECIAL' | 'HEAVY';
+  element: ElementType;
+  cost: number;
+  damage: number;
+  aoe?: boolean;
+  bonusBlock?: number;
+  description: string;
+}
+
+export interface HeroDefinition {
+  id: 'mina' | 'cole' | 'bram';
+  name: string;
+  title: string;
+  tagline: string;
+  maxHp: number;
+  maxEnergy: number;
+  guardBlock: number;
+  accentColor: string;
+  abilities: [Ability, Ability, Ability];
+}
+
+export type EnemyArtId =
+  | 'alley_imp'
+  | 'tin_hound'
+  | 'cinder_moth'
+  | 'slate_stalker'
+  | 'gutter_brute'
+  | 'neon_phantom'
+  | 'lampblack_sovereign';
+
+export interface EnemyIntent {
+  kind: 'ATTACK' | 'MULTI' | 'DEFEND_BUFF' | 'HEAVY';
+  damage?: number;
+  hits?: number;
+  block?: number;
+  label: string;
+}
+
+export interface EnemyTemplate {
+  id: string;
+  artId: EnemyArtId;
+  name: string;
+  tier: 'NORMAL' | 'ELITE' | 'BOSS';
+  maxHp: number;
+  weakness: ElementType;
+  goldValue: number;
+  intents: EnemyIntent[];
+}
+
+export interface EnemyInstance extends EnemyTemplate {
+  uid: string;
+  hp: number;
+  block: number;
+  intentIndex: number;
+  downed: boolean;
+  defeated: boolean;
+  hitAnimKey: number;
+  lungeAnimKey: number;
+  guardAnimKey: number;
+  lastAnim?: 'lunge' | 'hit' | 'guard';
+}
+
+export interface MapNode {
+  id: string;
+  col: number;
+  row: number;
+  yPercent: number; // Vertical position inside blueprint map (15..85)
+  type: NodeType;
+  label: string;
+  nextIds: string[];
+  visited: boolean;
+  cleared: boolean;
+}
+
+export interface StickerEffect {
+  allDmg?: number;
+  strikeDmg?: number;
+  fireDmg?: number;
+  slashDmg?: number;
+  pierceDmg?: number;
+  weaknessMultBonus?: number;
+  guardBlock?: number;
+  maxHp?: number;
+  startEnergy?: number;
+  startBlock?: number;
+  goldBonusPct?: number;
+  postBattleHeal?: number;
+  allOutBonus?: number;
+}
+
+export interface UpgradeSticker {
+  id: string;
+  name: string;
+  summary: string;
+  rarity: 'COMMON' | 'RARE';
+  icon:
+    | 'flame'
+    | 'scissors'
+    | 'needle'
+    | 'shield'
+    | 'lantern'
+    | 'stamp'
+    | 'whistle'
+    | 'coin'
+    | 'bookmark'
+    | 'knuckles'
+    | 'armor'
+    | 'star';
+  tint: string;
+  cost: number;
+  effect: StickerEffect;
+}
+
+export interface DamagePopup {
+  id: string;
+  targetId: 'hero' | string; // 'hero' or enemy uid
+  text: string;
+  subtext?: string;
+  variant: 'damage' | 'weak' | 'block' | 'heal' | 'one-more' | 'energy';
+  offsetX: number;
+}
+
+export interface RunStats {
+  enemiesDefeated: number;
+  knockdowns: number;
+  oneMores: number;
+  allOuts: number;
+  totalGoldEarned: number;
+  roomsCleared: number;
+}
+
+export interface BattleSnapshot {
+  enemies: EnemyInstance[];
+  heroHp: number;
+  heroBlock: number;
+  energy: number;
+  turn: number;
+  oneMoreActive: boolean;
+  selectedEnemyUid: string;
+}
+
+export interface ShopSnapshot {
+  rested: boolean;
+  boughtIds: string[];
+  tonicBought: boolean;
+}
+
+export interface SavedRun {
+  version: 1;
+  savedAt: string;
+  screen: 'MAP' | 'BATTLE' | 'VICTORY_DRAFT' | 'REST_SHOP';
+  selectedHeroId: HeroDefinition['id'];
+  hp: number;
+  maxHp: number;
+  gold: number;
+  stickers: UpgradeSticker[];
+  mapNodes: MapNode[];
+  currentNodeId: string;
+  stats: RunStats;
+  roomTitle: string;
+  stageLabel: string;
+  draftChoices: UpgradeSticker[];
+  shopStickers: UpgradeSticker[];
+  lastBattleGold: number;
+  lastBattleHeal: number;
+  battleSnapshot?: BattleSnapshot;
+  shopSnapshot?: ShopSnapshot;
+}
+

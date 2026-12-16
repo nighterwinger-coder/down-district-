@@ -1,0 +1,844 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Coins,
+  CornerDownLeft,
+  Heart,
+  Shield,
+  Sparkles,
+  Store,
+  Skull,
+  Swords,
+} from 'lucide-react';
+import { ELEMENT_META, sumStickerEffects } from '../game/data';
+import { sfx } from '../game/sound';
+import {
+  Ability,
+  BattleSnapshot,
+  DamagePopup,
+  EnemyInstance,
+  HeroDefinition,
+  MapNode,
+  UpgradeSticker,
+} from '../game/types';
+import { ElementIcon, HeroPortrait } from './CardArt';
+import { EnemyCombatCard, HeroCombatCard } from './CombatCard';
+
+interface BattleScreenProps {
+  hero: HeroDefinition;
+  hp: number;
+  maxHp: number;
+  gold: number;
+  roomTitle: string;
+  stageLabel: string;
+  initialEnemies: EnemyInstance[];
+  initialSnapshot?: BattleSnapshot;
+  isPaused: boolean;
+  stickers: UpgradeSticker[];
+  mapNodes: MapNode[];
+  currentNodeId: string;
+  onSnapshotChange: (snapshot: BattleSnapshot) => void;
+  onShakeDiorama: () => void;
+  onUpdateHp: (newHp: number) => void;
+  onStatEvent: (event: 'enemy' | 'knockdown' | 'onemore' | 'allout') => void;
+  onVictory: (remainingHp: number, enemyGold: number) => void;
+  onDefeat: () => void;
+}
+
+let popupCounter = 1;
+
+export const BattleScreen: React.FC<BattleScreenProps> = ({
+  hero,
+  hp: initialHp,
+  maxHp,
+  gold,
+  roomTitle,
+  stageLabel,
+  initialEnemies,
+  initialSnapshot,
+  isPaused,
+  stickers,
+  mapNodes,
+  currentNodeId,
+  onSnapshotChange,
+  onShakeDiorama,
+  onUpdateHp,
+  onStatEvent,
+  onVictory,
+  onDefeat,
+}) => {
+  const mods = useMemo(() => sumStickerEffects(stickers), [stickers]);
+  const turnMaxEnergy = hero.maxEnergy + mods.startEnergy;
+
+  const [enemies, setEnemies] = useState<EnemyInstance[]>(
+    initialSnapshot?.enemies ?? initialEnemies
+  );
+  const [heroHp, setHeroHp] = useState<number>(initialSnapshot?.heroHp ?? initialHp);
+  const [heroBlock, setHeroBlock] = useState<number>(
+    initialSnapshot?.heroBlock ?? mods.startBlock
+  );
+  const [energy, setEnergy] = useState<number>(initialSnapshot?.energy ?? turnMaxEnergy);
+  const [turn, setTurn] = useState<number>(initialSnapshot?.turn ?? 1);
+  const [phase, setPhase] = useState<'PLAYER' | 'ENEMY' | 'RESOLVING'>('PLAYER');
+  const [oneMoreActive, setOneMoreActive] = useState<boolean>(
+    initialSnapshot?.oneMoreActive ?? false
+  );
+  const [selectedEnemyUid, setSelectedEnemyUid] = useState<string>(
+    initialSnapshot?.selectedEnemyUid ?? initialEnemies[0]?.uid ?? ''
+  );
+
+  // Sync live battle snapshot for Save Run & Quit
+  useEffect(() => {
+    onSnapshotChange({
+      enemies,
+      heroHp,
+      heroBlock,
+      energy,
+      turn,
+      oneMoreActive,
+      selectedEnemyUid,
+    });
+  }, [enemies, energy, heroBlock, heroHp, onSnapshotChange, oneMoreActive, selectedEnemyUid, turn]);
+
+  // Animation keys
+  const [heroLungeKey, setHeroLungeKey] = useState(0);
+  const [heroHitKey, setHeroHitKey] = useState(0);
+  const [heroGuardKey, setHeroGuardKey] = useState(0);
+  const [heroLastAnim, setHeroLastAnim] = useState<'idle' | 'lunge' | 'hit' | 'guard'>('idle');
+  const [popups, setPopups] = useState<DamagePopup[]>([]);
+  const [bannerText, setBannerText] = useState<string | null>(null);
+
+  const timersRef = useRef<number[]>([]);
+  const heroHpRef = useRef(heroHp);
+  const heroBlockRef = useRef(heroBlock);
+  const enemiesRef = useRef(enemies);
+  const endingRef = useRef(false);
+
+  useEffect(() => {
+    heroHpRef.current = heroHp;
+  }, [heroHp]);
+
+  useEffect(() => {
+    heroBlockRef.current = heroBlock;
+  }, [heroBlock]);
+
+  useEffect(() => {
+    enemiesRef.current = enemies;
+  }, [enemies]);
+
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  const pushPopup = useCallback(
+    (
+      targetId: 'hero' | string,
+      text: string,
+      variant: DamagePopup['variant'],
+      subtext?: string
+    ) => {
+      const id = `pop-${popupCounter++}`;
+      const offsetX = (Math.random() - 0.5) * 32;
+      setPopups((prev) => [...prev, { id, targetId, text, variant, subtext, offsetX }]);
+      schedule(() => {
+        setPopups((prev) => prev.filter((p) => p.id !== id));
+      }, 1100);
+    },
+    [schedule]
+  );
+
+  const flashBanner = useCallback(
+    (text: string) => {
+      setBannerText(text);
+      schedule(() => {
+        setBannerText((cur) => (cur === text ? null : cur));
+      }, 1100);
+    },
+    [schedule]
+  );
+
+  const livingEnemies = enemies.filter((e) => !e.defeated);
+  const allLivingDowned =
+    livingEnemies.length > 0 && livingEnemies.every((e) => e.downed);
+
+  // Keep selected enemy pointing to a living enemy
+  useEffect(() => {
+    const stillAlive = enemies.some(
+      (e) => e.uid === selectedEnemyUid && !e.defeated
+    );
+    if (!stillAlive) {
+      const standing = enemies.find((e) => !e.defeated && !e.downed);
+      const fallback = enemies.find((e) => !e.defeated);
+      setSelectedEnemyUid(standing?.uid ?? fallback?.uid ?? '');
+    }
+  }, [enemies, selectedEnemyUid]);
+
+  const checkVictory = useCallback(
+    (updatedEnemies: EnemyInstance[]) => {
+      if (endingRef.current) return false;
+      if (updatedEnemies.every((e) => e.defeated)) {
+        endingRef.current = true;
+        setPhase('RESOLVING');
+        sfx.victory();
+        const totalGold = updatedEnemies.reduce((sum, e) => sum + e.goldValue, 0);
+        const bonusGold = Math.round(totalGold * (1 + mods.goldBonusPct / 100));
+        flashBanner('VICTORY!');
+        schedule(() => {
+          onVictory(heroHpRef.current, bonusGold);
+        }, 780);
+        return true;
+      }
+      return false;
+    },
+    [flashBanner, mods.goldBonusPct, onVictory, schedule]
+  );
+
+  const computeAbilityDamage = useCallback(
+    (ability: Ability) => {
+      let base = ability.damage + mods.allDmg;
+      if (ability.slot === 'STRIKE') base += mods.strikeDmg;
+      if (ability.element === 'FIRE') base += mods.fireDmg;
+      if (ability.element === 'SLASH') base += mods.slashDmg;
+      if (ability.element === 'PIERCE') base += mods.pierceDmg;
+      return Math.max(1, Math.round(base));
+    },
+    [mods]
+  );
+
+  const handleUseAbility = useCallback(
+    (ability: Ability) => {
+      if (phase !== 'PLAYER' || endingRef.current) return;
+      const effectiveCost = oneMoreActive ? 0 : ability.cost;
+      if (energy < effectiveCost) return;
+
+      const currentLiving = enemiesRef.current.filter((e) => !e.defeated);
+      if (currentLiving.length === 0) return;
+
+      const targets = ability.aoe
+        ? currentLiving
+        : [
+            currentLiving.find((e) => e.uid === selectedEnemyUid) ??
+              currentLiving[0],
+          ];
+
+      setPhase('RESOLVING');
+      const consumedOneMore = oneMoreActive;
+      if (!consumedOneMore) {
+        setEnergy((prev) => Math.max(0, prev - ability.cost));
+      } else {
+        setOneMoreActive(false);
+      }
+
+      if (ability.bonusBlock) {
+        setHeroBlock((prev) => prev + ability.bonusBlock!);
+        pushPopup('hero', `+${ability.bonusBlock}`, 'block');
+      }
+
+      setHeroLastAnim('lunge');
+      setHeroLungeKey((k) => k + 1);
+      sfx.attack(ability.element);
+
+      schedule(() => {
+        let triggeredNewDown = false;
+        let heavyHit = false;
+        const baseDmg = computeAbilityDamage(ability);
+        const weaknessMult = 1.5 + mods.weaknessMultBonus;
+
+        const nextEnemies = enemiesRef.current.map((enemy) => {
+          if (enemy.defeated) return enemy;
+          const isHit = targets.some((t) => t.uid === enemy.uid);
+          if (!isHit) return enemy;
+
+          const hitsWeakness = enemy.weakness === ability.element;
+          const wasDowned = enemy.downed;
+          const mult = hitsWeakness ? weaknessMult : wasDowned ? 1.25 : 1;
+          const rawDmg = Math.round(baseDmg * mult);
+
+          const absorbed = Math.min(enemy.block, rawDmg);
+          const hpDmg = Math.max(0, rawDmg - absorbed);
+          const nextBlock = enemy.block - absorbed;
+          const nextHp = Math.max(0, enemy.hp - hpDmg);
+          const isDefeated = nextHp <= 0;
+
+          let nextDowned = enemy.downed;
+          if (hitsWeakness && !wasDowned && !isDefeated) {
+            nextDowned = true;
+            triggeredNewDown = true;
+            heavyHit = true;
+            onStatEvent('knockdown');
+          } else if (hitsWeakness && isDefeated && !wasDowned) {
+            // Knocking out with a weakness strike also grants ONE MORE!
+            triggeredNewDown = true;
+            heavyHit = true;
+            onStatEvent('knockdown');
+          }
+
+          if (isDefeated) {
+            onStatEvent('enemy');
+            schedule(() => sfx.enemyDefeat(), 80);
+          }
+
+          pushPopup(
+            enemy.uid,
+            `-${hpDmg}`,
+            hitsWeakness ? 'weak' : 'damage',
+            hitsWeakness ? (isDefeated ? 'CRITICAL!' : 'WEAK! DOWN!') : wasDowned ? 'DOWN HIT' : undefined
+          );
+
+          return {
+            ...enemy,
+            hp: nextHp,
+            block: nextBlock,
+            downed: nextDowned,
+            defeated: isDefeated,
+            hitAnimKey: enemy.hitAnimKey + 1,
+            lastAnim: 'hit' as const,
+          };
+        });
+
+        setEnemies(nextEnemies);
+
+        if (heavyHit) {
+          sfx.weakDown();
+          onShakeDiorama();
+        }
+
+        if (checkVictory(nextEnemies)) {
+          return;
+        }
+
+        if (triggeredNewDown) {
+          setOneMoreActive(true);
+          onStatEvent('onemore');
+          flashBanner('ONE MORE! FREE ACTION');
+          pushPopup('hero', 'ONE MORE!', 'one-more');
+        }
+
+        setPhase('PLAYER');
+      }, 170);
+    },
+    [
+      checkVictory,
+      computeAbilityDamage,
+      energy,
+      flashBanner,
+      mods.weaknessMultBonus,
+      onShakeDiorama,
+      onStatEvent,
+      oneMoreActive,
+      phase,
+      pushPopup,
+      schedule,
+      selectedEnemyUid,
+    ]
+  );
+
+  const handleGuard = useCallback(() => {
+    if (phase !== 'PLAYER' || endingRef.current) return;
+    const gainBlock = hero.guardBlock + mods.guardBlock;
+    sfx.guard();
+    setHeroLastAnim('guard');
+    setHeroGuardKey((k) => k + 1);
+    setHeroBlock((prev) => prev + gainBlock);
+    setEnergy((prev) => Math.min(turnMaxEnergy + 1, prev + 1));
+    if (oneMoreActive) {
+      setOneMoreActive(false);
+    }
+    pushPopup('hero', `+${gainBlock}`, 'block');
+    pushPopup('hero', '+1 EP', 'energy');
+  }, [hero.guardBlock, mods.guardBlock, oneMoreActive, phase, pushPopup, turnMaxEnergy]);
+
+  const handleAllOutAttack = useCallback(() => {
+    if (phase !== 'PLAYER' || !allLivingDowned || endingRef.current) return;
+    setPhase('RESOLVING');
+    setOneMoreActive(false);
+    sfx.allOut();
+    onShakeDiorama();
+    onStatEvent('allout');
+    flashBanner('ALL-OUT ATTACK!');
+    setHeroLastAnim('lunge');
+    setHeroLungeKey((k) => k + 1);
+
+    const allOutDmg = 28 + mods.allOutBonus;
+
+    schedule(() => {
+      const nextEnemies = enemiesRef.current.map((enemy) => {
+        if (enemy.defeated) return enemy;
+        const absorbed = Math.min(enemy.block, allOutDmg);
+        const hpDmg = Math.max(0, allOutDmg - absorbed);
+        const nextHp = Math.max(0, enemy.hp - hpDmg);
+        const isDefeated = nextHp <= 0;
+        if (isDefeated) {
+          onStatEvent('enemy');
+        }
+        pushPopup(enemy.uid, `-${hpDmg}`, 'weak', 'ALL-OUT!');
+        return {
+          ...enemy,
+          hp: nextHp,
+          block: enemy.block - absorbed,
+          downed: isDefeated ? true : false, // Standing back up after taking the All-Out rush
+          defeated: isDefeated,
+          hitAnimKey: enemy.hitAnimKey + 1,
+          lastAnim: 'hit' as const,
+        };
+      });
+
+      setEnemies(nextEnemies);
+      if (checkVictory(nextEnemies)) {
+        return;
+      }
+      setPhase('PLAYER');
+    }, 240);
+  }, [
+    allLivingDowned,
+    checkVictory,
+    flashBanner,
+    mods.allOutBonus,
+    onShakeDiorama,
+    onStatEvent,
+    phase,
+    pushPopup,
+    schedule,
+  ]);
+
+  const handleEndTurn = useCallback(() => {
+    if (phase !== 'PLAYER' || endingRef.current) return;
+    setPhase('ENEMY');
+    setOneMoreActive(false);
+    flashBanner('ENEMY TURN');
+
+    const actingIds = enemiesRef.current
+      .filter((e) => !e.defeated)
+      .map((e) => e.uid);
+
+    let delay = 360;
+
+    actingIds.forEach((uid) => {
+      schedule(() => {
+        if (endingRef.current) return;
+        const enemy = enemiesRef.current.find((e) => e.uid === uid && !e.defeated);
+        if (!enemy) return;
+
+        // Downed enemy skips attack and recovers
+        if (enemy.downed) {
+          pushPopup(enemy.uid, 'RECOVER', 'energy');
+          setEnemies((prev) =>
+            prev.map((e) =>
+              e.uid === uid
+                ? {
+                    ...e,
+                    downed: false,
+                    intentIndex: (e.intentIndex + 1) % e.intents.length,
+                  }
+                : e
+            )
+          );
+          return;
+        }
+
+        const intent = enemy.intents[enemy.intentIndex % enemy.intents.length];
+        // Clear old enemy block at start of its turn, then act
+        setEnemies((prev) =>
+          prev.map((e) =>
+            e.uid === uid
+              ? {
+                  ...e,
+                  block: 0,
+                  lungeAnimKey: intent.damage ? e.lungeAnimKey + 1 : e.lungeAnimKey,
+                  guardAnimKey: intent.block && !intent.damage ? e.guardAnimKey + 1 : e.guardAnimKey,
+                  lastAnim: intent.damage ? ('lunge' as const) : ('guard' as const),
+                }
+              : e
+          )
+        );
+
+        if (intent.block) {
+          pushPopup(enemy.uid, `+${intent.block}`, 'block');
+          setEnemies((prev) =>
+            prev.map((e) => (e.uid === uid ? { ...e, block: intent.block! } : e))
+          );
+        }
+
+        if (intent.damage) {
+          const hits = intent.hits ?? 1;
+          for (let h = 0; h < hits; h++) {
+            schedule(() => {
+              if (endingRef.current) return;
+              const raw = intent.damage!;
+              const currentBlk = heroBlockRef.current;
+              const absorbed = Math.min(currentBlk, raw);
+              const hpLoss = Math.max(0, raw - absorbed);
+              const nextBlk = currentBlk - absorbed;
+              const nextHp = Math.max(0, heroHpRef.current - hpLoss);
+
+              heroBlockRef.current = nextBlk;
+              heroHpRef.current = nextHp;
+              setHeroBlock(nextBlk);
+              setHeroHp(nextHp);
+              onUpdateHp(nextHp);
+              setHeroLastAnim('hit');
+              setHeroHitKey((k) => k + 1);
+
+              if (hpLoss > 0) {
+                sfx.heroHit();
+                pushPopup('hero', `-${hpLoss}`, 'damage');
+              } else {
+                sfx.blocked();
+                pushPopup('hero', 'BLOCKED', 'block');
+              }
+
+              if (nextHp <= 0 && !endingRef.current) {
+                endingRef.current = true;
+                sfx.defeat();
+                flashBanner('DEFEATED');
+                schedule(() => onDefeat(), 760);
+              }
+            }, 140 + h * 200);
+          }
+        }
+
+        // Advance enemy intent
+        setEnemies((prev) =>
+          prev.map((e) =>
+            e.uid === uid
+              ? { ...e, intentIndex: (e.intentIndex + 1) % e.intents.length }
+              : e
+          )
+        );
+      }, delay);
+
+      delay += 640;
+    });
+
+    // Return control to Player
+    schedule(() => {
+      if (endingRef.current || heroHpRef.current <= 0) return;
+      setTurn((t) => t + 1);
+      setHeroBlock(0);
+      setEnergy(turnMaxEnergy);
+      setPhase('PLAYER');
+      flashBanner('PLAYER TURN');
+    }, delay + 140);
+  }, [flashBanner, onDefeat, onUpdateHp, phase, pushPopup, schedule, turnMaxEnergy]);
+
+  // Keyboard shortcuts: 1-3 abilities, 4 guard, E end turn, A all-out
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isPaused || phase !== 'PLAYER' || endingRef.current) return;
+      if (e.key === '1') {
+        handleUseAbility(hero.abilities[0]);
+      } else if (e.key === '2') {
+        handleUseAbility(hero.abilities[1]);
+      } else if (e.key === '3') {
+        handleUseAbility(hero.abilities[2]);
+      } else if (e.key === '4') {
+        handleGuard();
+      } else if (e.key.toLowerCase() === 'e') {
+        handleEndTurn();
+      } else if (e.key.toLowerCase() === 'a' && allLivingDowned) {
+        handleAllOutAttack();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [allLivingDowned, handleAllOutAttack, handleEndTurn, handleGuard, handleUseAbility, hero.abilities, isPaused, phase]);
+
+  // Build compact column-based mini route strip matching the reference bottom parchment
+  const routeSteps = useMemo(() => {
+    const activeNode = mapNodes.find((n) => n.id === currentNodeId);
+    const cols = [0, 1, 2, 3, 4, 5];
+    return cols.map((col) => {
+      const colNodes = mapNodes.filter((n) => n.col === col);
+      const visited = colNodes.find((n) => n.visited);
+      const isCurrent = activeNode?.col === col;
+      const node = visited ?? colNodes[0];
+      return {
+        col,
+        label:
+          col === 0
+            ? 'Start'
+            : col === 5
+            ? 'Boss'
+            : node?.type === 'SHOP'
+            ? 'Shop'
+            : node?.type === 'ELITE'
+            ? 'Elite'
+            : 'Battle',
+        type: node?.type ?? 'BATTLE',
+        isCurrent,
+        cleared: Boolean(visited?.cleared),
+      };
+    });
+  }, [currentNodeId, mapNodes]);
+
+  const outOfEnergyAndActions =
+    phase === 'PLAYER' && energy === 0 && !oneMoreActive && !allLivingDowned;
+
+  return (
+    <div className="relative flex h-full w-full flex-col justify-between px-3 py-2.5 sm:px-5 sm:py-3">
+      {/* Top Perimeter HUD */}
+      <div className="relative z-30 flex items-start justify-between gap-2">
+        {/* Top-left compact hero plaque */}
+        <div className="paper-shadow-md flex items-center gap-2.5 border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-2.5 py-1.5">
+          <div className="h-10 w-10 sm:h-11 sm:w-11 overflow-hidden rounded-[3px] border-2 border-[#2a1f18] bg-[#efe3ca] shrink-0">
+            <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
+          </div>
+          <div className="leading-tight">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#2a1f18] font-mono tabular-nums">
+              <Heart className="h-3.5 w-3.5 fill-[#c94e42] text-[#2a1f18]" />
+              <span>
+                {heroHp}/{maxHp}
+              </span>
+            </div>
+            <div className="mt-0.5 text-[11px] font-bold text-[#2c5e78] font-mono tabular-nums">
+              EP {energy}/{turnMaxEnergy}
+              {oneMoreActive ? ' · FREE' : ''}
+            </div>
+          </div>
+        </div>
+
+        {/* Top-center angled kraft-paper stage banner */}
+        <div className="paper-shadow-md border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-4 sm:px-7 py-1.5 text-center">
+          <div className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#2a1f18] leading-tight whitespace-nowrap">
+            {stageLabel} · {roomTitle}
+          </div>
+          <div className="mt-0.5 flex items-center justify-center gap-3 text-[11px] font-bold tracking-wide font-mono tabular-nums">
+            <span
+              className={
+                phase === 'ENEMY' ? 'text-[#9c2d17]' : 'text-[#2c5e78]'
+              }
+            >
+              {phase === 'ENEMY'
+                ? 'TURN: ENEMY'
+                : oneMoreActive
+                ? 'ONE MORE!'
+                : `TURN ${turn}`}
+            </span>
+            <span aria-hidden="true" className="text-[#a89578]">|</span>
+            <span className="inline-flex items-center gap-1 text-[#825b19]">
+              <Coins className="h-3.5 w-3.5 fill-[#e5b95c]" />
+              {gold}g
+            </span>
+          </div>
+        </div>
+
+        {/* Top-right stickers counter (keeps spacing balanced with Pause & Mute buttons) */}
+        <div className="paper-shadow-sm hidden sm:flex items-center gap-1.5 border-2 border-[#2a1f18] bg-[#efe3c8] px-2.5 py-1.5 text-[11px] font-bold text-[#4a392d] mr-24">
+          <Sparkles className="h-3.5 w-3.5 text-[#a8741e]" />
+          <span className="font-mono tabular-nums">{stickers.length}</span>
+          <span>Stickers</span>
+        </div>
+      </div>
+
+      {/* Center Stage Banner Flash */}
+      {bannerText && (
+        <div className="pointer-events-none fixed left-1/2 top-[22%] z-50 animate-ribbon-pop">
+          <div className="paper-shadow-lg border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 py-2 font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-2 whitespace-nowrap">
+            {bannerText}
+          </div>
+        </div>
+      )}
+
+      {/* Main Battle Field: Hero Card Left, Shadow Monster Cards Right */}
+      <div className="relative z-10 flex flex-1 items-center justify-around gap-3 sm:gap-8 px-1 sm:px-6 md:px-12 pb-1">
+        {/* Left: Player Hero Card */}
+        <div className="flex shrink-0 items-center justify-center">
+          <HeroCombatCard
+            hero={hero}
+            hp={heroHp}
+            maxHp={maxHp}
+            block={heroBlock}
+            energy={energy}
+            maxEnergy={turnMaxEnergy}
+            lungeKey={heroLungeKey}
+            hitKey={heroHitKey}
+            guardKey={heroGuardKey}
+            lastAnim={heroLastAnim}
+            oneMoreActive={oneMoreActive}
+            popups={popups.filter((p) => p.targetId === 'hero')}
+          />
+        </div>
+
+        {/* Right: 1–3 Shadow Monster Cards */}
+        <div className="flex items-center justify-center gap-3 sm:gap-5 md:gap-7">
+          {enemies.map((enemy, idx) => (
+            <EnemyCombatCard
+              key={enemy.uid}
+              enemy={enemy}
+              index={idx}
+              selected={enemy.uid === selectedEnemyUid}
+              canTarget={phase === 'PLAYER'}
+              onSelect={() => {
+                sfx.cardClick();
+                setSelectedEnemyUid(enemy.uid);
+              }}
+              popups={popups.filter((p) => p.targetId === enemy.uid)}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Bottom Action Deck + Torn Parchment Stage Strip */}
+      <div className="relative z-30 flex flex-col items-center gap-2">
+        {/* Contextual ALL-OUT ATTACK button when every living enemy is DOWN! */}
+        {allLivingDowned && phase === 'PLAYER' && (
+          <button
+            type="button"
+            onClick={handleAllOutAttack}
+            className="cutout-btn mb-1 inline-flex items-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 py-2 font-display text-lg font-extrabold tracking-wide text-[#7c1d15] -rotate-1 cursor-pointer animate-bounce"
+          >
+            <Sparkles className="h-5 w-5 fill-[#d94d26] text-[#2a1f18]" />
+            <span>ALL-OUT ATTACK! (Key A)</span>
+          </button>
+        )}
+
+        {/* Stylized Angled Paper-Cutout Action Buttons */}
+        <div className="flex flex-wrap items-stretch justify-center gap-2 sm:gap-2.5">
+          {hero.abilities.map((ab, idx) => {
+            const meta = ELEMENT_META[ab.element];
+            const cost = oneMoreActive ? 0 : ab.cost;
+            const affordable = phase === 'PLAYER' && energy >= cost;
+            const dmg = computeAbilityDamage(ab);
+            const targetEnemy =
+              enemies.find((e) => e.uid === selectedEnemyUid && !e.defeated) ??
+              livingEnemies[0];
+            const hitsWeakness = ab.aoe
+              ? livingEnemies.some((e) => e.weakness === ab.element && !e.downed)
+              : Boolean(targetEnemy && targetEnemy.weakness === ab.element && !targetEnemy.downed);
+            const tilt =
+              idx === 0 ? '-rotate-1' : idx === 1 ? 'rotate-[0.6deg]' : '-rotate-[0.5deg]';
+
+            return (
+              <button
+                key={ab.id}
+                type="button"
+                disabled={!affordable}
+                onClick={() => handleUseAbility(ab)}
+                className={`cutout-btn relative flex min-w-[116px] sm:min-w-[138px] flex-col items-center justify-between border-[2.5px] px-3 py-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${tilt} ${
+                  hitsWeakness && affordable
+                    ? 'border-[#b83b32] bg-[#fae3a8] ring-2 ring-[#f4cb58]'
+                    : 'border-[#2a1f18] bg-[#f4ebd6]'
+                }`}
+              >
+                {/* Weak match callout */}
+                {hitsWeakness && affordable && (
+                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 border border-[#2a1f18] bg-[#b83b32] px-1.5 py-[1px] text-[9px] font-extrabold tracking-wider text-[#fff4e0] whitespace-nowrap">
+                    WEAK!
+                  </span>
+                )}
+
+                <div className="flex w-full items-center justify-between gap-1 text-[10px] font-mono font-bold text-[#6e5847]">
+                  <span>[{idx + 1}]</span>
+                  <span className={oneMoreActive ? 'text-[#9c2d17]' : 'text-[#2c5e78]'}>
+                    {cost === 0 ? 'FREE' : `${cost} EP`}
+                  </span>
+                </div>
+
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <span
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-[3px] border border-[#2a1f18]"
+                    style={{ backgroundColor: meta.bg, color: meta.color }}
+                  >
+                    <ElementIcon element={ab.element} className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="font-display text-sm font-extrabold text-[#2a1f18] whitespace-nowrap">
+                    {ab.name}
+                  </span>
+                </div>
+
+                <div className="mt-0.5 text-[10px] font-bold text-[#523f31] whitespace-nowrap">
+                  {dmg} {meta.label}
+                  {ab.aoe ? ' · All' : ''}
+                  {ab.bonusBlock ? ` · +${ab.bonusBlock}B` : ''}
+                </div>
+              </button>
+            );
+          })}
+
+          {/* Guard Button */}
+          <button
+            type="button"
+            disabled={phase !== 'PLAYER'}
+            onClick={handleGuard}
+            className="cutout-btn relative flex min-w-[108px] sm:min-w-[122px] flex-col items-center justify-between border-[2.5px] border-[#2a1f18] bg-[#e2e9e2] px-3 py-2 text-center rotate-[0.8deg] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+          >
+            <div className="flex w-full items-center justify-between text-[10px] font-mono font-bold text-[#4a5d4e]">
+              <span>[4]</span>
+              <span>+1 EP</span>
+            </div>
+            <div className="mt-0.5 flex items-center gap-1.5">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-[3px] border border-[#2a1f18] bg-[#cddccf] text-[#2e5438]">
+                <Shield className="h-3.5 w-3.5" />
+              </span>
+              <span className="font-display text-sm font-extrabold text-[#2a1f18] whitespace-nowrap">
+                Guard
+              </span>
+            </div>
+            <div className="mt-0.5 text-[10px] font-bold text-[#3f5243] whitespace-nowrap">
+              +{hero.guardBlock + mods.guardBlock} Block
+            </div>
+          </button>
+
+          {/* End Turn Button */}
+          <button
+            type="button"
+            disabled={phase !== 'PLAYER'}
+            onClick={handleEndTurn}
+            className={`cutout-btn relative flex min-w-[102px] sm:min-w-[116px] flex-col items-center justify-center border-[2.5px] px-3 py-2 text-center -rotate-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${
+              outOfEnergyAndActions
+                ? 'border-[#2a1f18] bg-[#c96244] text-[#fff6e5] ring-2 ring-[#f4cb58]'
+                : 'border-[#2a1f18] bg-[#d9cbb2] text-[#2a1f18]'
+            }`}
+          >
+            <span className="text-[10px] font-mono font-bold opacity-80">[E]</span>
+            <div className="flex items-center gap-1 font-display text-sm font-extrabold whitespace-nowrap">
+              <CornerDownLeft className="h-4 w-4" />
+              <span>End Turn</span>
+            </div>
+          </button>
+        </div>
+
+        {/* Torn-Parchment Mini Route Strip */}
+        <div className="parchment-torn hidden sm:flex items-center gap-2 sm:gap-4 bg-[#efe3c8] px-6 py-1.5 paper-shadow-sm">
+          {routeSteps.map((step, i) => (
+            <React.Fragment key={step.col}>
+              <div
+                className={`flex items-center gap-1 text-[10px] font-extrabold tracking-wide whitespace-nowrap ${
+                  step.isCurrent
+                    ? 'text-[#a8382c]'
+                    : step.cleared
+                    ? 'text-[#496b50]'
+                    : 'text-[#6e5a4a]'
+                }`}
+              >
+                {step.type === 'SHOP' ? (
+                  <Store className="h-3 w-3" />
+                ) : step.type === 'ELITE' || step.type === 'BOSS' ? (
+                  <Skull className="h-3 w-3" />
+                ) : step.type === 'BATTLE' ? (
+                  <Swords className="h-3 w-3" />
+                ) : (
+                  <span className="h-2 w-2 rounded-full bg-current" />
+                )}
+                <span>{step.isCurrent ? `${step.label} (Now)` : step.label}</span>
+              </div>
+              {i < routeSteps.length - 1 && (
+                <span aria-hidden="true" className="text-[10px] text-[#9e896b]">
+                  ----
+                </span>
+              )}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

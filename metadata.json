@@ -1,0 +1,6 @@
+{
+  "name": "Shadowbox District",
+  "description": "A tactile papercraft city-street roguelike RPG with floating tarot cards, branching district maps, weakness knockdowns, and One More bonus turns.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

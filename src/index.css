@@ -1,0 +1,319 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-ui: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Tactile papercraft / cardstock palette */
+  --color-wood-dark: #422b1e;
+  --color-wood-mid: #6b4730;
+  --color-wood-light: #8d6345;
+  --color-cardstock: #f3e9d4;
+  --color-cardstock-warm: #e8d9bd;
+  --color-cardstock-edge: #c7b28f;
+  --color-ink: #2a1f18;
+  --color-ink-soft: #594638;
+  --color-brick: #a2553f;
+  --color-brick-dark: #7d3e2d;
+  --color-ochre: #c38c46;
+  --color-ochre-dark: #97692e;
+  --color-forest: #496b50;
+  --color-forest-dark: #334d39;
+  --color-slate-sky: #4e6b7f;
+  --color-slate-road: #4d5154;
+  --color-sidewalk: #a5a29c;
+  --color-lamp: #f6c96c;
+  --color-crimson: #b83b32;
+  --color-ember: #d45d2a;
+  --color-steel: #3f6a86;
+}
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-ui);
+    background-color: #231914;
+  }
+}
+
+/* Tactile cardstock surface grain */
+.paper-grain {
+  background-image:
+    radial-gradient(rgba(42, 31, 24, 0.045) 1px, transparent 0),
+    radial-gradient(rgba(255, 250, 238, 0.35) 1px, transparent 0);
+  background-size: 14px 14px;
+  background-position: 0 0, 7px 7px;
+}
+
+/* Layered paper drop shadows */
+.paper-shadow-sm {
+  box-shadow:
+    0 2px 0 rgba(42, 31, 24, 0.25),
+    0 4px 10px rgba(18, 12, 8, 0.28);
+}
+
+.paper-shadow-md {
+  box-shadow:
+    0 4px 0 rgba(42, 31, 24, 0.32),
+    0 10px 22px rgba(14, 10, 6, 0.42);
+}
+
+.paper-shadow-lg {
+  box-shadow:
+    0 6px 0 rgba(42, 31, 24, 0.34),
+    0 18px 34px rgba(10, 7, 4, 0.55);
+}
+
+.cutout-btn {
+  box-shadow:
+    0 4px 0 rgba(42, 31, 24, 0.45),
+    0 8px 16px rgba(14, 10, 6, 0.35);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+              filter 140ms ease;
+}
+
+.cutout-btn:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow:
+    0 7px 0 rgba(42, 31, 24, 0.45),
+    0 12px 22px rgba(14, 10, 6, 0.4);
+}
+
+.cutout-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.985);
+  box-shadow:
+    0 2px 0 rgba(42, 31, 24, 0.45),
+    0 4px 8px rgba(14, 10, 6, 0.3);
+}
+
+/* Torn parchment edge using subtle clip-path */
+.parchment-torn {
+  clip-path: polygon(
+    0% 4%, 4% 0%, 14% 3%, 28% 0%, 42% 2%, 57% 0%, 71% 3%, 85% 0%, 96% 2%, 100% 0%,
+    99% 25%, 100% 54%, 98% 78%, 100% 98%,
+    92% 100%, 77% 97%, 63% 100%, 48% 98%, 32% 100%, 16% 97%, 5% 100%, 0% 96%,
+    2% 72%, 0% 44%, 1% 20%
+  );
+}
+
+/* Idle hovering animations for floating trading cards */
+@keyframes cardFloatHero {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-9px) rotate(-0.6deg); }
+}
+
+@keyframes cardFloatEnemy {
+  0%, 100% { transform: translateY(0px) rotate(1.6deg); }
+  50% { transform: translateY(-8px) rotate(0.4deg); }
+}
+
+@keyframes cardFloatEnemyAlt {
+  0%, 100% { transform: translateY(-4px) rotate(-1.4deg); }
+  50% { transform: translateY(5px) rotate(-0.4deg); }
+}
+
+.animate-float-hero {
+  animation: cardFloatHero 3.6s ease-in-out infinite;
+}
+
+.animate-float-enemy {
+  animation: cardFloatEnemy 3.3s ease-in-out infinite;
+}
+
+.animate-float-enemy-alt {
+  animation: cardFloatEnemyAlt 3.9s ease-in-out infinite;
+}
+
+/* Attack lunge animations */
+@keyframes heroLunge {
+  0% { transform: translateX(0) rotate(-1.5deg) scale(1); }
+  32% { transform: translateX(88px) translateY(-10px) rotate(8deg) scale(1.07); }
+  65% { transform: translateX(18px) rotate(-3deg) scale(1.02); }
+  100% { transform: translateX(0) rotate(-1.5deg) scale(1); }
+}
+
+@keyframes enemyLunge {
+  0% { transform: translateX(0) rotate(1.6deg) scale(1); }
+  32% { transform: translateX(-82px) translateY(-8px) rotate(-9deg) scale(1.08); }
+  65% { transform: translateX(-16px) rotate(3deg) scale(1.02); }
+  100% { transform: translateX(0) rotate(1.6deg) scale(1); }
+}
+
+.animate-lunge-hero {
+  animation: heroLunge 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-lunge-enemy {
+  animation: enemyLunge 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Hit shake and flash feedback */
+@keyframes cardHitShake {
+  0% { transform: translateX(0) rotate(0deg); filter: brightness(1); }
+  15% { transform: translateX(-12px) rotate(-5deg); filter: brightness(1.65) contrast(1.1); }
+  35% { transform: translateX(11px) rotate(5deg); filter: brightness(1.35); }
+  55% { transform: translateX(-8px) rotate(-3deg); filter: brightness(1.1); }
+  75% { transform: translateX(5px) rotate(2deg); filter: brightness(1); }
+  100% { transform: translateX(0) rotate(0deg); filter: brightness(1); }
+}
+
+.animate-hit-shake {
+  animation: cardHitShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+}
+
+/* Knocked-down card tumble */
+@keyframes cardKnockDown {
+  0% { transform: perspective(700px) rotateX(0deg) rotateZ(2deg) translateY(0px); }
+  35% { transform: perspective(700px) rotateX(55deg) rotateZ(12deg) translateY(-10px) scale(0.95); }
+  100% { transform: perspective(700px) rotateX(52deg) rotateZ(8deg) translateY(28px) scale(0.93); }
+}
+
+.card-down-state {
+  transform: perspective(700px) rotateX(50deg) rotateZ(8deg) translateY(28px) scale(0.92);
+  filter: saturate(0.72) brightness(0.94);
+  transition: transform 360ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 300ms ease;
+}
+
+/* Guard shield pulse */
+@keyframes guardPop {
+  0% { transform: scale(0.94); }
+  45% { transform: scale(1.06) translateY(-6px); }
+  100% { transform: scale(1); }
+}
+
+.animate-guard-pop {
+  animation: guardPop 320ms cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+/* Floating damage numbers */
+@keyframes damageFloat {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.55) rotate(-8deg); }
+  18% { opacity: 1; transform: translate(-50%, -18px) scale(1.18) rotate(-4deg); }
+  45% { opacity: 1; transform: translate(-50%, -34px) scale(1) rotate(2deg); }
+  100% { opacity: 0; transform: translate(-50%, -68px) scale(0.9) rotate(4deg); }
+}
+
+.animate-damage-float {
+  animation: damageFloat 980ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Banner ribbon pop */
+@keyframes ribbonPop {
+  0% { opacity: 0; transform: translate(-50%, -12px) scale(0.6) rotate(-5deg); }
+  20% { opacity: 1; transform: translate(-50%, 0px) scale(1.08) rotate(-2deg); }
+  80% { opacity: 1; transform: translate(-50%, 0px) scale(1) rotate(-2deg); }
+  100% { opacity: 0; transform: translate(-50%, -16px) scale(0.95) rotate(-2deg); }
+}
+
+.animate-ribbon-pop {
+  animation: ribbonPop 1250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Spinning dizzy stars for downed enemies */
+@keyframes dizzyOrbit {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.animate-dizzy-orbit {
+  animation: dizzyOrbit 3.4s linear infinite;
+}
+
+/* Warm streetlamp ambient flicker */
+@keyframes lampGlow {
+  0%, 100% { opacity: 0.72; }
+  48% { opacity: 0.84; }
+  52% { opacity: 0.68; }
+  75% { opacity: 0.8; }
+}
+
+.animate-lamp-glow {
+  animation: lampGlow 4.5s ease-in-out infinite;
+}
+
+/* Gentle drifting paper dust motes */
+@keyframes moteDrift {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  15% { opacity: 0.5; }
+  85% { opacity: 0.4; }
+  100% { transform: translate(28px, -64px) rotate(90deg); opacity: 0; }
+}
+
+.animate-mote {
+  animation: moteDrift 9s ease-in-out infinite;
+}
+
+/* Defeated enemy fade & fall */
+@keyframes cardDefeat {
+  0% { opacity: 1; transform: scale(1) rotate(0deg); }
+  40% { opacity: 0.85; transform: scale(0.92) rotate(12deg) translateY(10px); }
+  100% { opacity: 0; transform: scale(0.55) rotate(24deg) translateY(70px); }
+}
+
+.animate-card-defeat {
+  animation: cardDefeat 480ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-hero,
+  .animate-float-enemy,
+  .animate-float-enemy-alt,
+  .animate-dizzy-orbit,
+  .animate-lamp-glow,
+  .animate-mote {
+    animation: none !important;
+  }
+}
+
+/* Wooden frame bevel highlights */
+.wood-frame-outer {
+  background:
+    repeating-linear-gradient(
+      92deg,
+      rgba(30, 18, 10, 0.09) 0px,
+      rgba(30, 18, 10, 0.09) 2px,
+      transparent 2px,
+      transparent 9px
+    ),
+    linear-gradient(155deg, #8b6040 0%, #6b452c 45%, #4a2e1d 100%);
+  box-shadow:
+    inset 0 2px 3px rgba(255, 224, 182, 0.25),
+    inset 0 -3px 6px rgba(20, 10, 4, 0.55),
+    0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.wood-inner-shadow {
+  box-shadow:
+    inset 0 18px 28px rgba(18, 11, 7, 0.58),
+    inset 0 -14px 22px rgba(18, 11, 7, 0.45),
+    inset 18px 0 26px rgba(18, 11, 7, 0.52),
+    inset -18px 0 26px rgba(18, 11, 7, 0.52);
+}
+
+/* Enemy card gentle lavender cardstock */
+.card-paper-enemy {
+  background: linear-gradient(165deg, #f3edf3 0%, #e7dce8 65%, #d6c5d8 100%);
+}
+
+/* Hero card warm cream cardstock */
+.card-paper-hero {
+  background: linear-gradient(165deg, #fbf4e4 0%, #f1e3c6 62%, #e2cfa9 100%);
+}
+
+/* Subtle screen shake on heavy impact / All-Out Attack */
+@keyframes dioramaShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(6px, -3px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+
+.animate-diorama-shake {
+  animation: dioramaShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
