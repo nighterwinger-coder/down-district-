@@ -1,6 +1,6 @@
-import { MapNode } from './types';
+import { ElementType, EnemyArtId, MapNode } from './types';
 
-export type AreaTheme = 'CITY_STREET' | 'CANAL_DOCKS';
+export type AreaTheme = 'CITY_STREET' | 'CANAL_DOCKS' | 'ROOFTOP_GARDENS';
 
 export interface EncounterPoolEntry {
   title: string;
@@ -8,12 +8,52 @@ export interface EncounterPoolEntry {
   hpScales?: number[];
 }
 
+export interface VisitTierMultipliers {
+  step: number;
+  hpMultiplier: number;
+  damageMultiplier: number;
+  goldMultiplier: number;
+  bonusGold: {
+    normal: number;
+    elite: number;
+    boss: number;
+  };
+}
+
+export const VISIT_TIER_MULTIPLIERS: VisitTierMultipliers[] = [
+  {
+    step: 1,
+    hpMultiplier: 1,
+    damageMultiplier: 1,
+    goldMultiplier: 1,
+    bonusGold: { normal: 18, elite: 35, boss: 80 },
+  },
+  {
+    step: 2,
+    hpMultiplier: 1.6,
+    damageMultiplier: 1.5,
+    goldMultiplier: 1.2,
+    bonusGold: { normal: 24, elite: 45, boss: 110 },
+  },
+  {
+    step: 3,
+    hpMultiplier: 2.0,
+    damageMultiplier: 1.75,
+    goldMultiplier: 1.4,
+    bonusGold: { normal: 30, elite: 58, boss: 145 },
+  },
+];
+
+export const BRANCH_AREA_NUMBERS = [2, 3];
+export const TOTAL_AREAS_PER_RUN = 3;
+
 export interface AreaDefinition {
   number: number;
   id: string;
   name: string;
   theme: AreaTheme;
   mapHint: string;
+  tagline: string;
   hpMultiplier: number;
   damageMultiplier: number;
   goldMultiplier: number;
@@ -24,6 +64,8 @@ export interface AreaDefinition {
   };
   startLabel: string;
   bossName: string;
+  bossArtId: EnemyArtId;
+  bossWeakness: ElementType;
   nodeLabels: {
     col1: [string, string, string];
     col2Battle: [string, string, string];
@@ -51,6 +93,7 @@ export const AREAS: AreaDefinition[] = [
     name: 'District Alley',
     theme: 'CITY_STREET',
     mapHint: 'Pick a highlighted street node to advance',
+    tagline: 'Cardboard brownstones, warm streetlamps, and lurking shadows.',
     hpMultiplier: 1,
     damageMultiplier: 1,
     goldMultiplier: 1,
@@ -61,6 +104,8 @@ export const AREAS: AreaDefinition[] = [
     },
     startLabel: 'Alley Gate',
     bossName: 'Lampblack Sovereign',
+    bossArtId: 'lampblack_sovereign',
+    bossWeakness: 'SLASH',
     nodeLabels: {
       col1: ['North Stoop', 'Main Alley', 'Drain Walk'],
       col2Battle: ['Brick Row', 'Tram Corner', 'Green Flat'],
@@ -100,8 +145,9 @@ export const AREAS: AreaDefinition[] = [
     name: 'Canal Docks',
     theme: 'CANAL_DOCKS',
     mapHint: 'Pick a highlighted pier node to advance',
-    hpMultiplier: 1.3,
-    damageMultiplier: 1.25,
+    tagline: 'Evening water, iron cranes, corrugated warehouses, and harbor mist.',
+    hpMultiplier: 1.6,
+    damageMultiplier: 1.5,
     goldMultiplier: 1.2,
     bonusGold: {
       normal: 24,
@@ -110,6 +156,8 @@ export const AREAS: AreaDefinition[] = [
     },
     startLabel: 'Pier Gate',
     bossName: 'Canal Leviathan',
+    bossArtId: 'harbor_leviathan',
+    bossWeakness: 'FIRE',
     nodeLabels: {
       col1: ['North Wharf', 'Canal Walk', 'Timber Slip'],
       col2Battle: ['Salt Berth', 'Tug Mooring', 'Lock Yard'],
@@ -143,6 +191,58 @@ export const AREAS: AreaDefinition[] = [
       },
     },
   },
+  {
+    number: 3,
+    id: 'rooftop_gardens',
+    name: 'Rooftop Gardens',
+    theme: 'ROOFTOP_GARDENS',
+    mapHint: 'Pick a highlighted terrace node to advance',
+    tagline: 'Golden-hour greenhouses, cedar pergolas, string lights, and wild vines.',
+    hpMultiplier: 1.6,
+    damageMultiplier: 1.5,
+    goldMultiplier: 1.2,
+    bonusGold: {
+      normal: 24,
+      elite: 45,
+      boss: 110,
+    },
+    startLabel: 'Stairwell Gate',
+    bossName: 'Glasshouse Monarch',
+    bossArtId: 'greenhouse_monarch',
+    bossWeakness: 'PIERCE',
+    nodeLabels: {
+      col1: ['East Planter', 'Ivy Walk', 'Cedar Deck'],
+      col2Battle: ['Herb Bed', 'Sun Arbor', 'Moss Terrace'],
+      col2Shop: ['Seed Stall', 'Tea Pergola', 'Garden Bench'],
+      col3Elite: ['Trellis Arch', 'Clockwork Shed'],
+      col3MidBattle: 'Pollen Bridge',
+      col3MidShop: 'Flower Cart',
+      col3LowShop: 'Clay Kiosk',
+      col4Shop: ['Potting Shed', 'Sun Gazebo'],
+      col4Elite: ['Briar Roof', 'Skylight Rim'],
+      boss: 'Grand Glasshouse',
+    },
+    enemyPools: {
+      normalEarly: [
+        { title: 'Ivy Walk', ids: ['hedge_sprite', 'wind_beetle'], hpScales: [0.95, 0.95] },
+        { title: 'Cedar Deck', ids: ['terracotta_potter', 'hedge_sprite'], hpScales: [0.95, 0.95] },
+      ],
+      normalMid: [
+        { title: 'Sun Arbor', ids: ['hedge_sprite', 'terracotta_potter', 'wind_beetle'] },
+        { title: 'Herb Bed', ids: ['terracotta_potter', 'wind_beetle'] },
+        { title: 'Moss Terrace', ids: ['hedge_sprite', 'wind_beetle'] },
+      ],
+      elite: [
+        { title: 'Trellis Arch', ids: ['trellis_knight', 'hedge_sprite'] },
+        { title: 'Briar Roof', ids: ['trellis_knight', 'wind_beetle'] },
+      ],
+      boss: {
+        title: 'Grand Glasshouse',
+        ids: ['hedge_sprite', 'greenhouse_monarch'],
+        hpScales: [1.05, 1],
+      },
+    },
+  },
 ];
 
 export function getArea(areaNumber?: number): AreaDefinition {
@@ -152,13 +252,15 @@ export function getArea(areaNumber?: number): AreaDefinition {
   return AREAS.find((a) => a.number === areaNumber) ?? AREAS[0];
 }
 
-export function getNextArea(areaNumber: number): AreaDefinition | null {
-  return AREAS.find((a) => a.number === areaNumber + 1) ?? null;
+export function getTierForVisitStep(visitStep: number): VisitTierMultipliers {
+  const clamped = Math.max(1, Math.min(VISIT_TIER_MULTIPLIERS.length, Math.round(visitStep)));
+  return VISIT_TIER_MULTIPLIERS[clamped - 1];
 }
 
-/**
- * Generates a branching 6-column web map using labels for the given area.
- */
+export function getUnvisitedBranchAreas(visitOrder: number[]): number[] {
+  return BRANCH_AREA_NUMBERS.filter((num) => !visitOrder.includes(num));
+}
+
 export function generateAreaMap(areaNumber = 1): MapNode[] {
   const area = getArea(areaNumber);
   const L = area.nodeLabels;
@@ -166,7 +268,7 @@ export function generateAreaMap(areaNumber = 1): MapNode[] {
   const col3Swap = Math.random() > 0.5;
   const col4Swap = Math.random() > 0.5;
 
-  return [
+  const nodes: MapNode[] = [
     {
       id: 'n-0-0',
       col: 0,
@@ -311,4 +413,18 @@ export function generateAreaMap(areaNumber = 1): MapNode[] {
       cleared: false,
     },
   ];
+
+  // Turn 2 non-boss nodes into EVENT nodes, never in the start (col 0) or first (col 1) column
+  const eligible = nodes.filter(
+    (node) => node.col >= 2 && node.type !== 'BOSS' && node.type !== 'START'
+  );
+  for (let i = eligible.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
+  }
+  for (const chosen of eligible.slice(0, 2)) {
+    chosen.type = 'EVENT';
+  }
+
+  return nodes;
 }

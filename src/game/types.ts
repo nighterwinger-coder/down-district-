@@ -4,13 +4,15 @@ export type ScreenState =
   | 'MAP'
   | 'BATTLE'
   | 'VICTORY_DRAFT'
+  | 'AREA_CHOICE'
   | 'REST_SHOP'
+  | 'EVENT'
   | 'RUN_VICTORY'
   | 'GAME_OVER';
 
 export type ElementType = 'FIRE' | 'SLASH' | 'PIERCE';
 
-export type NodeType = 'START' | 'BATTLE' | 'ELITE' | 'SHOP' | 'BOSS';
+export type NodeType = 'START' | 'BATTLE' | 'ELITE' | 'SHOP' | 'EVENT' | 'BOSS';
 
 export type DioramaMood = 'DAY_ALLEY' | 'DUSK_ELITE' | 'MIDNIGHT_BOSS' | 'WARM_SHOP';
 
@@ -50,7 +52,12 @@ export type EnemyArtId =
   | 'fog_eel'
   | 'tar_gull'
   | 'crane_warden'
-  | 'harbor_leviathan';
+  | 'harbor_leviathan'
+  | 'hedge_sprite'
+  | 'terracotta_potter'
+  | 'wind_beetle'
+  | 'trellis_knight'
+  | 'greenhouse_monarch';
 
 export interface EnemyIntent {
   kind: 'ATTACK' | 'MULTI' | 'DEFEND_BUFF' | 'HEAVY';
@@ -171,10 +178,20 @@ export interface ShopSnapshot {
   tonicBought: boolean;
 }
 
+export interface EventSnapshot {
+  nodeId: string;
+  outcome: 'DECISION' | 'AMBUSH' | 'MERCHANT' | 'MINI_BOSS';
+  eventId?: string;
+  resolved?: boolean;
+  chosenChoiceId?: string;
+  resultText?: string;
+  resultSummary?: string;
+}
+
 export interface SavedRun {
   version: 1;
   savedAt: string;
-  screen: 'MAP' | 'BATTLE' | 'VICTORY_DRAFT' | 'REST_SHOP';
+  screen: 'MAP' | 'BATTLE' | 'VICTORY_DRAFT' | 'AREA_CHOICE' | 'REST_SHOP' | 'EVENT';
   selectedHeroId: HeroDefinition['id'];
   hp: number;
   maxHp: number;
@@ -191,7 +208,12 @@ export interface SavedRun {
   lastBattleHeal: number;
   battleSnapshot?: BattleSnapshot;
   shopSnapshot?: ShopSnapshot;
+  eventSnapshot?: EventSnapshot;
+  activeBattleKind?: 'NORMAL' | 'ELITE' | 'BOSS' | 'AMBUSH' | 'MINI_BOSS';
   areaNumber?: number;
   pendingNextArea?: number;
+  pendingChoice?: boolean;
+  visitOrder?: number[];
+  areaChoices?: number[];
 }
 

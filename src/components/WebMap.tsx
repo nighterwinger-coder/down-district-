@@ -4,17 +4,22 @@ import {
   Coins,
   Flag,
   Heart,
+  HelpCircle,
   Skull,
   Store,
   Swords,
   Zap,
 } from 'lucide-react';
+import { AreaTheme } from '../game/areas';
 import { HeroDefinition, MapNode, NodeType, UpgradeSticker } from '../game/types';
 import { HeroPortrait, StickerIcon } from './CardArt';
 
 interface WebMapProps {
   areaNumber: number;
   areaName: string;
+  areaTheme?: AreaTheme;
+  visitStep?: number;
+  totalAreas?: number;
   mapHint: string;
   hero: HeroDefinition;
   hp: number;
@@ -26,6 +31,51 @@ interface WebMapProps {
   onEnterNode: (nodeId: string) => void;
 }
 
+const MAP_THEME_STYLE: Record<
+  AreaTheme,
+  {
+    parchmentBg: string;
+    tapeBg: string;
+    tapeBorder: string;
+    gridLine: string;
+    pathTaken: string;
+    pathNext: string;
+    pathIdle: string;
+    labelText: string;
+  }
+> = {
+  CITY_STREET: {
+    parchmentBg: '#efe4cb',
+    tapeBg: 'rgba(217, 199, 160, 0.85)',
+    tapeBorder: '#b09a72',
+    gridLine: '#8c7658',
+    pathTaken: '#496b50',
+    pathNext: '#b8502e',
+    pathIdle: '#857054',
+    labelText: '#3c2f25',
+  },
+  CANAL_DOCKS: {
+    parchmentBg: '#dfe7e6',
+    tapeBg: 'rgba(176, 196, 198, 0.88)',
+    tapeBorder: '#6f878a',
+    gridLine: '#4c6d75',
+    pathTaken: '#2f5b69',
+    pathNext: '#b84a32',
+    pathIdle: '#617a80',
+    labelText: '#22353d',
+  },
+  ROOFTOP_GARDENS: {
+    parchmentBg: '#e9f0df',
+    tapeBg: 'rgba(202, 212, 174, 0.88)',
+    tapeBorder: '#829463',
+    gridLine: '#5c7848',
+    pathTaken: '#4b6e40',
+    pathNext: '#9c5634',
+    pathIdle: '#71855b',
+    labelText: '#293822',
+  },
+};
+
 const NODE_STYLE: Record<
   NodeType,
   { bg: string; iconColor: string; label: string }
@@ -34,6 +84,7 @@ const NODE_STYLE: Record<
   BATTLE: { bg: '#f2e4ca', iconColor: '#8c3329', label: 'Battle' },
   ELITE: { bg: '#e3cfe6', iconColor: '#5c2d6e', label: 'Elite' },
   SHOP: { bg: '#dce6d5', iconColor: '#2e5938', label: 'Rest / Shop' },
+  EVENT: { bg: '#f5dfc0', iconColor: '#8f4716', label: 'Event' },
   BOSS: { bg: '#f2cb68', iconColor: '#691b14', label: 'Boss' },
 };
 
@@ -52,6 +103,8 @@ const NodeIcon: React.FC<{ type: NodeType; className?: string }> = ({
       return <Skull className={className} />;
     case 'SHOP':
       return <Store className={className} />;
+    case 'EVENT':
+      return <HelpCircle className={className} strokeWidth={2.5} />;
     case 'BOSS':
       return <Skull className={className} strokeWidth={2.5} />;
   }
@@ -60,6 +113,9 @@ const NodeIcon: React.FC<{ type: NodeType; className?: string }> = ({
 export const WebMap: React.FC<WebMapProps> = ({
   areaNumber,
   areaName,
+  areaTheme = 'CITY_STREET',
+  visitStep,
+  totalAreas,
   mapHint,
   hero,
   hp,
@@ -72,6 +128,11 @@ export const WebMap: React.FC<WebMapProps> = ({
 }) => {
   const currentNode = nodes.find((n) => n.id === currentNodeId);
   const availableIds = new Set(currentNode?.nextIds ?? []);
+  const themeStyle = MAP_THEME_STYLE[areaTheme];
+  const headingLabel =
+    visitStep && totalAreas
+      ? `Area ${visitStep} of ${totalAreas} · ${areaName}`
+      : `Area ${areaNumber} · ${areaName}`;
 
   return (
     <div className="flex h-full w-full flex-col justify-between gap-2.5 sm:gap-3 px-2.5 py-2 sm:px-7 sm:py-5">
@@ -109,7 +170,7 @@ export const WebMap: React.FC<WebMapProps> = ({
         {/* Map Title Banner */}
         <div className="paper-shadow-md order-3 w-full sm:order-none sm:w-auto sm:mr-[92px] lg:mr-0 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-5 py-1.5 sm:py-2 text-center">
           <div className="font-display text-base sm:text-xl font-extrabold text-[#2a1f18] leading-none">
-            Area {areaNumber} · {areaName}
+            {headingLabel}
           </div>
           <div className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-[#594638]">
             {mapHint}
@@ -125,6 +186,9 @@ export const WebMap: React.FC<WebMapProps> = ({
             <Store className="h-3.5 w-3.5 text-[#2e5938]" /> Shop
           </span>
           <span className="inline-flex items-center gap-1">
+            <HelpCircle className="h-3.5 w-3.5 text-[#8f4716]" /> Event
+          </span>
+          <span className="inline-flex items-center gap-1">
             <Skull className="h-3.5 w-3.5 text-[#5c2d6e]" /> Elite
           </span>
           <span className="inline-flex items-center gap-1">
@@ -134,18 +198,32 @@ export const WebMap: React.FC<WebMapProps> = ({
       </div>
 
       {/* Main Tactile Blueprint Parchment Web Map */}
-      <div className="paper-grain paper-shadow-lg relative flex-1 min-h-[250px] sm:min-h-[280px] w-full overflow-x-auto overflow-y-hidden rounded-[6px] border-[3px] border-[#2a1f18] bg-[#efe4cb] p-2.5 sm:p-5">
+      <div
+        className="paper-grain paper-shadow-lg relative flex-1 min-h-[250px] sm:min-h-[280px] w-full overflow-x-auto overflow-y-hidden rounded-[6px] border-[3px] border-[#2a1f18] p-2.5 sm:p-5"
+        style={{ backgroundColor: themeStyle.parchmentBg }}
+      >
         <div className="relative h-full min-w-[580px] w-full sm:min-w-0">
           {/* Corner masking tape strips */}
-          <div className="pointer-events-none absolute left-4 top-2 h-5 w-16 -rotate-12 bg-[#d9c7a0]/85 border border-[#b09a72]" />
-          <div className="pointer-events-none absolute right-4 top-2 h-5 w-16 rotate-12 bg-[#d9c7a0]/85 border border-[#b09a72]" />
+          <div
+            className="pointer-events-none absolute left-4 top-2 h-5 w-16 -rotate-12 border"
+            style={{
+              backgroundColor: themeStyle.tapeBg,
+              borderColor: themeStyle.tapeBorder,
+            }}
+          />
+          <div
+            className="pointer-events-none absolute right-4 top-2 h-5 w-16 rotate-12 border"
+            style={{
+              backgroundColor: themeStyle.tapeBg,
+              borderColor: themeStyle.tapeBorder,
+            }}
+          />
 
           {/* Subtle grid drafting lines */}
           <div
             className="pointer-events-none absolute inset-0 opacity-20"
             style={{
-              backgroundImage:
-                'linear-gradient(to right, #8c7658 1px, transparent 1px), linear-gradient(to bottom, #8c7658 1px, transparent 1px)',
+              backgroundImage: `linear-gradient(to right, ${themeStyle.gridLine} 1px, transparent 1px), linear-gradient(to bottom, ${themeStyle.gridLine} 1px, transparent 1px)`,
               backgroundSize: '44px 44px',
             }}
           />
@@ -175,7 +253,11 @@ export const WebMap: React.FC<WebMapProps> = ({
                     d={`M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`}
                     fill="none"
                     stroke={
-                      isTaken ? '#496b50' : isNextChoice ? '#b8502e' : '#857054'
+                      isTaken
+                        ? themeStyle.pathTaken
+                        : isNextChoice
+                        ? themeStyle.pathNext
+                        : themeStyle.pathIdle
                     }
                     strokeWidth={isNextChoice ? 5 : isTaken ? 4 : 2.5}
                     strokeDasharray={isTaken ? undefined : '9 7'}
@@ -248,8 +330,9 @@ export const WebMap: React.FC<WebMapProps> = ({
                     className={`mt-1.5 px-1.5 py-0.5 text-center text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap ${
                       isAvailable
                         ? 'bg-[#f4cb58] border border-[#2a1f18] text-[#2a1f18] paper-shadow-sm'
-                        : 'text-[#3c2f25]'
+                        : ''
                     }`}
+                    style={isAvailable ? undefined : { color: themeStyle.labelText }}
                   >
                     {node.label}
                   </div>

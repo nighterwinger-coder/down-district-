@@ -1,5 +1,6 @@
 import React from 'react';
 import { RotateCcw, Trophy, Skull } from 'lucide-react';
+import { getArea } from '../game/areas';
 import { HeroDefinition, RunStats } from '../game/types';
 import { HeroPortrait } from './CardArt';
 
@@ -8,6 +9,7 @@ interface EndScreenProps {
   areaNumber: number;
   areaName: string;
   bossName: string;
+  visitOrder?: number[];
   hero: HeroDefinition;
   stats: RunStats;
   stickerCount: number;
@@ -19,11 +21,17 @@ export const EndScreen: React.FC<EndScreenProps> = ({
   areaNumber,
   areaName,
   bossName,
+  visitOrder,
   hero,
   stats,
   stickerCount,
   onPlayAgain,
 }) => {
+  const visitStep = visitOrder && visitOrder.length > 0 ? visitOrder.length : areaNumber;
+  const routeText =
+    visitOrder && visitOrder.length > 1
+      ? visitOrder.map((n) => getArea(n).name).join(' → ')
+      : null;
   return (
     <div className="flex h-full w-full items-start sm:items-center justify-center overflow-y-auto px-3 pt-12 pb-5 sm:p-6">
       <div className="paper-grain paper-shadow-lg flex w-full max-w-[520px] flex-col items-center rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f3e9d4] p-5 sm:p-7 text-center my-auto">
@@ -39,12 +47,17 @@ export const EndScreen: React.FC<EndScreenProps> = ({
           {victory ? 'District Saved!' : 'Knocked Out'}
         </h1>
         <div className="mt-1.5 text-xs font-extrabold tracking-wide text-[#8c3d19] font-mono">
-          Area {areaNumber} · {areaName}
+          Area {visitStep} · {areaName}
         </div>
+        {routeText && (
+          <div className="mt-0.5 text-[11px] font-bold text-[#6e5a47]">
+            Route: {routeText}
+          </div>
+        )}
         <p className="mt-1 text-sm font-medium text-[#594638]">
           {victory
-            ? `${hero.name} toppled the ${bossName} and cleared Area ${areaNumber} (${areaName}).`
-            : `${hero.name} fell in Area ${areaNumber}: ${areaName}. Try another route or hero.`}
+            ? `${hero.name} toppled the ${bossName} and cleared all ${visitStep} areas.`
+            : `${hero.name} fell in Area ${visitStep}: ${areaName}. Try another route or hero.`}
         </p>
 
         {/* Mini portrait & run stats */}

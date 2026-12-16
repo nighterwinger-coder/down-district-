@@ -1,4 +1,4 @@
-import { generateAreaMap, getArea } from './areas';
+import { generateAreaMap, getArea, getTierForVisitStep } from './areas';
 import {
   ElementType,
   EnemyInstance,
@@ -254,7 +254,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
       { kind: 'HEAVY', damage: 24, label: 'Eclipse Stamp' },
     ],
   },
-  // Area 2: Canal Docks enemies (before Area 2 multipliers: HP x1.3, DMG x1.25, Gold x1.2)
+  // Area 2: Canal Docks enemies (scaled by visit step multipliers)
   dock_crab: {
     id: 'dock_crab',
     artId: 'dock_crab',
@@ -326,6 +326,78 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
       { kind: 'HEAVY', damage: 25, label: 'Tidal Crash' },
     ],
   },
+  // Area 3: Rooftop Gardens enemies (scaled by visit step multipliers)
+  hedge_sprite: {
+    id: 'hedge_sprite',
+    artId: 'hedge_sprite',
+    name: 'Bramble Sprite',
+    tier: 'NORMAL',
+    maxHp: 82,
+    weakness: 'FIRE',
+    goldValue: 25,
+    intents: [
+      { kind: 'ATTACK', damage: 11, label: 'Thorn Flick' },
+      { kind: 'DEFEND_BUFF', block: 9, damage: 7, label: 'Vine Curl' },
+      { kind: 'MULTI', damage: 5, hits: 2, label: 'Briar Snip' },
+    ],
+  },
+  terracotta_potter: {
+    id: 'terracotta_potter',
+    artId: 'terracotta_potter',
+    name: 'Pottery Golem',
+    tier: 'NORMAL',
+    maxHp: 94,
+    weakness: 'PIERCE',
+    goldValue: 27,
+    intents: [
+      { kind: 'DEFEND_BUFF', block: 11, label: 'Clay Glaze' },
+      { kind: 'ATTACK', damage: 13, label: 'Pot Slam' },
+      { kind: 'DEFEND_BUFF', block: 8, damage: 8, label: 'Shard Toss' },
+    ],
+  },
+  wind_beetle: {
+    id: 'wind_beetle',
+    artId: 'wind_beetle',
+    name: 'Gale Beetle',
+    tier: 'NORMAL',
+    maxHp: 76,
+    weakness: 'SLASH',
+    goldValue: 24,
+    intents: [
+      { kind: 'MULTI', damage: 6, hits: 2, label: 'Wing Rush' },
+      { kind: 'ATTACK', damage: 10, label: 'Horn Dart' },
+      { kind: 'HEAVY', damage: 15, label: 'Gust Ram' },
+    ],
+  },
+  trellis_knight: {
+    id: 'trellis_knight',
+    artId: 'trellis_knight',
+    name: 'Trellis Knight',
+    tier: 'ELITE',
+    maxHp: 175,
+    weakness: 'FIRE',
+    goldValue: 56,
+    intents: [
+      { kind: 'HEAVY', damage: 19, label: 'Shears Cleave' },
+      { kind: 'DEFEND_BUFF', block: 14, damage: 10, label: 'Lattice Guard' },
+      { kind: 'MULTI', damage: 8, hits: 2, label: 'Twin Rake' },
+    ],
+  },
+  greenhouse_monarch: {
+    id: 'greenhouse_monarch',
+    artId: 'greenhouse_monarch',
+    name: 'Glasshouse Monarch',
+    tier: 'BOSS',
+    maxHp: 285,
+    weakness: 'PIERCE',
+    goldValue: 135,
+    intents: [
+      { kind: 'ATTACK', damage: 17, label: 'Petal Lance' },
+      { kind: 'MULTI', damage: 9, hits: 2, label: 'Pollen Gale' },
+      { kind: 'DEFEND_BUFF', block: 16, damage: 11, label: 'Glass Dome' },
+      { kind: 'HEAVY', damage: 25, label: 'Sunburst Fall' },
+    ],
+  },
 };
 
 let uidCounter = 1;
@@ -363,10 +435,13 @@ function instantiateEnemy(
 export function buildEncounter(
   nodeType: 'BATTLE' | 'ELITE' | 'BOSS',
   col: number,
-  areaNumber = 1
+  areaNumber = 1,
+  visitStep = 1
 ): { title: string; enemies: EnemyInstance[] } {
   const area = getArea(areaNumber);
-  const { hpMultiplier, damageMultiplier, goldMultiplier, enemyPools } = area;
+  const tier = getTierForVisitStep(visitStep);
+  const { enemyPools } = area;
+  const { hpMultiplier, damageMultiplier, goldMultiplier } = tier;
 
   if (nodeType === 'BOSS') {
     const bossPool = enemyPools.boss;
@@ -432,6 +507,32 @@ export function buildEncounter(
         goldMultiplier
       )
     ),
+  };
+}
+
+export function buildMiniBossEncounter(
+  areaNumber = 1,
+  visitStep = 1
+): { title: string; enemies: EnemyInstance[] } {
+  const area = getArea(areaNumber);
+  const tier = getTierForVisitStep(visitStep);
+  const { enemyPools } = area;
+  const { hpMultiplier, damageMultiplier, goldMultiplier } = tier;
+  const chosen =
+    enemyPools.elite[Math.floor(Math.random() * enemyPools.elite.length)];
+  const eliteIdx = chosen.ids.findIndex((id) => ENEMY_TEMPLATES[id]?.tier === 'ELITE');
+  const idx = eliteIdx >= 0 ? eliteIdx : 0;
+  const eliteId = chosen.ids[idx];
+  const baseScale = chosen.hpScales?.[idx] ?? 1;
+  const miniBoss = instantiateEnemy(
+    eliteId,
+    baseScale * hpMultiplier * 1.25,
+    damageMultiplier,
+    goldMultiplier
+  );
+  return {
+    title: miniBoss.name,
+    enemies: [miniBoss],
   };
 }
 

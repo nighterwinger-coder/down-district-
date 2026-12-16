@@ -1,27 +1,44 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Volume2, VolumeX } from 'lucide-react';
+import { AreaChoice } from './components/AreaChoice';
 import { BattleScreen } from './components/BattleScreen';
 import { CharacterSelect } from './components/CharacterSelect';
 import { EndScreen } from './components/EndScreen';
+import { EventScreen } from './components/EventScreen';
 import { PauseMenu } from './components/PauseMenu';
 import { RestShop } from './components/RestShop';
 import { ShadowboxDiorama } from './components/ShadowboxDiorama';
 import { TitleScreen } from './components/TitleScreen';
 import { VictoryDraft } from './components/VictoryDraft';
 import { WebMap } from './components/WebMap';
-import { generateAreaMap, getArea, getNextArea } from './game/areas';
+import {
+  generateAreaMap,
+  getArea,
+  getTierForVisitStep,
+  getUnvisitedBranchAreas,
+  TOTAL_AREAS_PER_RUN,
+} from './game/areas';
 import {
   buildEncounter,
+  buildMiniBossEncounter,
   HEROES,
   pickRandomStickers,
+  STICKER_POOL,
   sumStickerEffects,
 } from './game/data';
+import {
+  getDecisionEventById,
+  pickRandomDecisionEvent,
+  resolveEventChoice,
+  rollEventOutcome,
+} from './game/events';
 import { clearSavedRun, loadSavedRun, persistSavedRun } from './game/save';
 import { sfx } from './game/sound';
 import {
   BattleSnapshot,
   DioramaMood,
   EnemyInstance,
+  EventSnapshot,
   HeroDefinition,
   MapNode,
   RunStats,
@@ -49,7 +66,9 @@ function isPausableScreen(
     screen === 'MAP' ||
     screen === 'BATTLE' ||
     screen === 'VICTORY_DRAFT' ||
-    screen === 'REST_SHOP'
+    screen === 'REST_SHOP' ||
+    screen === 'EVENT' ||
+    screen === 'AREA_CHOICE'
   );
 }
 
@@ -70,7 +89,10 @@ export default function App() {
   // Run state
   const [selectedHeroId, setSelectedHeroId] = useState<HeroDefinition['id']>('mina');
   const [areaNumber, setAreaNumber] = useState<number>(1);
+  const [visitOrder, setVisitOrder] = useState<number[]>([1]);
   const [pendingNextArea, setPendingNextArea] = useState<number | null>(null);
+  const [pendingChoice, setPendingChoice] = useState<boolean>(false);
+  const [areaChoices, setAreaChoices] = useState<number[]>([]);
   const [hp, setHp] = useState(HEROES[0].maxHp);
   const [maxHp, setMaxHp] = useState(HEROES[0].maxHp);
   const [gold, setGold] = useState(40);
@@ -91,6 +113,13 @@ export default function App() {
   const [initialShopSnapshot, setInitialShopSnapshot] = useState<
     ShopSnapshot | undefined
   >(undefined);
+  const [eventSnapshot, setEventSnapshot] = useState<EventSnapshot | undefined>(
+    undefined
+  );
+  const [activeBattleKind, setActiveBattleKind] =
+    useState<SavedRun['activeBattleKind']>(undefined);
+  const [lastBattleKind, setLastBattleKind] =
+    useState<SavedRun['activeBattleKind']>(undefined);
   const [lastBattleGold, setLastBattleGold] = useState(0);
   const [lastBattleHeal, setLastBattleHeal] = useState(0);
   const [draftChoices, setDraftChoices] = useState<UpgradeSticker[]>([]);
@@ -104,7 +133,10 @@ export default function App() {
     screen,
     selectedHeroId,
     areaNumber,
+    visitOrder,
     pendingNextArea,
+    pendingChoice,
+    areaChoices,
     hp,
     maxHp,
     gold,
@@ -118,6 +150,8 @@ export default function App() {
     shopStickers,
     lastBattleGold,
     lastBattleHeal,
+    eventSnapshot,
+    activeBattleKind,
   });
 
   useEffect(() => {
@@ -125,7 +159,10 @@ export default function App() {
       screen,
       selectedHeroId,
       areaNumber,
+      visitOrder,
       pendingNextArea,
+      pendingChoice,
+      areaChoices,
       hp,
       maxHp,
       gold,
@@ -139,17 +176,23 @@ export default function App() {
       shopStickers,
       lastBattleGold,
       lastBattleHeal,
+      eventSnapshot,
+      activeBattleKind,
     };
   }, [
+    activeBattleKind,
+    areaChoices,
     areaNumber,
     currentNodeId,
     draftChoices,
+    eventSnapshot,
     gold,
     hp,
     lastBattleGold,
     lastBattleHeal,
     mapNodes,
     maxHp,
+    pendingChoice,
     pendingNextArea,
     roomTitle,
     screen,
@@ -158,6 +201,7 @@ export default function App() {
     stageLabel,
     stats,
     stickers,
+    visitOrder,
   ]);
 
   const autosaveCurrentRun = useCallback(
@@ -180,7 +224,10 @@ export default function App() {
         screen: s.screen,
         selectedHeroId: s.selectedHeroId,
         areaNumber: s.areaNumber,
+        visitOrder: s.visitOrder,
         pendingNextArea: s.pendingNextArea ?? undefined,
+        pendingChoice: s.pendingChoice || undefined,
+        areaChoices: s.areaChoices.length > 0 ? s.areaChoices : undefined,
         hp: activeBattleSnap?.heroHp ?? s.hp,
         maxHp: s.maxHp,
         gold: s.gold,
@@ -196,6 +243,8 @@ export default function App() {
         lastBattleHeal: s.lastBattleHeal,
         battleSnapshot: activeBattleSnap,
         shopSnapshot: activeShopSnap,
+        eventSnapshot: s.eventSnapshot,
+        activeBattleKind: s.screen === 'BATTLE' ? s.activeBattleKind : undefined,
       };
 
       persistSavedRun(runToSave);
@@ -233,16 +282,20 @@ export default function App() {
     }
     autosaveCurrentRun();
   }, [
+    activeBattleKind,
+    areaChoices,
     areaNumber,
     autosaveCurrentRun,
     currentNodeId,
     draftChoices,
+    eventSnapshot,
     gold,
     hp,
     lastBattleGold,
     lastBattleHeal,
     mapNodes,
     maxHp,
+    pendingChoice,
     pendingNextArea,
     roomTitle,
     screen,
@@ -251,9 +304,12 @@ export default function App() {
     stageLabel,
     stats,
     stickers,
+    visitOrder,
   ]);
 
   const currentArea = useMemo(() => getArea(areaNumber), [areaNumber]);
+  const visitStep = Math.max(1, visitOrder.length);
+  const currentTier = useMemo(() => getTierForVisitStep(visitStep), [visitStep]);
 
   const hero = useMemo(
     () => HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0],
@@ -289,7 +345,10 @@ export default function App() {
 
     setIsPaused(false);
     setAreaNumber(1);
+    setVisitOrder([1]);
     setPendingNextArea(null);
+    setPendingChoice(false);
+    setAreaChoices([]);
     setHp(chosenHero.maxHp);
     setMaxHp(chosenHero.maxHp);
     setGold(45);
@@ -301,6 +360,9 @@ export default function App() {
     setStageLabel('AREA 1-0');
     setInitialBattleSnapshot(undefined);
     setInitialShopSnapshot(undefined);
+    setEventSnapshot(undefined);
+    setActiveBattleKind(undefined);
+    setLastBattleKind(undefined);
     battleSnapshotRef.current = undefined;
     shopSnapshotRef.current = undefined;
     setScreen('MAP');
@@ -312,6 +374,7 @@ export default function App() {
       screen: 'MAP',
       selectedHeroId: chosenHero.id,
       areaNumber: 1,
+      visitOrder: [1],
       hp: chosenHero.maxHp,
       maxHp: chosenHero.maxHp,
       gold: 45,
@@ -333,18 +396,33 @@ export default function App() {
   const handleContinueRun = useCallback(() => {
     if (!savedRun) return;
     sfx.nodeSelect();
-    setIsPaused(false);
-    setSelectedHeroId(savedRun.selectedHeroId);
-    setAreaNumber(
+    const restoredArea =
       typeof savedRun.areaNumber === 'number' && savedRun.areaNumber >= 1
         ? savedRun.areaNumber
-        : 1
-    );
+        : 1;
+    const restoredOrder =
+      Array.isArray(savedRun.visitOrder) && savedRun.visitOrder.length > 0
+        ? savedRun.visitOrder
+        : restoredArea === 1
+        ? [1]
+        : [1, restoredArea];
+    const restoredChoices =
+      Array.isArray(savedRun.areaChoices) && savedRun.areaChoices.length > 0
+        ? savedRun.areaChoices
+        : savedRun.screen === 'AREA_CHOICE'
+        ? getUnvisitedBranchAreas(restoredOrder)
+        : [];
+    setIsPaused(false);
+    setSelectedHeroId(savedRun.selectedHeroId);
+    setAreaNumber(restoredArea);
+    setVisitOrder(restoredOrder);
     setPendingNextArea(
       typeof savedRun.pendingNextArea === 'number'
         ? savedRun.pendingNextArea
         : null
     );
+    setPendingChoice(Boolean(savedRun.pendingChoice));
+    setAreaChoices(restoredChoices);
     setHp(savedRun.battleSnapshot?.heroHp ?? savedRun.hp);
     setMaxHp(savedRun.maxHp);
     setGold(savedRun.gold);
@@ -358,6 +436,9 @@ export default function App() {
     setShopStickers(savedRun.shopStickers);
     setLastBattleGold(savedRun.lastBattleGold);
     setLastBattleHeal(savedRun.lastBattleHeal);
+    setEventSnapshot(savedRun.eventSnapshot);
+    setActiveBattleKind(savedRun.activeBattleKind);
+    setLastBattleKind(undefined);
 
     if (savedRun.screen === 'BATTLE' && savedRun.battleSnapshot) {
       setBattleEnemies(savedRun.battleSnapshot.enemies);
@@ -401,38 +482,235 @@ export default function App() {
       if (!target) return;
       sfx.nodeSelect();
 
-      setMapNodes((prev) =>
-        prev.map((n) => (n.id === nodeId ? { ...n, visited: true } : n))
+      const updatedNodes = mapNodes.map((n) =>
+        n.id === nodeId ? { ...n, visited: true } : n
       );
+      const nextStageLabel = `AREA ${visitStep}-${target.col}`;
+      setMapNodes(updatedNodes);
       setCurrentNodeId(nodeId);
-      setStageLabel(`AREA ${areaNumber}-${target.col}`);
+      setStageLabel(nextStageLabel);
       setInitialBattleSnapshot(undefined);
       setInitialShopSnapshot(undefined);
+      setEventSnapshot(undefined);
+      setActiveBattleKind(undefined);
       battleSnapshotRef.current = undefined;
       shopSnapshotRef.current = undefined;
 
+      const buildAndPersistImmediate = (
+        overrides: Partial<SavedRun> & { screen: SavedRun['screen'] }
+      ) => {
+        const immediateSave: SavedRun = {
+          version: 1,
+          savedAt: new Date().toISOString(),
+          selectedHeroId,
+          areaNumber,
+          visitOrder,
+          pendingNextArea: pendingNextArea ?? undefined,
+          pendingChoice: pendingChoice || undefined,
+          areaChoices: areaChoices.length > 0 ? areaChoices : undefined,
+          hp,
+          maxHp,
+          gold,
+          stickers,
+          mapNodes: updatedNodes,
+          currentNodeId: nodeId,
+          stats,
+          roomTitle: target.label,
+          stageLabel: nextStageLabel,
+          draftChoices,
+          shopStickers,
+          lastBattleGold,
+          lastBattleHeal,
+          ...overrides,
+        };
+        persistSavedRun(immediateSave);
+        setSavedRun(immediateSave);
+      };
+
+      const makeInitialBattleSnap = (enemies: EnemyInstance[]): BattleSnapshot => {
+        const mods = sumStickerEffects(stickers);
+        return {
+          enemies,
+          heroHp: hp,
+          heroBlock: mods.startBlock,
+          energy: hero.maxEnergy + mods.startEnergy,
+          turn: 1,
+          oneMoreActive: false,
+          allOutUsedThisTurn: false,
+          selectedEnemyUid: enemies[0]?.uid ?? '',
+        };
+      };
+
       if (target.type === 'SHOP') {
-        setRoomTitle(target.label);
-        setShopStickers(
-          pickRandomStickers(
-            stickers.map((s) => s.id),
-            3
-          )
+        const nextShopStickers = pickRandomStickers(
+          stickers.map((s) => s.id),
+          3
         );
+        const freshShopSnap: ShopSnapshot = {
+          rested: false,
+          boughtIds: [],
+          tonicBought: false,
+        };
+        setRoomTitle(target.label);
+        setShopStickers(nextShopStickers);
+        shopSnapshotRef.current = freshShopSnap;
         setShopKey((k) => k + 1);
         setScreen('REST_SHOP');
+        buildAndPersistImmediate({
+          screen: 'REST_SHOP',
+          shopStickers: nextShopStickers,
+          shopSnapshot: freshShopSnap,
+        });
+        return;
+      }
+
+      if (target.type === 'EVENT') {
+        const outcome = rollEventOutcome();
+
+        if (outcome === 'DECISION') {
+          const ev = pickRandomDecisionEvent();
+          const snap: EventSnapshot = {
+            nodeId,
+            outcome: 'DECISION',
+            eventId: ev.id,
+            resolved: false,
+          };
+          setRoomTitle(ev.title);
+          setEventSnapshot(snap);
+          setScreen('EVENT');
+          buildAndPersistImmediate({
+            screen: 'EVENT',
+            roomTitle: ev.title,
+            eventSnapshot: snap,
+          });
+          return;
+        }
+
+        if (outcome === 'MERCHANT') {
+          const nextShopStickers = pickRandomStickers(
+            stickers.map((s) => s.id),
+            3
+          );
+          const freshShopSnap: ShopSnapshot = {
+            rested: false,
+            boughtIds: [],
+            tonicBought: false,
+          };
+          const snap: EventSnapshot = {
+            nodeId,
+            outcome: 'MERCHANT',
+            resolved: false,
+          };
+          setRoomTitle('Wandering Merchant');
+          setShopStickers(nextShopStickers);
+          setEventSnapshot(snap);
+          shopSnapshotRef.current = freshShopSnap;
+          setShopKey((k) => k + 1);
+          setScreen('REST_SHOP');
+          buildAndPersistImmediate({
+            screen: 'REST_SHOP',
+            roomTitle: 'Wandering Merchant',
+            shopStickers: nextShopStickers,
+            shopSnapshot: freshShopSnap,
+            eventSnapshot: snap,
+          });
+          return;
+        }
+
+        if (outcome === 'MINI_BOSS') {
+          const encounter = buildMiniBossEncounter(areaNumber, visitStep);
+          const title = `Mini Boss: ${encounter.title}`;
+          const snap: EventSnapshot = {
+            nodeId,
+            outcome: 'MINI_BOSS',
+            resolved: false,
+          };
+          const initialSnap = makeInitialBattleSnap(encounter.enemies);
+          setRoomTitle(title);
+          setEventSnapshot(snap);
+          setActiveBattleKind('MINI_BOSS');
+          setBattleEnemies(encounter.enemies);
+          battleSnapshotRef.current = initialSnap;
+          setBattleKey((k) => k + 1);
+          setScreen('BATTLE');
+          buildAndPersistImmediate({
+            screen: 'BATTLE',
+            roomTitle: title,
+            battleSnapshot: initialSnap,
+            eventSnapshot: snap,
+            activeBattleKind: 'MINI_BOSS',
+          });
+          return;
+        }
+
+        // AMBUSH fight
+        const encounter = buildEncounter('BATTLE', target.col, areaNumber, visitStep);
+        const title = `Ambush: ${encounter.title}`;
+        const snap: EventSnapshot = {
+          nodeId,
+          outcome: 'AMBUSH',
+          resolved: false,
+        };
+        const initialSnap = makeInitialBattleSnap(encounter.enemies);
+        setRoomTitle(title);
+        setEventSnapshot(snap);
+        setActiveBattleKind('AMBUSH');
+        setBattleEnemies(encounter.enemies);
+        battleSnapshotRef.current = initialSnap;
+        setBattleKey((k) => k + 1);
+        setScreen('BATTLE');
+        buildAndPersistImmediate({
+          screen: 'BATTLE',
+          roomTitle: title,
+          battleSnapshot: initialSnap,
+          eventSnapshot: snap,
+          activeBattleKind: 'AMBUSH',
+        });
         return;
       }
 
       if (target.type === 'BATTLE' || target.type === 'ELITE' || target.type === 'BOSS') {
-        const encounter = buildEncounter(target.type, target.col, areaNumber);
+        const battleKind =
+          target.type === 'BOSS'
+            ? 'BOSS'
+            : target.type === 'ELITE'
+            ? 'ELITE'
+            : 'NORMAL';
+        const encounter = buildEncounter(target.type, target.col, areaNumber, visitStep);
+        const initialSnap = makeInitialBattleSnap(encounter.enemies);
         setRoomTitle(target.label);
+        setActiveBattleKind(battleKind);
         setBattleEnemies(encounter.enemies);
+        battleSnapshotRef.current = initialSnap;
         setBattleKey((k) => k + 1);
         setScreen('BATTLE');
+        buildAndPersistImmediate({
+          screen: 'BATTLE',
+          battleSnapshot: initialSnap,
+          activeBattleKind: battleKind,
+        });
       }
     },
-    [areaNumber, mapNodes, stickers]
+    [
+      areaChoices,
+      areaNumber,
+      draftChoices,
+      gold,
+      hero.maxEnergy,
+      hp,
+      lastBattleGold,
+      lastBattleHeal,
+      mapNodes,
+      maxHp,
+      pendingChoice,
+      pendingNextArea,
+      selectedHeroId,
+      shopStickers,
+      stats,
+      stickers,
+      visitOrder,
+      visitStep,
+    ]
   );
 
   const markCurrentNodeCleared = useCallback(() => {
@@ -460,17 +738,23 @@ export default function App() {
       battleSnapshotRef.current = undefined;
       setInitialBattleSnapshot(undefined);
       const mods = sumStickerEffects(stickers);
-      const isBoss = currentNode?.type === 'BOSS';
-      const isElite = currentNode?.type === 'ELITE';
+      const isBoss =
+        activeBattleKind === 'BOSS' || currentNode?.type === 'BOSS';
+      const isMiniBoss = activeBattleKind === 'MINI_BOSS';
+      const isElite =
+        activeBattleKind === 'ELITE' || currentNode?.type === 'ELITE';
 
       const bonusGold = isBoss
-        ? currentArea.bonusGold.boss
+        ? currentTier.bonusGold.boss
+        : isMiniBoss
+        ? currentTier.bonusGold.elite + Math.round(currentTier.bonusGold.elite * 0.5)
         : isElite
-        ? currentArea.bonusGold.elite
-        : currentArea.bonusGold.normal;
+        ? currentTier.bonusGold.elite
+        : currentTier.bonusGold.normal;
       const totalGold = enemyGold + bonusGold;
-      const nextArea = isBoss ? getNextArea(areaNumber) : null;
-      const healAmt = isBoss && nextArea
+      const remainingBranches = isBoss ? getUnvisitedBranchAreas(visitOrder) : [];
+      const hasMoreAreas = isBoss && remainingBranches.length > 0;
+      const healAmt = hasMoreAreas
         ? Math.min(maxHp - remainingHp, Math.round(maxHp * 0.5))
         : Math.min(maxHp - remainingHp, 10 + mods.postBattleHeal);
 
@@ -481,8 +765,11 @@ export default function App() {
         totalGoldEarned: prev.totalGoldEarned + totalGold,
         roomsCleared: prev.roomsCleared + 1,
       }));
+      setEventSnapshot(undefined);
+      setLastBattleKind(activeBattleKind);
+      setActiveBattleKind(undefined);
 
-      if (isBoss && !nextArea) {
+      if (isBoss && !hasMoreAreas) {
         clearSavedRun();
         setSavedRun(null);
         setIsPaused(false);
@@ -499,7 +786,20 @@ export default function App() {
         return;
       }
 
-      setPendingNextArea(nextArea ? nextArea.number : null);
+      if (isBoss && remainingBranches.length > 1) {
+        setPendingChoice(true);
+        setAreaChoices(remainingBranches);
+        setPendingNextArea(null);
+      } else if (isBoss && remainingBranches.length === 1) {
+        setPendingChoice(false);
+        setAreaChoices([]);
+        setPendingNextArea(remainingBranches[0]);
+      } else {
+        setPendingChoice(false);
+        setAreaChoices([]);
+        setPendingNextArea(null);
+      }
+
       setLastBattleGold(totalGold);
       setLastBattleHeal(Math.max(0, healAmt));
       setDraftChoices(
@@ -510,7 +810,7 @@ export default function App() {
       );
       setScreen('VICTORY_DRAFT');
     },
-    [areaNumber, currentArea.bonusGold, currentNode?.type, markCurrentNodeCleared, maxHp, stickers]
+    [activeBattleKind, currentNode?.type, currentTier.bonusGold, markCurrentNodeCleared, maxHp, stickers, visitOrder]
   );
 
   const handleBattleDefeat = useCallback(() => {
@@ -528,18 +828,51 @@ export default function App() {
     }
   }, []);
 
-  const advanceAfterDraft = useCallback(() => {
-    if (pendingNextArea !== null) {
-      const nextArea = getArea(pendingNextArea);
+  const enterArea = useCallback(
+    (targetAreaNumber: number) => {
+      const nextArea = getArea(targetAreaNumber);
+      const nextOrder = visitOrder.includes(nextArea.number)
+        ? visitOrder
+        : [...visitOrder, nextArea.number];
       setAreaNumber(nextArea.number);
+      setVisitOrder(nextOrder);
       setMapNodes(generateAreaMap(nextArea.number));
       setCurrentNodeId('n-0-0');
       setRoomTitle(nextArea.startLabel);
-      setStageLabel(`AREA ${nextArea.number}-0`);
+      setStageLabel(`AREA ${nextOrder.length}-0`);
       setPendingNextArea(null);
+      setPendingChoice(false);
+      setAreaChoices([]);
+      setEventSnapshot(undefined);
+      setActiveBattleKind(undefined);
+      setLastBattleKind(undefined);
+      setScreen('MAP');
+    },
+    [visitOrder]
+  );
+
+  const advanceAfterDraft = useCallback(() => {
+    if (pendingChoice) {
+      setPendingChoice(false);
+      setScreen('AREA_CHOICE');
+      return;
+    }
+    if (pendingNextArea !== null) {
+      enterArea(pendingNextArea);
+      return;
     }
     setScreen('MAP');
-  }, [pendingNextArea]);
+  }, [enterArea, pendingChoice, pendingNextArea]);
+
+  const handleChooseArea = useCallback(
+    (chosenAreaNumber: number) => {
+      if (visitOrder.includes(chosenAreaNumber)) return;
+      if (areaChoices.length > 0 && !areaChoices.includes(chosenAreaNumber)) return;
+      sfx.nodeSelect();
+      enterArea(chosenAreaNumber);
+    },
+    [areaChoices, enterArea, visitOrder]
+  );
 
   const handlePickDraftSticker = useCallback(
     (sticker: UpgradeSticker) => {
@@ -584,10 +917,125 @@ export default function App() {
     sfx.nodeSelect();
     shopSnapshotRef.current = undefined;
     setInitialShopSnapshot(undefined);
+    setEventSnapshot(undefined);
     markCurrentNodeCleared();
     setStats((prev) => ({ ...prev, roomsCleared: prev.roomsCleared + 1 }));
     setScreen('MAP');
   }, [markCurrentNodeCleared]);
+
+  const handleEventChoice = useCallback(
+    (choiceId: string) => {
+      if (!eventSnapshot || eventSnapshot.resolved) return;
+      const evDef = getDecisionEventById(eventSnapshot.eventId);
+      if (!evDef) return;
+      const choice = evDef.choices.find((c) => c.id === choiceId);
+      if (!choice) return;
+
+      sfx.cardClick();
+      const result = resolveEventChoice(
+        choice,
+        { hp, maxHp, gold, stickers },
+        STICKER_POOL
+      );
+
+      let nextStickers = stickers;
+      if (result.lostSticker) {
+        nextStickers = nextStickers.filter((s) => s.id !== result.lostSticker!.id);
+      }
+      if (result.gainedSticker) {
+        nextStickers = [...nextStickers, result.gainedSticker];
+        sfx.coin();
+      } else if (result.gold > gold) {
+        sfx.coin();
+      } else if (result.hp > hp) {
+        sfx.guard();
+      } else if (result.hp < hp) {
+        sfx.heroHit();
+      }
+
+      const goldGained = Math.max(0, result.gold - gold);
+      const nextStats: RunStats = {
+        ...stats,
+        totalGoldEarned: stats.totalGoldEarned + goldGained,
+        roomsCleared: stats.roomsCleared + 1,
+      };
+      const updatedNodes = mapNodes.map((n) =>
+        n.id === currentNodeId ? { ...n, cleared: true } : n
+      );
+      const resolvedSnap: EventSnapshot = {
+        ...eventSnapshot,
+        resolved: true,
+        chosenChoiceId: choice.id,
+        resultText: choice.resultText,
+        resultSummary: result.summaryParts.join(' · '),
+      };
+
+      setHp(result.hp);
+      setMaxHp(result.maxHp);
+      setGold(result.gold);
+      setStickers(nextStickers);
+      setStats(nextStats);
+      setMapNodes(updatedNodes);
+      setEventSnapshot(resolvedSnap);
+
+      // Persist immediately so refreshing cannot undo cost or repeat reward
+      const resolvedSave: SavedRun = {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        screen: 'EVENT',
+        selectedHeroId,
+        areaNumber,
+        visitOrder,
+        pendingNextArea: pendingNextArea ?? undefined,
+        pendingChoice: pendingChoice || undefined,
+        areaChoices: areaChoices.length > 0 ? areaChoices : undefined,
+        hp: result.hp,
+        maxHp: result.maxHp,
+        gold: result.gold,
+        stickers: nextStickers,
+        mapNodes: updatedNodes,
+        currentNodeId,
+        stats: nextStats,
+        roomTitle,
+        stageLabel,
+        draftChoices,
+        shopStickers,
+        lastBattleGold,
+        lastBattleHeal,
+        eventSnapshot: resolvedSnap,
+      };
+      persistSavedRun(resolvedSave);
+      setSavedRun(resolvedSave);
+    },
+    [
+      areaChoices,
+      areaNumber,
+      currentNodeId,
+      draftChoices,
+      eventSnapshot,
+      gold,
+      hp,
+      lastBattleGold,
+      lastBattleHeal,
+      mapNodes,
+      maxHp,
+      pendingChoice,
+      pendingNextArea,
+      roomTitle,
+      selectedHeroId,
+      shopStickers,
+      stageLabel,
+      stats,
+      stickers,
+      visitOrder,
+    ]
+  );
+
+  const handleContinueAfterEvent = useCallback(() => {
+    sfx.nodeSelect();
+    setEventSnapshot(undefined);
+    setScreen('MAP');
+  }, []);
 
   // Global keyboard shortcuts: Enter/Space on Title, Escape toggles Pause during run
   useEffect(() => {
@@ -615,30 +1063,50 @@ export default function App() {
 
   // Determine atmospheric shadowbox mood
   const mood: DioramaMood = useMemo(() => {
-    if (screen === 'REST_SHOP') return 'WARM_SHOP';
+    if (screen === 'REST_SHOP' || screen === 'EVENT') return 'WARM_SHOP';
     if (screen === 'BATTLE') {
-      if (currentNode?.type === 'BOSS') return 'MIDNIGHT_BOSS';
-      if (currentNode?.type === 'ELITE') return 'DUSK_ELITE';
+      if (activeBattleKind === 'BOSS' || currentNode?.type === 'BOSS') {
+        return 'MIDNIGHT_BOSS';
+      }
+      if (
+        activeBattleKind === 'ELITE' ||
+        activeBattleKind === 'MINI_BOSS' ||
+        currentNode?.type === 'ELITE'
+      ) {
+        return 'DUSK_ELITE';
+      }
     }
     return 'DAY_ALLEY';
-  }, [currentNode?.type, screen]);
+  }, [activeBattleKind, currentNode?.type, screen]);
 
   const dimBackdrop =
     screen === 'CHARACTER_SELECT' ||
     screen === 'MAP' ||
+    screen === 'AREA_CHOICE' ||
     screen === 'VICTORY_DRAFT' ||
     screen === 'REST_SHOP' ||
+    screen === 'EVENT' ||
     screen === 'RUN_VICTORY' ||
     screen === 'GAME_OVER';
 
   const showPauseButton = isPausableScreen(screen);
 
   const activeTheme =
-    screen === 'TITLE' || screen === 'CHARACTER_SELECT'
+    screen === 'TITLE' ||
+    screen === 'CHARACTER_SELECT' ||
+    screen === 'AREA_CHOICE'
       ? 'CITY_STREET'
       : currentArea.theme;
   const upcomingArea =
     pendingNextArea !== null ? getArea(pendingNextArea) : null;
+  const offeredAreaDefs = useMemo(
+    () =>
+      (areaChoices.length > 0
+        ? areaChoices
+        : getUnvisitedBranchAreas(visitOrder)
+      ).map((num) => getArea(num)),
+    [areaChoices, visitOrder]
+  );
 
   return (
     <ShadowboxDiorama
@@ -705,6 +1173,9 @@ export default function App() {
         <WebMap
           areaNumber={currentArea.number}
           areaName={currentArea.name}
+          areaTheme={currentArea.theme}
+          visitStep={visitStep}
+          totalAreas={TOTAL_AREAS_PER_RUN}
           mapHint={currentArea.mapHint}
           hero={hero}
           hp={hp}
@@ -714,6 +1185,14 @@ export default function App() {
           currentNodeId={currentNodeId}
           stickers={stickers}
           onEnterNode={handleEnterNode}
+        />
+      )}
+
+      {screen === 'AREA_CHOICE' && (
+        <AreaChoice
+          areaOptions={offeredAreaDefs}
+          visitStep={visitStep + 1}
+          onSelectArea={handleChooseArea}
         />
       )}
 
@@ -745,13 +1224,21 @@ export default function App() {
       {screen === 'VICTORY_DRAFT' && (
         <VictoryDraft
           heading={
-            upcomingArea
-              ? `Area ${currentArea.number} Cleared!`
+            pendingChoice
+              ? `Area ${visitStep} Cleared!`
+              : upcomingArea
+              ? `Area ${visitStep} of ${TOTAL_AREAS_PER_RUN} Cleared!`
+              : lastBattleKind === 'MINI_BOSS'
+              ? 'Mini Boss Defeated!'
               : 'Room Cleared!'
           }
           subheading={
-            upcomingArea
-              ? `Pick 1 sticker before entering Area ${upcomingArea.number}: ${upcomingArea.name}`
+            pendingChoice
+              ? 'Pick 1 sticker, then choose between Canal Docks and Rooftop Gardens'
+              : upcomingArea
+              ? `Pick 1 sticker before entering the final area: ${upcomingArea.name}`
+              : lastBattleKind === 'MINI_BOSS'
+              ? 'Bonus gold claimed! Choose 1 passive upgrade sticker'
               : 'Choose 1 passive upgrade sticker to paste onto your deck'
           }
           goldEarned={lastBattleGold}
@@ -761,6 +1248,23 @@ export default function App() {
           onSkip={handleSkipDraft}
         />
       )}
+
+      {screen === 'EVENT' && eventSnapshot && (() => {
+        const activeEventDef = getDecisionEventById(eventSnapshot.eventId);
+        if (!activeEventDef) return null;
+        return (
+          <EventScreen
+            eventDef={activeEventDef}
+            snapshot={eventSnapshot}
+            hp={hp}
+            maxHp={maxHp}
+            gold={gold}
+            stickerCount={stickers.length}
+            onChoose={handleEventChoice}
+            onContinue={handleContinueAfterEvent}
+          />
+        );
+      })()}
 
       {screen === 'REST_SHOP' && (
         <RestShop
@@ -785,6 +1289,7 @@ export default function App() {
           areaNumber={currentArea.number}
           areaName={currentArea.name}
           bossName={currentArea.bossName}
+          visitOrder={visitOrder}
           hero={hero}
           stats={stats}
           stickerCount={stickers.length}

@@ -518,6 +518,230 @@ export const EnemyIllustration: React.FC<{ artId: EnemyArtId; className?: string
         </svg>
       );
 
+    case 'hedge_sprite':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Bramble Sprite">
+          {/* Moss puff base */}
+          <ellipse cx="90" cy="176" rx="52" ry="12" fill="#4f6e40" opacity="0.28" />
+          {/* Tangled leafy cape & briar horns */}
+          <path
+            d="M44 156 L58 96 L40 58 L72 72 L90 36 L108 72 L140 58 L122 96 L136 156 L108 176 L90 158 L72 176 Z"
+            fill="#345230"
+            stroke="#1a2617"
+            strokeWidth="2.8"
+            strokeLinejoin="round"
+          />
+          {/* Cut-paper rosehip berries */}
+          <circle cx="52" cy="88" r="6" fill="#c94b3b" stroke="#221412" strokeWidth="2" />
+          <circle cx="128" cy="96" r="5.5" fill="#c94b3b" stroke="#221412" strokeWidth="2" />
+          <circle cx="66" cy="138" r="5" fill="#d96b43" stroke="#221412" strokeWidth="1.8" />
+          {/* Lighter fern leaf collar */}
+          <path d="M56 106 Q90 88 124 106 L112 128 Q90 116 68 128 Z" fill="#5e874a" stroke="#1e2e1a" strokeWidth="2.4" />
+          {/* Twined vine arms */}
+          <path d="M54 114 Q26 120 22 146" fill="none" stroke="#473524" strokeWidth="7" strokeLinecap="round" />
+          <path d="M126 114 Q154 120 158 146" fill="none" stroke="#473524" strokeWidth="7" strokeLinecap="round" />
+          {/* Carved wooden acorn face mask */}
+          <ellipse cx="90" cy="84" rx="22" ry="20" fill="#d9c69f" stroke="#261c14" strokeWidth="2.5" />
+          <polygon points="75,80 87,84 78,90" fill="#2d4a26" />
+          <polygon points="105,80 93,84 102,90" fill="#2d4a26" />
+          <circle cx="81" cy="85" r="2.2" fill="#f7cf73" />
+          <circle cx="99" cy="85" r="2.2" fill="#f7cf73" />
+          <path d="M80 96 L90 92 L100 96" fill="none" stroke="#362417" strokeWidth="2.4" strokeLinecap="round" />
+          {/* Sprouting bud crest */}
+          <path d="M90 36 Q78 14 64 24 Q74 36 90 36 Z" fill="#7ba858" stroke="#1d2b18" strokeWidth="2" />
+          <path d="M90 36 Q102 14 116 24 Q106 36 90 36 Z" fill="#7ba858" stroke="#1d2b18" strokeWidth="2" />
+        </svg>
+      );
+
+    case 'terracotta_potter':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Pottery Golem">
+          {/* Dust shadow */}
+          <ellipse cx="90" cy="180" rx="58" ry="12" fill="#754330" opacity="0.28" />
+          {/* Chunky stacked terracotta legs */}
+          <rect x="52" y="142" width="28" height="38" rx="4" fill="#9c4f35" stroke="#291712" strokeWidth="2.6" />
+          <rect x="100" y="142" width="28" height="38" rx="4" fill="#9c4f35" stroke="#291712" strokeWidth="2.6" />
+          {/* Big cracked planter-pot torso */}
+          <path
+            d="M42 78 L138 78 L124 152 L56 152 Z"
+            fill="#ba6040"
+            stroke="#291712"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <rect x="34" y="64" width="112" height="18" rx="3" fill="#cf724e" stroke="#291712" strokeWidth="2.8" />
+          {/* Ornamental painted band & cracks */}
+          <rect x="46" y="108" width="88" height="14" fill="#e6cfa4" stroke="#291712" strokeWidth="2" />
+          <path d="M58 108 L68 122 L78 108 L88 122 L98 108 L108 122 L118 108" fill="none" stroke="#4f6e40" strokeWidth="2.4" />
+          <path d="M104 78 L98 98 L108 108" fill="none" stroke="#291712" strokeWidth="2.6" strokeLinecap="round" />
+          {/* Succulent & blooming crown sprouting from top */}
+          <path d="M62 64 Q42 36 68 38 Q78 20 90 42 Q102 18 112 38 Q138 36 118 64 Z" fill="#4f7c46" stroke="#1e2b1a" strokeWidth="2.6" strokeLinejoin="round" />
+          <circle cx="90" cy="36" r="10" fill="#e89a4d" stroke="#261910" strokeWidth="2.2" />
+          <circle cx="90" cy="36" r="4" fill="#f7e2a3" />
+          {/* Heavy clay-shard fists */}
+          <path d="M36 88 L12 112 L24 146 L48 134 Z" fill="#a85438" stroke="#291712" strokeWidth="2.6" strokeLinejoin="round" />
+          <path d="M144 88 L168 112 L156 146 L132 134 Z" fill="#a85438" stroke="#291712" strokeWidth="2.6" strokeLinejoin="round" />
+          {/* Glowing kiln eyes */}
+          <polygon points="68,88 86,92 72,102" fill="#ffe184" stroke="#291712" strokeWidth="1.8" />
+          <polygon points="112,88 94,92 108,102" fill="#ffe184" stroke="#291712" strokeWidth="1.8" />
+        </svg>
+      );
+
+    case 'wind_beetle':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Gale Beetle">
+          {/* Swirling wind draft */}
+          <path d="M24 166 Q66 156 114 168 T162 158" fill="none" stroke="#6f9c88" strokeWidth="4" strokeLinecap="round" opacity="0.5" />
+          {/* Translucent fluttering glass wings */}
+          <path
+            d="M84 96 Q24 38 14 82 Q24 128 82 116 Z"
+            fill="#d9efe4"
+            stroke="#365c4b"
+            strokeWidth="2.5"
+            opacity="0.88"
+          />
+          <path
+            d="M96 96 Q156 38 166 82 Q156 128 98 116 Z"
+            fill="#d9efe4"
+            stroke="#365c4b"
+            strokeWidth="2.5"
+            opacity="0.88"
+          />
+          {/* Wing veins */}
+          <path d="M78 100 L30 78 M76 106 L32 102" stroke="#5c8a75" strokeWidth="1.8" />
+          <path d="M102 100 L150 78 M104 106 L148 102" stroke="#5c8a75" strokeWidth="1.8" />
+          {/* Iridescent brass-teal armored carapace */}
+          <ellipse cx="90" cy="116" rx="34" ry="44" fill="#2d5a4b" stroke="#182b24" strokeWidth="3" />
+          <path d="M90 72 L90 160" stroke="#182b24" strokeWidth="2.8" />
+          <path d="M62 100 Q90 86 118 100" fill="none" stroke="#d9a44c" strokeWidth="4" strokeLinecap="round" />
+          <path d="M60 128 Q90 116 120 128" fill="none" stroke="#7fb39c" strokeWidth="3" strokeLinecap="round" opacity="0.65" />
+          {/* Curved golden rhinoceros horn */}
+          <path
+            d="M78 78 Q90 42 102 78 L96 62 Q108 32 90 18 Q72 32 84 62 Z"
+            fill="#d99f41"
+            stroke="#261b0e"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+          />
+          {/* Bright amber eyes & delicate legs */}
+          <circle cx="72" cy="76" r="5" fill="#ffdf7d" stroke="#1a2621" strokeWidth="2" />
+          <circle cx="108" cy="76" r="5" fill="#ffdf7d" stroke="#1a2621" strokeWidth="2" />
+          <path d="M58 134 L34 152 L38 172" fill="none" stroke="#1c2b24" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M122 134 L146 152 L142 172" fill="none" stroke="#1c2b24" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'trellis_knight':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Trellis Knight">
+          {/* Ground shadow */}
+          <ellipse cx="90" cy="184" rx="54" ry="12" fill="#2e4028" opacity="0.32" />
+          {/* Lattice wood shield on left */}
+          <g transform="rotate(-8 46 116)">
+            <rect x="20" y="70" width="52" height="84" rx="6" fill="#825636" stroke="#241810" strokeWidth="2.8" />
+            <line x1="20" y1="92" x2="72" y2="124" stroke="#d4b386" strokeWidth="3" />
+            <line x1="20" y1="124" x2="72" y2="92" stroke="#d4b386" strokeWidth="3" />
+            <line x1="20" y1="108" x2="72" y2="108" stroke="#5e3d24" strokeWidth="3" />
+            <line x1="46" y1="70" x2="46" y2="154" stroke="#5e3d24" strokeWidth="3" />
+            <circle cx="32" cy="84" r="5" fill="#c95a33" />
+            <circle cx="60" cy="138" r="5" fill="#e6a64c" />
+          </g>
+          {/* Armored cedar & ivy torso */}
+          <path
+            d="M58 64 L122 64 L132 146 L112 184 L94 184 L90 148 L86 184 L68 184 L48 146 Z"
+            fill="#435e3e"
+            stroke="#1b2618"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          {/* Crossed wooden trellis chest plate */}
+          <path d="M68 78 L112 122 M112 78 L68 122" stroke="#a67449" strokeWidth="6" strokeLinecap="round" />
+          <path d="M68 78 L112 122 M112 78 L68 122" stroke="#261910" strokeWidth="1.6" strokeLinecap="round" />
+          {/* Iron helmet & rose plume */}
+          <rect x="68" y="28" width="44" height="38" rx="10" fill="#636b64" stroke="#1e211e" strokeWidth="2.8" />
+          <rect x="74" y="42" width="32" height="9" rx="2" fill="#1e211e" />
+          <line x1="78" y1="46" x2="88" y2="46" stroke="#ffcf6b" strokeWidth="3" strokeLinecap="round" />
+          <line x1="92" y1="46" x2="102" y2="46" stroke="#ffcf6b" strokeWidth="3" strokeLinecap="round" />
+          <path d="M90 28 Q112 8 134 24 Q112 36 90 28 Z" fill="#b84237" stroke="#241412" strokeWidth="2.2" />
+          {/* Giant garden-shears greatsword */}
+          <path d="M134 128 L164 26 L146 32 L126 122 Z" fill="#cbd3cf" stroke="#1e2421" strokeWidth="2.6" strokeLinejoin="round" />
+          <path d="M136 126 L148 48 L130 62 L126 122 Z" fill="#9fb0a8" stroke="#1e2421" strokeWidth="2" />
+          <circle cx="132" cy="126" r="6" fill="#d9a44c" stroke="#24180e" strokeWidth="2" />
+          <rect x="128" y="132" width="10" height="28" rx="3" fill="#6e442c" stroke="#24180e" strokeWidth="2.2" />
+        </svg>
+      );
+
+    case 'greenhouse_monarch':
+      return (
+        <svg viewBox="0 0 200 220" className={className} aria-label="Glasshouse Monarch">
+          {/* Radiant golden-hour conservatory halo */}
+          <circle cx="100" cy="96" r="72" fill="#f0c869" opacity="0.24" />
+          <path
+            d="M36 118 A64 64 0 0 1 164 118"
+            fill="none"
+            stroke="#597a5e"
+            strokeWidth="5"
+          />
+          <path
+            d="M54 118 A46 46 0 0 1 146 118"
+            fill="none"
+            stroke="#d4aa60"
+            strokeWidth="3"
+            strokeDasharray="6 4"
+          />
+          {/* Stained-glass monarch butterfly wings */}
+          <path
+            d="M96 98 Q32 14 14 78 Q18 134 86 122 Z"
+            fill="#8ec7b0"
+            stroke="#243d32"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            opacity="0.92"
+          />
+          <path
+            d="M104 98 Q168 14 186 78 Q182 134 114 122 Z"
+            fill="#8ec7b0"
+            stroke="#243d32"
+            strokeWidth="3"
+            strokeLinejoin="round"
+            opacity="0.92"
+          />
+          {/* Warm amber stained-glass panes inside wings */}
+          <polygon points="36,78 72,62 76,98 34,104" fill="#e8a454" opacity="0.82" stroke="#243d32" strokeWidth="2" />
+          <polygon points="164,78 128,62 124,98 166,104" fill="#e8a454" opacity="0.82" stroke="#243d32" strokeWidth="2" />
+          <path d="M90 122 Q48 146 38 186 Q76 188 94 146 Z" fill="#52826c" stroke="#1e3028" strokeWidth="2.6" />
+          <path d="M110 122 Q152 146 162 186 Q124 188 106 146 Z" fill="#52826c" stroke="#1e3028" strokeWidth="2.6" />
+          {/* Tall terracotta & brass royal robe */}
+          <path
+            d="M72 90 L128 90 L140 198 L100 184 L60 198 Z"
+            fill="#324a36"
+            stroke="#1b261d"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <polygon points="88,90 112,90 118,186 100,174 82,186" fill="#e8cfa0" stroke="#261c12" strokeWidth="2.2" />
+          {/* Botanical wrought-iron crown */}
+          <polygon
+            points="72,66 78,28 92,48 100,16 108,48 122,28 128,66"
+            fill="#e5b95c"
+            stroke="#241810"
+            strokeWidth="2.8"
+            strokeLinejoin="round"
+          />
+          <circle cx="100" cy="40" r="6" fill="#c94b3b" stroke="#241810" strokeWidth="1.8" />
+          {/* Porcelain mask face */}
+          <ellipse cx="100" cy="78" rx="22" ry="20" fill="#f3ebd6" stroke="#261c14" strokeWidth="2.6" />
+          <polygon points="82,76 96,80 86,86" fill="#b84a32" />
+          <polygon points="118,76 104,80 114,86" fill="#b84a32" />
+          <circle cx="88" cy="80" r="2.2" fill="#ffe694" />
+          <circle cx="112" cy="80" r="2.2" fill="#ffe694" />
+          {/* Blooming brass scepter */}
+          <line x1="146" y1="68" x2="146" y2="196" stroke="#8a6024" strokeWidth="5.5" strokeLinecap="round" />
+          <circle cx="146" cy="58" r="14" fill="#e8a454" stroke="#261a0e" strokeWidth="2.4" />
+          <circle cx="146" cy="58" r="6" fill="#fff0b8" />
+        </svg>
+      );
+
     case 'lampblack_sovereign':
     default:
       return (

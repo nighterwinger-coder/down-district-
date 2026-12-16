@@ -26,6 +26,13 @@ const CANAL_SKY: Record<DioramaMood, string> = {
   WARM_SHOP: 'linear-gradient(180deg, #27324a 0%, #50435b 44%, #9c6a53 76%, #cf9564 100%)',
 };
 
+const GARDEN_SKY: Record<DioramaMood, string> = {
+  DAY_ALLEY: 'linear-gradient(180deg, #3e6b6b 0%, #6d947f 44%, #c4a66e 78%, #df9d66 100%)',
+  DUSK_ELITE: 'linear-gradient(180deg, #2e4c52 0%, #5c6e63 44%, #a87c54 78%, #bf7852 100%)',
+  MIDNIGHT_BOSS: 'linear-gradient(180deg, #1e2e36 0%, #324440 48%, #5e4b45 80%, #7d5846 100%)',
+  WARM_SHOP: 'linear-gradient(180deg, #4b736f 0%, #7d9b7e 44%, #cca86e 78%, #e3ad72 100%)',
+};
+
 const MOOD_OVERLAY: Record<DioramaMood, string> = {
   DAY_ALLEY: 'rgba(20, 14, 10, 0)',
   DUSK_ELITE: 'rgba(65, 32, 22, 0.14)',
@@ -43,6 +50,7 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
   const isCanal = areaTheme === 'CANAL_DOCKS';
+  const isGarden = areaTheme === 'ROOFTOP_GARDENS';
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -96,7 +104,13 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
           className="relative h-full w-full overflow-hidden rounded-[2px]"
-          style={{ background: isCanal ? CANAL_SKY[mood] : MOOD_SKY[mood] }}
+          style={{
+            background: isCanal
+              ? CANAL_SKY[mood]
+              : isGarden
+              ? GARDEN_SKY[mood]
+              : MOOD_SKY[mood],
+          }}
         >
           {isCanal ? (
             /* Area 2: Canal Docks Evening Papercraft Diorama (water, warehouses, cranes, pier) */
@@ -263,6 +277,198 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                   <circle cx="0" cy="-216" r="64" fill="url(#dockLampHalo)" className="animate-lamp-glow" />
                 </g>
               ))}
+            </svg>
+          ) : isGarden ? (
+            /* Area 3: Rooftop Gardens Golden-Hour Papercraft Diorama (greenhouse, pergolas, string lights, planters) */
+            <svg
+              viewBox="0 0 1440 810"
+              preserveAspectRatio="xMidYMax slice"
+              className={`pointer-events-none absolute inset-0 h-full w-full ${
+                useBattleBg ? 'battle-bg-parallax' : ''
+              }`}
+              aria-hidden="true"
+            >
+              <defs>
+                <filter id="gardenShadow" x="-8%" y="-8%" width="118%" height="122%">
+                  <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#182218" floodOpacity="0.45" />
+                </filter>
+                <linearGradient id="glassPane" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#d8efe2" stopOpacity="0.88" />
+                  <stop offset="55%" stopColor="#9ec2b0" stopOpacity="0.8" />
+                  <stop offset="100%" stopColor="#f0ca86" stopOpacity="0.72" />
+                </linearGradient>
+                <radialGradient id="festoonGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#fff2b8" stopOpacity="0.95" />
+                  <stop offset="45%" stopColor="#f5be5c" stopOpacity="0.38" />
+                  <stop offset="100%" stopColor="#f5be5c" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+
+              {/* Soft cut-paper golden-hour clouds & warm sun disc */}
+              <path
+                d="M0 175 Q220 135 440 168 T880 152 T1300 170 L1440 158 L1440 440 L0 440 Z"
+                fill="#e8d6b0"
+                opacity="0.28"
+              />
+              <g filter="url(#gardenShadow)">
+                <circle
+                  cx={mood === 'MIDNIGHT_BOSS' ? 1080 : 320}
+                  cy={mood === 'MIDNIGHT_BOSS' ? 128 : 152}
+                  r="58"
+                  fill={mood === 'MIDNIGHT_BOSS' ? '#ece0c4' : '#f7dc96'}
+                  opacity={mood === 'MIDNIGHT_BOSS' ? 0.72 : 0.85}
+                />
+              </g>
+
+              {/* Distant rooftop silhouettes & far glass dome */}
+              <g filter="url(#gardenShadow)" opacity="0.78">
+                <rect x="0" y="340" width="220" height="220" fill="#5e7060" />
+                <rect x="210" y="390" width="160" height="170" fill="#7c6c56" />
+                <path d="M520 430 A145 145 0 0 1 810 430 Z" fill="#6d8f7e" stroke="#364f42" strokeWidth="4" />
+                <rect x="1080" y="355" width="210" height="205" fill="#647864" />
+                <rect x="1280" y="315" width="160" height="245" fill="#546657" />
+              </g>
+
+              {/* Left cedar pergola structure */}
+              <g filter="url(#gardenShadow)">
+                <rect x="44" y="292" width="280" height="22" fill="#8c5b37" stroke="#3d2414" strokeWidth="2.5" />
+                <rect x="30" y="274" width="308" height="20" fill="#a66f42" stroke="#3d2414" strokeWidth="2.5" />
+                {[68, 128, 188, 248, 300].map((px, i) => (
+                  <rect key={`lbeam-${i}`} x={px} y="264" width="14" height="22" fill="#70472a" />
+                ))}
+                <rect x="66" y="314" width="24" height="310" fill="#784c2c" stroke="#382212" strokeWidth="2.5" />
+                <rect x="276" y="314" width="24" height="310" fill="#784c2c" stroke="#382212" strokeWidth="2.5" />
+                {/* Hanging ivy fronds */}
+                {[92, 146, 206, 256].map((vx, i) => (
+                  <path
+                    key={`livy-${i}`}
+                    d={`M${vx} 312 Q${vx - 14} ${372 + (i % 2) * 34} ${vx + 6} ${438 + (i % 2) * 28}`}
+                    fill="none"
+                    stroke="#3f6e3c"
+                    strokeWidth="12"
+                    strokeLinecap="round"
+                  />
+                ))}
+              </g>
+
+              {/* Central pitched glass conservatory greenhouse */}
+              <g filter="url(#gardenShadow)">
+                {/* Greenhouse stone base */}
+                <rect x="412" y="512" width="616" height="122" fill="#a89882" stroke="#473d32" strokeWidth="3" />
+                {/* Glass wall panes */}
+                <rect x="424" y="346" width="592" height="168" fill="url(#glassPane)" stroke="#384f40" strokeWidth="5" />
+                {/* Conservatory pitched glass roof */}
+                <polygon
+                  points="396,346 720,206 1044,346"
+                  fill="url(#glassPane)"
+                  stroke="#384f40"
+                  strokeWidth="6"
+                  strokeLinejoin="round"
+                />
+                {/* Ornate roof ridge crest */}
+                <line x1="720" y1="184" x2="720" y2="514" stroke="#384f40" strokeWidth="5" />
+                <circle cx="720" cy="182" r="10" fill="#d9a44c" stroke="#382914" strokeWidth="2.5" />
+                {/* Window mullions */}
+                {[498, 572, 646, 794, 868, 942].map((mx, i) => (
+                  <line key={`mull-${i}`} x1={mx} y1="346" x2={mx} y2="514" stroke="#3d5746" strokeWidth="4" />
+                ))}
+                <line x1="424" y1="426" x2="1016" y2="426" stroke="#3d5746" strokeWidth="4" />
+                {/* Arched double greenhouse doorway */}
+                <path d="M668 628 L668 470 A52 52 0 0 1 772 470 L772 628 Z" fill="#3a5241" stroke="#223026" strokeWidth="4" />
+                <path d="M678 622 L678 476 A42 42 0 0 1 762 476 L762 622 Z" fill="#e8ba62" opacity="0.58" />
+                <line x1="720" y1="434" x2="720" y2="622" stroke="#2a3d30" strokeWidth="4" />
+                {/* Silhouetted leafy palms inside conservatory */}
+                <circle cx="520" cy="468" r="46" fill="#467045" opacity="0.55" />
+                <circle cx="576" cy="486" r="38" fill="#598a52" opacity="0.52" />
+                <circle cx="918" cy="464" r="48" fill="#467045" opacity="0.55" />
+                <circle cx="854" cy="488" r="36" fill="#5f9154" opacity="0.5" />
+              </g>
+
+              {/* Right cedar pergola structure */}
+              <g filter="url(#gardenShadow)">
+                <rect x="1116" y="292" width="280" height="22" fill="#8c5b37" stroke="#3d2414" strokeWidth="2.5" />
+                <rect x="1102" y="274" width="308" height="20" fill="#a66f42" stroke="#3d2414" strokeWidth="2.5" />
+                {[1128, 1188, 1248, 1308, 1364].map((px, i) => (
+                  <rect key={`rbeam-${i}`} x={px} y="264" width="14" height="22" fill="#70472a" />
+                ))}
+                <rect x="1138" y="314" width="24" height="310" fill="#784c2c" stroke="#382212" strokeWidth="2.5" />
+                <rect x="1348" y="314" width="24" height="310" fill="#784c2c" stroke="#382212" strokeWidth="2.5" />
+                {[1166, 1226, 1286, 1336].map((vx, i) => (
+                  <path
+                    key={`rivy-${i}`}
+                    d={`M${vx} 312 Q${vx + 14} ${368 + (i % 2) * 32} ${vx - 6} ${432 + (i % 2) * 26}`}
+                    fill="none"
+                    stroke="#3f6e3c"
+                    strokeWidth="12"
+                    strokeLinecap="round"
+                  />
+                ))}
+              </g>
+
+              {/* Draped festoon string lights */}
+              <g>
+                <path d="M292 328 Q420 398 548 342" fill="none" stroke="#2c241c" strokeWidth="3" />
+                <path d="M892 342 Q1020 398 1148 328" fill="none" stroke="#2c241c" strokeWidth="3" />
+                {[
+                  { x: 342, y: 356 },
+                  { x: 396, y: 374 },
+                  { x: 452, y: 372 },
+                  { x: 504, y: 358 },
+                  { x: 938, y: 358 },
+                  { x: 990, y: 372 },
+                  { x: 1046, y: 374 },
+                  { x: 1098, y: 356 },
+                ].map((bulb, i) => (
+                  <g key={`bulb-${i}`}>
+                    <circle cx={bulb.x} cy={bulb.y + 8} r="28" fill="url(#festoonGlow)" className="animate-lamp-glow" />
+                    <circle cx={bulb.x} cy={bulb.y + 8} r="7" fill="#fff1bd" stroke="#332618" strokeWidth="1.8" />
+                  </g>
+                ))}
+              </g>
+
+              {/* Terracotta planter boxes & layered foliage */}
+              <g filter="url(#gardenShadow)">
+                {/* Left planter */}
+                <path d="M98 584 Q124 522 158 552 Q186 508 214 556 Q244 532 260 584 Z" fill="#4f7d42" stroke="#24381e" strokeWidth="2.5" />
+                <circle cx="144" cy="560" r="8" fill="#d96b43" />
+                <circle cx="192" cy="542" r="9" fill="#e8b84f" />
+                <circle cx="228" cy="562" r="7" fill="#cf5746" />
+                <rect x="86" y="582" width="190" height="72" rx="3" fill="#ad5a3b" stroke="#3b1d12" strokeWidth="2.8" />
+                <rect x="78" y="574" width="206" height="14" rx="2" fill="#c46e4c" stroke="#3b1d12" strokeWidth="2.4" />
+
+                {/* Right planter */}
+                <path d="M1180 584 Q1206 520 1240 552 Q1268 510 1296 558 Q1324 530 1344 584 Z" fill="#4f7d42" stroke="#24381e" strokeWidth="2.5" />
+                <circle cx="1224" cy="560" r="8" fill="#e8b84f" />
+                <circle cx="1272" cy="540" r="9" fill="#d96b43" />
+                <circle cx="1312" cy="564" r="7" fill="#e8b84f" />
+                <rect x="1164" y="582" width="190" height="72" rx="3" fill="#ad5a3b" stroke="#3b1d12" strokeWidth="2.8" />
+                <rect x="1156" y="574" width="206" height="14" rx="2" fill="#c46e4c" stroke="#3b1d12" strokeWidth="2.4" />
+              </g>
+
+              {/* Low rooftop stone parapet */}
+              <rect x="0" y="618" width="1440" height="22" fill="#c7bc9f" stroke="#52493b" strokeWidth="2" />
+              <rect x="0" y="640" width="1440" height="36" fill="#9c927d" />
+
+              {/* Foreground warm cedar deck & mossy stone tiles */}
+              <g filter="url(#gardenShadow)">
+                <rect x="0" y="676" width="1440" height="136" fill="#7c5b3e" />
+                <rect x="0" y="676" width="1440" height="14" fill="#9c7552" />
+                {[706, 738, 772].map((py, i) => (
+                  <line key={`gplank-${i}`} x1="0" y1={py} x2="1440" y2={py} stroke="#47301e" strokeWidth="2.5" opacity="0.65" />
+                ))}
+                {[150, 360, 580, 820, 1060, 1280].map((sx, i) => (
+                  <line key={`gseam-${i}`} x1={sx} y1="690" x2={sx + (i % 2 === 0 ? 18 : -18)} y2="812" stroke="#47301e" strokeWidth="2" opacity="0.4" />
+                ))}
+                {/* Brass garden lantern bollards */}
+                {[296, 1126].map((bx, i) => (
+                  <g key={`gbollard-${i}`}>
+                    <rect x={bx} y="642" width="20" height="40" rx="3" fill="#3a4538" stroke="#1e241d" strokeWidth="2.2" />
+                    <rect x={bx + 3} y="648" width="14" height="16" fill="#f7cf73" />
+                    <circle cx={bx + 10} cy="656" r="34" fill="url(#festoonGlow)" className="animate-lamp-glow" />
+                    <polygon points={`${bx - 4},642 ${bx + 10},632 ${bx + 24},642`} fill="#2c362a" />
+                  </g>
+                ))}
+              </g>
             </svg>
           ) : useBattleBg ? (
             <>

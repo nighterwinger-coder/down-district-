@@ -14,7 +14,40 @@ export function loadSavedRun(): SavedRun | null {
       typeof parsed.areaNumber === 'number' && parsed.areaNumber >= 1
         ? parsed.areaNumber
         : 1;
-    return { ...parsed, areaNumber };
+    const visitOrder =
+      Array.isArray(parsed.visitOrder) && parsed.visitOrder.length > 0
+        ? parsed.visitOrder.filter((n) => typeof n === 'number' && n >= 1)
+        : areaNumber === 1
+        ? [1]
+        : [1, areaNumber];
+    const areaChoices =
+      Array.isArray(parsed.areaChoices) && parsed.areaChoices.length > 0
+        ? parsed.areaChoices.filter((n) => typeof n === 'number' && n >= 1)
+        : undefined;
+    const eventSnapshot =
+      parsed.eventSnapshot &&
+      typeof parsed.eventSnapshot === 'object' &&
+      typeof parsed.eventSnapshot.nodeId === 'string' &&
+      typeof parsed.eventSnapshot.outcome === 'string'
+        ? parsed.eventSnapshot
+        : undefined;
+    const activeBattleKind =
+      parsed.activeBattleKind === 'NORMAL' ||
+      parsed.activeBattleKind === 'ELITE' ||
+      parsed.activeBattleKind === 'BOSS' ||
+      parsed.activeBattleKind === 'AMBUSH' ||
+      parsed.activeBattleKind === 'MINI_BOSS'
+        ? parsed.activeBattleKind
+        : undefined;
+    return {
+      ...parsed,
+      areaNumber,
+      visitOrder,
+      areaChoices,
+      pendingChoice: Boolean(parsed.pendingChoice),
+      eventSnapshot,
+      activeBattleKind,
+    };
   } catch {
     return null;
   }
