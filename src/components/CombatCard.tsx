@@ -245,12 +245,13 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
   const intent = enemy.intents[enemy.intentIndex % enemy.intents.length];
   const weakMeta = ELEMENT_META[enemy.weakness];
 
-  const intentNumber =
+  const hasDamage = Boolean(intent.damage);
+  const hasBlock = Boolean(intent.block);
+  const damageText =
     intent.kind === 'MULTI' && intent.damage && intent.hits
       ? `${intent.damage}×${intent.hits}`
-      : intent.damage
-      ? `${intent.damage}`
-      : `+${intent.block ?? 0}`;
+      : `${intent.damage ?? 0}`;
+  const intentNumber = hasDamage ? damageText : `+${intent.block ?? 0}`;
 
   const isBoss = enemy.tier === 'BOSS';
 
@@ -365,17 +366,31 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
                     : 'bg-[#b83b32] text-[#fff4e3]'
                 }`}
               >
-                <span className="flex items-center gap-1 text-[9px] font-bold tracking-wider uppercase">
-                  {intent.kind === 'DEFEND_BUFF' ? (
-                    <Shield className="h-2.5 w-2.5" />
-                  ) : (
-                    <Sword className="h-2.5 w-2.5" />
-                  )}
-                  {intent.kind === 'DEFEND_BUFF' ? 'GUARD' : 'ATK'}
-                </span>
-                <span className="mt-0.5 font-mono text-sm font-extrabold tabular-nums">
-                  {intentNumber}
-                </span>
+                {hasBlock && hasDamage ? (
+                  <div className="flex flex-col items-center gap-0.5 font-mono text-xs font-extrabold tabular-nums">
+                    <span className="flex items-center gap-1 whitespace-nowrap">
+                      <Shield className="h-3 w-3 shrink-0" />+{intent.block}
+                    </span>
+                    <span className="flex items-center gap-1 whitespace-nowrap">
+                      <Sword className="h-3 w-3 shrink-0" />
+                      {damageText}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <span className="flex items-center gap-1 text-[9px] font-bold tracking-wider uppercase">
+                      {hasBlock ? (
+                        <Shield className="h-2.5 w-2.5" />
+                      ) : (
+                        <Sword className="h-2.5 w-2.5" />
+                      )}
+                      {hasBlock ? 'GUARD' : 'ATK'}
+                    </span>
+                    <span className="mt-0.5 font-mono text-sm font-extrabold tabular-nums">
+                      {intentNumber}
+                    </span>
+                  </>
+                )}
               </div>
             )}
 

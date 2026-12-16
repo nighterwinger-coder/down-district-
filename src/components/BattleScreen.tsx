@@ -82,6 +82,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [oneMoreActive, setOneMoreActive] = useState<boolean>(
     initialSnapshot?.oneMoreActive ?? false
   );
+  const [allOutUsedThisTurn, setAllOutUsedThisTurn] = useState<boolean>(
+    initialSnapshot?.allOutUsedThisTurn ?? false
+  );
   const [selectedEnemyUid, setSelectedEnemyUid] = useState<string>(
     initialSnapshot?.selectedEnemyUid ?? initialEnemies[0]?.uid ?? ''
   );
@@ -95,9 +98,20 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       energy,
       turn,
       oneMoreActive,
+      allOutUsedThisTurn,
       selectedEnemyUid,
     });
-  }, [enemies, energy, heroBlock, heroHp, onSnapshotChange, oneMoreActive, selectedEnemyUid, turn]);
+  }, [
+    allOutUsedThisTurn,
+    enemies,
+    energy,
+    heroBlock,
+    heroHp,
+    onSnapshotChange,
+    oneMoreActive,
+    selectedEnemyUid,
+    turn,
+  ]);
 
   // Animation keys
   const [heroLungeKey, setHeroLungeKey] = useState(0);
@@ -107,7 +121,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [popups, setPopups] = useState<DamagePopup[]>([]);
   const [bannerText, setBannerText] = useState<string | null>(null);
 
-  const timersRef = useRef<number[]>([]);
+  const taskIdRef = useRef(1);
+  const tasksRef = useRef<
+    Array<{
+      id: number;
+      fn: () => void;
+      remaining: number;
+      startedAt: number;
+      timerId: number | null;
+    }>
+  >([]);
+  const isPausedRef = useRef(isPaused);
   const heroHpRef = useRef(heroHp);
   const heroBlockRef = useRef(heroBlock);
   const enemiesRef = useRef(enemies);
@@ -126,15 +150,67 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   }, [enemies]);
 
   const schedule = useCallback((fn: () => void, ms: number) => {
-    const id = window.setTimeout(fn, ms);
-    timersRef.current.push(id);
+    const id = taskIdRef.current++;
+    const task: {
+      id: number;
+      fn: () => void;
+      remaining: number;
+      startedAt: number;
+      timerId: number | null;
+    } = {
+      id,
+      fn,
+      remaining: Math.max(0, ms),
+      startedAt: Date.now(),
+      timerId: null,
+    };
+
+    if (!isPausedRef.current) {
+      task.timerId = window.setTimeout(() => {
+        tasksRef.current = tasksRef.current.filter((t) => t.id !== id);
+        task.fn();
+      }, task.remaining);
+    }
+
+    tasksRef.current.push(task);
     return id;
   }, []);
 
+  // Freeze pending battle timers while paused and resume with remaining delay
+  useEffect(() => {
+    const prevPaused = isPausedRef.current;
+    isPausedRef.current = isPaused;
+    const now = Date.now();
+
+    if (isPaused && !prevPaused) {
+      tasksRef.current.forEach((task) => {
+        if (task.timerId !== null) {
+          window.clearTimeout(task.timerId);
+          task.timerId = null;
+          task.remaining = Math.max(0, task.remaining - (now - task.startedAt));
+        }
+      });
+    } else if (!isPaused && prevPaused) {
+      tasksRef.current.forEach((task) => {
+        if (task.timerId === null) {
+          task.startedAt = now;
+          task.timerId = window.setTimeout(() => {
+            tasksRef.current = tasksRef.current.filter((t) => t.id !== task.id);
+            task.fn();
+          }, task.remaining);
+        }
+      });
+    }
+  }, [isPaused]);
+
   useEffect(() => {
     return () => {
-      timersRef.current.forEach((id) => window.clearTimeout(id));
-      timersRef.current = [];
+      tasksRef.current.forEach((task) => {
+        if (task.timerId !== null) {
+          window.clearTimeout(task.timerId);
+        }
+      });
+      tasksRef.current = [];
     };
   }, []);
 
@@ -215,7 +291,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
   const handleUseAbility = useCallback(
     (ability: Ability) => {
-      if (phase !== 'PLAYER' || endingRef.current) return;
+      if (isPaused || phase !== 'PLAYER' || endingRef.current) return;
       const effectiveCost = oneMoreActive ? 0 : ability.cost;
       if (energy < effectiveCost) return;
 
@@ -330,6 +406,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       computeAbilityDamage,
       energy,
       flashBanner,
+      isPaused,
       mods.weaknessMultBonus,
       onShakeDiorama,
       onStatEvent,
@@ -342,24 +419,28 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   );
 
   const handleGuard = useCallback(() => {
-    if (phase !== 'PLAYER' || endingRef.current) return;
+    if (isPaused || phase !== 'PLAYER' || endingRef.current) return;
+    const effectiveCost = oneMoreActive ? 0 : 1;
+    if (energy < effectiveCost) return;
+
     const gainBlock = hero.guardBlock + mods.guardBlock;
     sfx.guard();
     setHeroLastAnim('guard');
     setHeroGuardKey((k) => k + 1);
     setHeroBlock((prev) => prev + gainBlock);
-    setEnergy((prev) => Math.min(turnMaxEnergy + 1, prev + 1));
     if (oneMoreActive) {
       setOneMoreActive(false);
+    } else {
+      setEnergy((prev) => Math.max(0, prev - 1));
     }
     pushPopup('hero', `+${gainBlock}`, 'block');
-    pushPopup('hero', '+1 EP', 'energy');
-  }, [hero.guardBlock, mods.guardBlock, oneMoreActive, phase, pushPopup, turnMaxEnergy]);
+  }, [energy, hero.guardBlock, isPaused, mods.guardBlock, oneMoreActive, phase, pushPopup]);
 
   const handleAllOutAttack = useCallback(() => {
-    if (phase !== 'PLAYER' || !allLivingDowned || endingRef.current) return;
+    if (isPaused || phase !== 'PLAYER' || !allLivingDowned || allOutUsedThisTurn || endingRef.current) return;
     setPhase('RESOLVING');
     setOneMoreActive(false);
+    setAllOutUsedThisTurn(true);
     sfx.allOut();
     onShakeDiorama();
     onStatEvent('allout');
@@ -399,8 +480,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     }, 240);
   }, [
     allLivingDowned,
+    allOutUsedThisTurn,
     checkVictory,
     flashBanner,
+    isPaused,
     mods.allOutBonus,
     onShakeDiorama,
     onStatEvent,
@@ -410,7 +493,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   ]);
 
   const handleEndTurn = useCallback(() => {
-    if (phase !== 'PLAYER' || endingRef.current) return;
+    if (isPaused || phase !== 'PLAYER' || endingRef.current) return;
     setPhase('ENEMY');
     setOneMoreActive(false);
     flashBanner('ENEMY TURN');
@@ -524,15 +607,16 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       setTurn((t) => t + 1);
       setHeroBlock(0);
       setEnergy(turnMaxEnergy);
+      setAllOutUsedThisTurn(false);
       setPhase('PLAYER');
       flashBanner('PLAYER TURN');
     }, delay + 140);
-  }, [flashBanner, onDefeat, onUpdateHp, phase, pushPopup, schedule, turnMaxEnergy]);
+  }, [flashBanner, isPaused, onDefeat, onUpdateHp, phase, pushPopup, schedule, turnMaxEnergy]);
 
   // Keyboard shortcuts: 1-3 abilities, 4 guard, E end turn, A all-out
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isPaused || phase !== 'PLAYER' || endingRef.current) return;
+      if (e.repeat || isPaused || phase !== 'PLAYER' || endingRef.current) return;
       if (e.key === '1') {
         handleUseAbility(hero.abilities[0]);
       } else if (e.key === '2') {
@@ -543,13 +627,23 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         handleGuard();
       } else if (e.key.toLowerCase() === 'e') {
         handleEndTurn();
-      } else if (e.key.toLowerCase() === 'a' && allLivingDowned) {
+      } else if (e.key.toLowerCase() === 'a' && allLivingDowned && !allOutUsedThisTurn) {
         handleAllOutAttack();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [allLivingDowned, handleAllOutAttack, handleEndTurn, handleGuard, handleUseAbility, hero.abilities, isPaused, phase]);
+  }, [
+    allLivingDowned,
+    allOutUsedThisTurn,
+    handleAllOutAttack,
+    handleEndTurn,
+    handleGuard,
+    handleUseAbility,
+    hero.abilities,
+    isPaused,
+    phase,
+  ]);
 
   // Build compact column-based mini route strip matching the reference bottom parchment
   const routeSteps = useMemo(() => {
@@ -580,7 +674,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   }, [currentNodeId, mapNodes]);
 
   const outOfEnergyAndActions =
-    phase === 'PLAYER' && energy === 0 && !oneMoreActive && !allLivingDowned;
+    phase === 'PLAYER' && energy === 0 && !oneMoreActive;
+  const guardCost = oneMoreActive ? 0 : 1;
+  const canGuard = !isPaused && phase === 'PLAYER' && energy >= guardCost;
 
   return (
     <div className="relative flex h-full w-full flex-col justify-between px-3 py-2.5 sm:px-5 sm:py-3">
@@ -675,8 +771,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               enemy={enemy}
               index={idx}
               selected={enemy.uid === selectedEnemyUid}
-              canTarget={phase === 'PLAYER'}
+              canTarget={!isPaused && phase === 'PLAYER'}
               onSelect={() => {
+                if (isPaused || phase !== 'PLAYER') return;
                 sfx.cardClick();
                 setSelectedEnemyUid(enemy.uid);
               }}
@@ -689,11 +786,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       {/* Bottom Action Deck + Torn Parchment Stage Strip */}
       <div className="relative z-30 flex flex-col items-center gap-2">
         {/* Contextual ALL-OUT ATTACK button when every living enemy is DOWN! */}
-        {allLivingDowned && phase === 'PLAYER' && (
+        {allLivingDowned && !allOutUsedThisTurn && phase === 'PLAYER' && (
           <button
             type="button"
+            disabled={isPaused}
             onClick={handleAllOutAttack}
-            className="cutout-btn mb-1 inline-flex items-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 py-2 font-display text-lg font-extrabold tracking-wide text-[#7c1d15] -rotate-1 cursor-pointer animate-bounce"
+            className="cutout-btn mb-1 inline-flex items-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 py-2 font-display text-lg font-extrabold tracking-wide text-[#7c1d15] -rotate-1 cursor-pointer animate-bounce disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <Sparkles className="h-5 w-5 fill-[#d94d26] text-[#2a1f18]" />
             <span>ALL-OUT ATTACK! (Key A)</span>
@@ -705,7 +803,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           {hero.abilities.map((ab, idx) => {
             const meta = ELEMENT_META[ab.element];
             const cost = oneMoreActive ? 0 : ab.cost;
-            const affordable = phase === 'PLAYER' && energy >= cost;
+            const affordable = !isPaused && phase === 'PLAYER' && energy >= cost;
             const dmg = computeAbilityDamage(ab);
             const targetEnemy =
               enemies.find((e) => e.uid === selectedEnemyUid && !e.defeated) ??
@@ -766,13 +864,15 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           {/* Guard Button */}
           <button
             type="button"
-            disabled={phase !== 'PLAYER'}
+            disabled={!canGuard}
             onClick={handleGuard}
             className="cutout-btn relative flex min-w-[108px] sm:min-w-[122px] flex-col items-center justify-between border-[2.5px] border-[#2a1f18] bg-[#e2e9e2] px-3 py-2 text-center rotate-[0.8deg] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
           >
             <div className="flex w-full items-center justify-between text-[10px] font-mono font-bold text-[#4a5d4e]">
               <span>[4]</span>
-              <span>+1 EP</span>
+              <span className={oneMoreActive ? 'text-[#9c2d17]' : 'text-[#2c5e78]'}>
+                {guardCost === 0 ? 'FREE' : '1 EP'}
+              </span>
             </div>
             <div className="mt-0.5 flex items-center gap-1.5">
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-[3px] border border-[#2a1f18] bg-[#cddccf] text-[#2e5438]">
@@ -790,7 +890,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           {/* End Turn Button */}
           <button
             type="button"
-            disabled={phase !== 'PLAYER'}
+            disabled={isPaused || phase !== 'PLAYER'}
             onClick={handleEndTurn}
             className={`cutout-btn relative flex min-w-[102px] sm:min-w-[116px] flex-col items-center justify-center border-[2.5px] px-3 py-2 text-center -rotate-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${
               outOfEnergyAndActions

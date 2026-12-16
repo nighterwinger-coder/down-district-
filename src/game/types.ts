@@ -155,6 +155,7 @@ export interface BattleSnapshot {
   energy: number;
   turn: number;
   oneMoreActive: boolean;
+  allOutUsedThisTurn?: boolean;
   selectedEnemyUid: string;
 }
 
