@@ -95,17 +95,151 @@ export default function App() {
   const [shopStickers, setShopStickers] = useState<UpgradeSticker[]>([]);
   const [dioramaShake, setDioramaShake] = useState(false);
 
-  // Live refs for exact snapshot saving when pausing mid-battle or mid-shop
+  // Live refs for exact snapshot saving when pausing or autosaving
   const battleSnapshotRef = useRef<BattleSnapshot | undefined>(undefined);
   const shopSnapshotRef = useRef<ShopSnapshot | undefined>(undefined);
+  const runStateRef = useRef({
+    screen,
+    selectedHeroId,
+    hp,
+    maxHp,
+    gold,
+    stickers,
+    mapNodes,
+    currentNodeId,
+    stats,
+    roomTitle,
+    stageLabel,
+    draftChoices,
+    shopStickers,
+    lastBattleGold,
+    lastBattleHeal,
+  });
 
-  const handleBattleSnapshotChange = useCallback((snap: BattleSnapshot) => {
-    battleSnapshotRef.current = snap;
-  }, []);
+  useEffect(() => {
+    runStateRef.current = {
+      screen,
+      selectedHeroId,
+      hp,
+      maxHp,
+      gold,
+      stickers,
+      mapNodes,
+      currentNodeId,
+      stats,
+      roomTitle,
+      stageLabel,
+      draftChoices,
+      shopStickers,
+      lastBattleGold,
+      lastBattleHeal,
+    };
+  }, [
+    currentNodeId,
+    draftChoices,
+    gold,
+    hp,
+    lastBattleGold,
+    lastBattleHeal,
+    mapNodes,
+    maxHp,
+    roomTitle,
+    screen,
+    selectedHeroId,
+    shopStickers,
+    stageLabel,
+    stats,
+    stickers,
+  ]);
 
-  const handleShopSnapshotChange = useCallback((snap: ShopSnapshot) => {
-    shopSnapshotRef.current = snap;
-  }, []);
+  const autosaveCurrentRun = useCallback(
+    (overrideBattleSnap?: BattleSnapshot, overrideShopSnap?: ShopSnapshot) => {
+      const s = runStateRef.current;
+      if (!isPausableScreen(s.screen)) return;
+
+      const activeBattleSnap =
+        s.screen === 'BATTLE'
+          ? overrideBattleSnap ?? battleSnapshotRef.current
+          : undefined;
+      const activeShopSnap =
+        s.screen === 'REST_SHOP'
+          ? overrideShopSnap ?? shopSnapshotRef.current
+          : undefined;
+
+      const runToSave: SavedRun = {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        screen: s.screen,
+        selectedHeroId: s.selectedHeroId,
+        hp: activeBattleSnap?.heroHp ?? s.hp,
+        maxHp: s.maxHp,
+        gold: s.gold,
+        stickers: s.stickers,
+        mapNodes: s.mapNodes,
+        currentNodeId: s.currentNodeId,
+        stats: s.stats,
+        roomTitle: s.roomTitle,
+        stageLabel: s.stageLabel,
+        draftChoices: s.draftChoices,
+        shopStickers: s.shopStickers,
+        lastBattleGold: s.lastBattleGold,
+        lastBattleHeal: s.lastBattleHeal,
+        battleSnapshot: activeBattleSnap,
+        shopSnapshot: activeShopSnap,
+      };
+
+      persistSavedRun(runToSave);
+      setSavedRun(runToSave);
+    },
+    []
+  );
+
+  const handleBattleSnapshotChange = useCallback(
+    (snap: BattleSnapshot) => {
+      battleSnapshotRef.current = snap;
+      if (runStateRef.current.screen === 'BATTLE') {
+        autosaveCurrentRun(snap, undefined);
+      }
+    },
+    [autosaveCurrentRun]
+  );
+
+  const handleShopSnapshotChange = useCallback(
+    (snap: ShopSnapshot) => {
+      shopSnapshotRef.current = snap;
+      if (runStateRef.current.screen === 'REST_SHOP') {
+        autosaveCurrentRun(undefined, snap);
+      }
+    },
+    [autosaveCurrentRun]
+  );
+
+  // Autosave on every pausable screen change and non-battle state update
+  useEffect(() => {
+    if (!isPausableScreen(screen)) return;
+    if (screen === 'BATTLE') {
+      // Battle snapshots are only saved when BattleScreen reports a PLAYER-phase update.
+      if (!battleSnapshotRef.current) return;
+    }
+    autosaveCurrentRun();
+  }, [
+    autosaveCurrentRun,
+    currentNodeId,
+    draftChoices,
+    gold,
+    hp,
+    lastBattleGold,
+    lastBattleHeal,
+    mapNodes,
+    maxHp,
+    roomTitle,
+    screen,
+    selectedHeroId,
+    shopStickers,
+    stageLabel,
+    stats,
+    stickers,
+  ]);
 
   const hero = useMemo(
     () => HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0],
@@ -222,55 +356,10 @@ export default function App() {
   const handleSaveAndQuit = useCallback(() => {
     if (!isPausableScreen(screen)) return;
     sfx.cardClick();
-
-    const activeBattleSnap =
-      screen === 'BATTLE' ? battleSnapshotRef.current : undefined;
-    const activeShopSnap =
-      screen === 'REST_SHOP' ? shopSnapshotRef.current : undefined;
-
-    const runToSave: SavedRun = {
-      version: 1,
-      savedAt: new Date().toISOString(),
-      screen,
-      selectedHeroId,
-      hp: activeBattleSnap?.heroHp ?? hp,
-      maxHp,
-      gold,
-      stickers,
-      mapNodes,
-      currentNodeId,
-      stats,
-      roomTitle,
-      stageLabel,
-      draftChoices,
-      shopStickers,
-      lastBattleGold,
-      lastBattleHeal,
-      battleSnapshot: activeBattleSnap,
-      shopSnapshot: activeShopSnap,
-    };
-
-    persistSavedRun(runToSave);
-    setSavedRun(runToSave);
+    autosaveCurrentRun();
     setIsPaused(false);
     setScreen('TITLE');
-  }, [
-    currentNodeId,
-    draftChoices,
-    gold,
-    hp,
-    lastBattleGold,
-    lastBattleHeal,
-    mapNodes,
-    maxHp,
-    roomTitle,
-    screen,
-    selectedHeroId,
-    shopStickers,
-    stageLabel,
-    stats,
-    stickers,
-  ]);
+  }, [autosaveCurrentRun, screen]);
 
   const handleQuitWithoutSaving = useCallback(() => {
     sfx.cardClick();
@@ -498,7 +587,7 @@ export default function App() {
   return (
     <ShadowboxDiorama mood={mood} shake={dioramaShake} dimBackdrop={dimBackdrop}>
       {/* Top-right Pause & Mute utility buttons */}
-      <div className="absolute right-3 top-2.5 z-50 flex items-center gap-2">
+      <div className="absolute right-2 top-2 sm:right-3 sm:top-2.5 z-50 flex items-center gap-1.5 sm:gap-2">
         {showPauseButton && (
           <button
             type="button"

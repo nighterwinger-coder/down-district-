@@ -19,8 +19,8 @@ export const EndScreen: React.FC<EndScreenProps> = ({
   onPlayAgain,
 }) => {
   return (
-    <div className="flex h-full w-full items-center justify-center px-4 py-6">
-      <div className="paper-grain paper-shadow-lg flex w-full max-w-[520px] flex-col items-center rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f3e9d4] p-7 text-center">
+    <div className="flex h-full w-full items-start sm:items-center justify-center overflow-y-auto px-3 pt-12 pb-5 sm:p-6">
+      <div className="paper-grain paper-shadow-lg flex w-full max-w-[520px] flex-col items-center rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f3e9d4] p-5 sm:p-7 text-center my-auto">
         <div
           className={`paper-shadow-sm flex h-16 w-16 items-center justify-center rounded-full border-[3px] border-[#2a1f18] ${
             victory ? 'bg-[#f4cb58] text-[#2a1f18]' : 'bg-[#a8382c] text-[#f5ecd7]'
@@ -72,7 +72,7 @@ export const EndScreen: React.FC<EndScreenProps> = ({
               <span className="block text-[10px] font-semibold text-[#755f4c]">
                 Gold Earned
               </span>
-              <span className="font-mono text-base tabular-nums text-[#8a601b]">
+              <span className="font-mono text-sm sm:text-base tabular-nums text-[#8a601b] leading-snug">
                 {stats.totalGoldEarned}g · {stickerCount} Stickers
               </span>
             </div>
@@ -82,7 +82,7 @@ export const EndScreen: React.FC<EndScreenProps> = ({
         <button
           type="button"
           onClick={onPlayAgain}
-          className="cutout-btn mt-6 inline-flex items-center gap-2.5 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-8 py-3 font-display text-lg font-extrabold text-[#2a1f18] cursor-pointer"
+          className="cutout-btn mt-5 sm:mt-6 inline-flex min-h-[48px] items-center justify-center gap-2.5 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-8 py-3 font-display text-lg font-extrabold text-[#2a1f18] cursor-pointer"
         >
           <RotateCcw className="h-5 w-5" />
           <span>Play Again</span>

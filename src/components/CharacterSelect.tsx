@@ -20,9 +20,9 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
   const activeHero = HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0];
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-between px-4 py-4 sm:px-8 sm:py-6 overflow-y-auto">
+    <div className="flex h-full w-full flex-col items-center justify-between px-3 pt-12 pb-5 sm:px-8 sm:py-6 overflow-y-auto">
       {/* Top kraft-paper banner */}
-      <div className="paper-shadow-md flex items-center gap-4 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-6 py-2.5">
+      <div className="paper-shadow-md flex max-w-full items-center gap-3 sm:gap-4 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-4 sm:px-6 py-2 sm:py-2.5">
         <button
           type="button"
           onClick={onBack}
@@ -31,7 +31,7 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
           Back
         </button>
         <span aria-hidden="true" className="text-[#a89578]">·</span>
-        <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#2a1f18] whitespace-nowrap">
+        <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#2a1f18] whitespace-nowrap">
           Choose Your Hero
         </h1>
       </div>
@@ -144,10 +144,10 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
       <button
         type="button"
         onClick={onConfirm}
-        className="cutout-btn inline-flex items-center gap-2.5 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-8 py-3 font-display text-lg font-extrabold text-[#2a1f18] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+        className="cutout-btn inline-flex min-h-[48px] max-w-full items-center justify-center gap-2 sm:gap-2.5 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-5 sm:px-8 py-2.5 sm:py-3 font-display text-base sm:text-lg font-extrabold text-[#2a1f18] text-center cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
       >
-        <span className="whitespace-nowrap">Enter District as {activeHero.name.split(' ')[0]}</span>
-        <ArrowRight className="h-5 w-5" />
+        <span className="sm:whitespace-nowrap">Enter District as {activeHero.name.split(' ')[0]}</span>
+        <ArrowRight className="h-5 w-5 shrink-0" />
       </button>
     </div>
   );

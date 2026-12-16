@@ -89,8 +89,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     initialSnapshot?.selectedEnemyUid ?? initialEnemies[0]?.uid ?? ''
   );
 
-  // Sync live battle snapshot for Save Run & Quit
+  // Sync live battle snapshot only while phase is PLAYER,
+  // so quitting or refreshing during the enemy turn resumes just before End Turn.
   useEffect(() => {
+    if (phase !== 'PLAYER') return;
     onSnapshotChange({
       enemies,
       heroHp,
@@ -109,6 +111,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     heroHp,
     onSnapshotChange,
     oneMoreActive,
+    phase,
     selectedEnemyUid,
     turn,
   ]);
@@ -344,17 +347,25 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const nextHp = Math.max(0, enemy.hp - hpDmg);
           const isDefeated = nextHp <= 0;
 
+          const alreadyTriggeredOneMore = Boolean(enemy.oneMoreTriggeredThisTurn);
+          let nextOneMoreTriggered = alreadyTriggeredOneMore;
           let nextDowned = enemy.downed;
           if (hitsWeakness && !wasDowned && !isDefeated) {
             nextDowned = true;
-            triggeredNewDown = true;
             heavyHit = true;
             onStatEvent('knockdown');
+            if (!alreadyTriggeredOneMore) {
+              triggeredNewDown = true;
+              nextOneMoreTriggered = true;
+            }
           } else if (hitsWeakness && isDefeated && !wasDowned) {
-            // Knocking out with a weakness strike also grants ONE MORE!
-            triggeredNewDown = true;
+            // Knocking out with a weakness strike also grants ONE MORE once per turn
             heavyHit = true;
             onStatEvent('knockdown');
+            if (!alreadyTriggeredOneMore) {
+              triggeredNewDown = true;
+              nextOneMoreTriggered = true;
+            }
           }
 
           if (isDefeated) {
@@ -377,6 +388,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             defeated: isDefeated,
             hitAnimKey: enemy.hitAnimKey + 1,
             lastAnim: 'hit' as const,
+            oneMoreTriggeredThisTurn: nextOneMoreTriggered,
           };
         });
 
@@ -439,6 +451,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const handleAllOutAttack = useCallback(() => {
     if (isPaused || phase !== 'PLAYER' || !allLivingDowned || allOutUsedThisTurn || endingRef.current) return;
     setPhase('RESOLVING');
+    setEnergy(0);
     setOneMoreActive(false);
     setAllOutUsedThisTurn(true);
     sfx.allOut();
@@ -608,6 +621,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       setHeroBlock(0);
       setEnergy(turnMaxEnergy);
       setAllOutUsedThisTurn(false);
+      setEnemies((prev) =>
+        prev.map((e) => ({ ...e, oneMoreTriggeredThisTurn: false }))
+      );
       setPhase('PLAYER');
       flashBanner('PLAYER TURN');
     }, delay + 140);
@@ -679,34 +695,37 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const canGuard = !isPaused && phase === 'PLAYER' && energy >= guardCost;
 
   return (
-    <div className="relative flex h-full w-full flex-col justify-between px-3 py-2.5 sm:px-5 sm:py-3">
+    <div className="relative flex h-full w-full flex-col justify-between px-2 py-2 sm:px-5 sm:py-3">
       {/* Top Perimeter HUD */}
-      <div className="relative z-30 flex items-start justify-between gap-2">
+      <div className="relative z-30 flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-2">
         {/* Top-left compact hero plaque */}
-        <div className="paper-shadow-md flex items-center gap-2.5 border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-2.5 py-1.5">
-          <div className="h-10 w-10 sm:h-11 sm:w-11 overflow-hidden rounded-[3px] border-2 border-[#2a1f18] bg-[#efe3ca] shrink-0">
+        <div className="paper-shadow-md flex items-center gap-2 sm:gap-2.5 border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-2 py-1 sm:px-2.5 sm:py-1.5 shrink-0">
+          <div className="h-8 w-8 sm:h-11 sm:w-11 overflow-hidden rounded-[3px] border-2 border-[#2a1f18] bg-[#efe3ca] shrink-0">
             <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
           </div>
           <div className="leading-tight">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#2a1f18] font-mono tabular-nums">
-              <Heart className="h-3.5 w-3.5 fill-[#c94e42] text-[#2a1f18]" />
+            <div className="flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#2a1f18] font-mono tabular-nums">
+              <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#c94e42] text-[#2a1f18]" />
               <span>
                 {heroHp}/{maxHp}
               </span>
             </div>
-            <div className="mt-0.5 text-[11px] font-bold text-[#2c5e78] font-mono tabular-nums">
+            <div className="mt-0.5 text-[10px] sm:text-[11px] font-bold text-[#2c5e78] font-mono tabular-nums">
               EP {energy}/{turnMaxEnergy}
               {oneMoreActive ? ' · FREE' : ''}
             </div>
           </div>
         </div>
 
-        {/* Top-center angled kraft-paper stage banner */}
-        <div className="paper-shadow-md border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-4 sm:px-7 py-1.5 text-center">
-          <div className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#2a1f18] leading-tight whitespace-nowrap">
+        {/* Reserved mobile slot so Pause + Mute never overlap the stage banner */}
+        <div className="h-9 w-[82px] shrink-0 sm:hidden" aria-hidden="true" />
+
+        {/* Top-center angled kraft-paper stage banner (full second line on phones, centered on desktop) */}
+        <div className="paper-shadow-md order-3 sm:order-none w-full sm:w-auto border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-7 py-1 sm:py-1.5 text-center">
+          <div className="font-display text-xs sm:text-lg font-extrabold tracking-tight text-[#2a1f18] leading-tight truncate sm:whitespace-nowrap">
             {stageLabel} · {roomTitle}
           </div>
-          <div className="mt-0.5 flex items-center justify-center gap-3 text-[11px] font-bold tracking-wide font-mono tabular-nums">
+          <div className="mt-0.5 flex items-center justify-center gap-2.5 sm:gap-3 text-[10px] sm:text-[11px] font-bold tracking-wide font-mono tabular-nums">
             <span
               className={
                 phase === 'ENEMY' ? 'text-[#9c2d17]' : 'text-[#2c5e78]'
@@ -720,8 +739,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             </span>
             <span aria-hidden="true" className="text-[#a89578]">|</span>
             <span className="inline-flex items-center gap-1 text-[#825b19]">
-              <Coins className="h-3.5 w-3.5 fill-[#e5b95c]" />
+              <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#e5b95c]" />
               {gold}g
+            </span>
+            <span aria-hidden="true" className="sm:hidden text-[#a89578]">|</span>
+            <span className="sm:hidden inline-flex items-center gap-1 text-[#4a392d]">
+              <Sparkles className="h-3 w-3 text-[#a8741e]" />
+              {stickers.length}
             </span>
           </div>
         </div>
@@ -737,15 +761,15 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       {/* Center Stage Banner Flash */}
       {bannerText && (
         <div className="pointer-events-none fixed left-1/2 top-[22%] z-50 animate-ribbon-pop">
-          <div className="paper-shadow-lg border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 py-2 font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-2 whitespace-nowrap">
+          <div className="paper-shadow-lg border-[3px] border-[#2a1f18] bg-[#f4cb58] px-5 sm:px-7 py-1.5 sm:py-2 font-display text-lg sm:text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-2 whitespace-nowrap">
             {bannerText}
           </div>
         </div>
       )}
 
-      {/* Main Battle Field: Hero Card Left, Shadow Monster Cards Right */}
-      <div className="relative z-10 flex flex-1 items-center justify-around gap-3 sm:gap-8 px-1 sm:px-6 md:px-12 pb-1">
-        {/* Left: Player Hero Card */}
+      {/* Main Battle Field: Enemies row above Hero on phones; Hero left, Enemies right on desktop */}
+      <div className="relative z-10 flex flex-1 flex-col-reverse sm:flex-row items-center justify-center sm:justify-around gap-3 sm:gap-8 px-1 sm:px-6 md:px-12 pb-1 min-h-0">
+        {/* Player Hero Card (bottom on mobile, left on desktop) */}
         <div className="flex shrink-0 items-center justify-center">
           <HeroCombatCard
             hero={hero}
@@ -763,8 +787,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           />
         </div>
 
-        {/* Right: 1–3 Shadow Monster Cards */}
-        <div className="flex items-center justify-center gap-3 sm:gap-5 md:gap-7">
+        {/* 1–3 Shadow Monster Cards (single row above hero on mobile, right side on desktop) */}
+        <div className="flex w-full sm:w-auto flex-nowrap items-end sm:items-center justify-center gap-2 sm:gap-5 md:gap-7">
           {enemies.map((enemy, idx) => (
             <EnemyCombatCard
               key={enemy.uid}
@@ -784,22 +808,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       </div>
 
       {/* Bottom Action Deck + Torn Parchment Stage Strip */}
-      <div className="relative z-30 flex flex-col items-center gap-2">
+      <div className="relative z-30 flex flex-col items-center gap-1.5 sm:gap-2 w-full">
         {/* Contextual ALL-OUT ATTACK button when every living enemy is DOWN! */}
         {allLivingDowned && !allOutUsedThisTurn && phase === 'PLAYER' && (
           <button
             type="button"
             disabled={isPaused}
             onClick={handleAllOutAttack}
-            className="cutout-btn mb-1 inline-flex items-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 py-2 font-display text-lg font-extrabold tracking-wide text-[#7c1d15] -rotate-1 cursor-pointer animate-bounce disabled:opacity-45 disabled:cursor-not-allowed"
+            className="cutout-btn mb-0.5 sm:mb-1 min-h-[44px] inline-flex items-center justify-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-5 sm:px-7 py-1.5 sm:py-2 font-display text-sm sm:text-lg font-extrabold tracking-wide text-[#7c1d15] -rotate-1 cursor-pointer animate-bounce disabled:opacity-45 disabled:cursor-not-allowed"
           >
-            <Sparkles className="h-5 w-5 fill-[#d94d26] text-[#2a1f18]" />
+            <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 fill-[#d94d26] text-[#2a1f18]" />
             <span>ALL-OUT ATTACK! (Key A)</span>
           </button>
         )}
 
-        {/* Stylized Angled Paper-Cutout Action Buttons */}
-        <div className="flex flex-wrap items-stretch justify-center gap-2 sm:gap-2.5">
+        {/* Stylized Angled Paper-Cutout Action Buttons (3x2 grid on phones >= 44px tall; single row on desktop) */}
+        <div className="grid w-full grid-cols-6 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-stretch sm:justify-center sm:gap-2.5">
           {hero.abilities.map((ab, idx) => {
             const meta = ELEMENT_META[ab.element];
             const cost = oneMoreActive ? 0 : ab.cost;
@@ -812,7 +836,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               ? livingEnemies.some((e) => e.weakness === ab.element && !e.downed)
               : Boolean(targetEnemy && targetEnemy.weakness === ab.element && !targetEnemy.downed);
             const tilt =
-              idx === 0 ? '-rotate-1' : idx === 1 ? 'rotate-[0.6deg]' : '-rotate-[0.5deg]';
+              idx === 0 ? 'sm:-rotate-1' : idx === 1 ? 'sm:rotate-[0.6deg]' : 'sm:-rotate-[0.5deg]';
 
             return (
               <button
@@ -820,7 +844,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 type="button"
                 disabled={!affordable}
                 onClick={() => handleUseAbility(ab)}
-                className={`cutout-btn relative flex min-w-[116px] sm:min-w-[138px] flex-col items-center justify-between border-[2.5px] px-3 py-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${tilt} ${
+                className={`cutout-btn relative col-span-2 flex min-h-[52px] sm:min-w-[138px] flex-col items-center justify-between border-[2.5px] px-1.5 sm:px-3 py-1.5 sm:py-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${tilt} ${
                   hitsWeakness && affordable
                     ? 'border-[#b83b32] bg-[#fae3a8] ring-2 ring-[#f4cb58]'
                     : 'border-[#2a1f18] bg-[#f4ebd6]'
@@ -828,31 +852,31 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               >
                 {/* Weak match callout */}
                 {hitsWeakness && affordable && (
-                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 border border-[#2a1f18] bg-[#b83b32] px-1.5 py-[1px] text-[9px] font-extrabold tracking-wider text-[#fff4e0] whitespace-nowrap">
+                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 border border-[#2a1f18] bg-[#b83b32] px-1.5 py-[1px] text-[8px] sm:text-[9px] font-extrabold tracking-wider text-[#fff4e0] whitespace-nowrap">
                     WEAK!
                   </span>
                 )}
 
-                <div className="flex w-full items-center justify-between gap-1 text-[10px] font-mono font-bold text-[#6e5847]">
+                <div className="flex w-full items-center justify-between gap-1 text-[9px] sm:text-[10px] font-mono font-bold text-[#6e5847]">
                   <span>[{idx + 1}]</span>
                   <span className={oneMoreActive ? 'text-[#9c2d17]' : 'text-[#2c5e78]'}>
                     {cost === 0 ? 'FREE' : `${cost} EP`}
                   </span>
                 </div>
 
-                <div className="mt-0.5 flex items-center gap-1.5">
+                <div className="mt-0.5 flex items-center gap-1 sm:gap-1.5 max-w-full">
                   <span
-                    className="inline-flex h-6 w-6 items-center justify-center rounded-[3px] border border-[#2a1f18]"
+                    className="inline-flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[3px] border border-[#2a1f18]"
                     style={{ backgroundColor: meta.bg, color: meta.color }}
                   >
-                    <ElementIcon element={ab.element} className="h-3.5 w-3.5" />
+                    <ElementIcon element={ab.element} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   </span>
-                  <span className="font-display text-sm font-extrabold text-[#2a1f18] whitespace-nowrap">
+                  <span className="font-display text-[11px] sm:text-sm font-extrabold text-[#2a1f18] truncate sm:whitespace-nowrap">
                     {ab.name}
                   </span>
                 </div>
 
-                <div className="mt-0.5 text-[10px] font-bold text-[#523f31] whitespace-nowrap">
+                <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#523f31] whitespace-nowrap">
                   {dmg} {meta.label}
                   {ab.aoe ? ' · All' : ''}
                   {ab.bonusBlock ? ` · +${ab.bonusBlock}B` : ''}
@@ -866,23 +890,23 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             type="button"
             disabled={!canGuard}
             onClick={handleGuard}
-            className="cutout-btn relative flex min-w-[108px] sm:min-w-[122px] flex-col items-center justify-between border-[2.5px] border-[#2a1f18] bg-[#e2e9e2] px-3 py-2 text-center rotate-[0.8deg] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+            className="cutout-btn relative col-span-3 flex min-h-[48px] sm:min-w-[122px] flex-col items-center justify-between border-[2.5px] border-[#2a1f18] bg-[#e2e9e2] px-2 sm:px-3 py-1.5 sm:py-2 text-center sm:rotate-[0.8deg] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
           >
-            <div className="flex w-full items-center justify-between text-[10px] font-mono font-bold text-[#4a5d4e]">
+            <div className="flex w-full items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold text-[#4a5d4e]">
               <span>[4]</span>
               <span className={oneMoreActive ? 'text-[#9c2d17]' : 'text-[#2c5e78]'}>
                 {guardCost === 0 ? 'FREE' : '1 EP'}
               </span>
             </div>
             <div className="mt-0.5 flex items-center gap-1.5">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-[3px] border border-[#2a1f18] bg-[#cddccf] text-[#2e5438]">
-                <Shield className="h-3.5 w-3.5" />
+              <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-[3px] border border-[#2a1f18] bg-[#cddccf] text-[#2e5438]">
+                <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </span>
-              <span className="font-display text-sm font-extrabold text-[#2a1f18] whitespace-nowrap">
+              <span className="font-display text-xs sm:text-sm font-extrabold text-[#2a1f18] whitespace-nowrap">
                 Guard
               </span>
             </div>
-            <div className="mt-0.5 text-[10px] font-bold text-[#3f5243] whitespace-nowrap">
+            <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#3f5243] whitespace-nowrap">
               +{hero.guardBlock + mods.guardBlock} Block
             </div>
           </button>
@@ -892,15 +916,15 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             type="button"
             disabled={isPaused || phase !== 'PLAYER'}
             onClick={handleEndTurn}
-            className={`cutout-btn relative flex min-w-[102px] sm:min-w-[116px] flex-col items-center justify-center border-[2.5px] px-3 py-2 text-center -rotate-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${
+            className={`cutout-btn relative col-span-3 flex min-h-[48px] sm:min-w-[116px] flex-col items-center justify-center border-[2.5px] px-2 sm:px-3 py-1.5 sm:py-2 text-center sm:-rotate-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${
               outOfEnergyAndActions
                 ? 'border-[#2a1f18] bg-[#c96244] text-[#fff6e5] ring-2 ring-[#f4cb58]'
                 : 'border-[#2a1f18] bg-[#d9cbb2] text-[#2a1f18]'
             }`}
           >
-            <span className="text-[10px] font-mono font-bold opacity-80">[E]</span>
-            <div className="flex items-center gap-1 font-display text-sm font-extrabold whitespace-nowrap">
-              <CornerDownLeft className="h-4 w-4" />
+            <span className="text-[9px] sm:text-[10px] font-mono font-bold opacity-80">[E]</span>
+            <div className="flex items-center gap-1 font-display text-xs sm:text-sm font-extrabold whitespace-nowrap">
+              <CornerDownLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>End Turn</span>
             </div>
           </button>

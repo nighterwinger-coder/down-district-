@@ -43,31 +43,34 @@ export const RestShop: React.FC<RestShopProps> = ({
   const healAmount = Math.round(maxHp * 0.35);
 
   return (
-    <div className="flex h-full w-full flex-col items-center justify-between gap-4 px-4 py-5 sm:px-8 sm:py-6 overflow-y-auto">
+    <div className="flex h-full w-full flex-col items-center justify-between gap-3 sm:gap-4 px-3 pt-2 pb-4 sm:px-8 sm:py-6 overflow-y-auto">
       {/* Header Banner */}
-      <div className="flex w-full max-w-[920px] flex-wrap items-center justify-between gap-3">
-        <div className="paper-shadow-md flex items-center gap-3 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-5 py-2.5">
-          <Store className="h-6 w-6 text-[#97692e]" />
+      <div className="flex w-full max-w-[920px] flex-wrap items-center justify-between gap-2 sm:gap-3 sm:pr-[92px] xl:pr-0">
+        <div className="paper-shadow-md order-3 flex w-full sm:order-none sm:w-auto items-center gap-3 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-3.5 sm:px-5 py-2 sm:py-2.5">
+          <Store className="h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-[#97692e]" />
           <div>
-            <h1 className="font-display text-xl font-extrabold leading-tight text-[#2a1f18]">
+            <h1 className="font-display text-lg sm:text-xl font-extrabold leading-tight text-[#2a1f18]">
               {roomTitle}
             </h1>
-            <div className="text-xs font-medium text-[#594638]">
+            <div className="text-[11px] sm:text-xs font-medium text-[#594638]">
               Rest on the bench or spend Gold on stickers
             </div>
           </div>
         </div>
 
-        <div className="paper-shadow-md flex items-center gap-4 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-4 py-2 font-mono text-sm font-bold tabular-nums">
-          <span className="inline-flex items-center gap-1.5 text-[#8f2d24]">
-            <Heart className="h-4 w-4 fill-[#c94e42]" />
+        <div className="paper-shadow-md flex items-center gap-3 sm:gap-4 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-4 py-1.5 sm:py-2 font-mono text-xs sm:text-sm font-bold tabular-nums">
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[#8f2d24]">
+            <Heart className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-[#c94e42]" />
             {hp}/{maxHp}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-[#8a601b]">
-            <Coins className="h-4 w-4 fill-[#e5b95c]" />
+          <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[#8a601b]">
+            <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-[#e5b95c]" />
             {gold}g
           </span>
         </div>
+
+        {/* Reserved top-right slot for floating Pause & Mute buttons on small phones */}
+        <div aria-hidden="true" className="h-9 w-[82px] shrink-0 sm:hidden" />
       </div>
 
       {/* Main Two-Panel Cardstock Layout */}
@@ -91,7 +94,7 @@ export const RestShop: React.FC<RestShopProps> = ({
               setRested(true);
               onRestHeal();
             }}
-            className="cutout-btn mt-5 w-full border-[2.5px] border-[#2a1f18] bg-[#496b50] px-4 py-2.5 text-sm font-extrabold text-[#f7f2e4] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+            className="cutout-btn mt-4 sm:mt-5 min-h-[44px] w-full border-[2.5px] border-[#2a1f18] bg-[#496b50] px-4 py-2.5 text-sm font-extrabold text-[#f7f2e4] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             {rested ? 'Rested (+HP)' : hp >= maxHp ? 'HP Already Full' : `Rest & Heal +${healAmount} HP`}
           </button>
@@ -120,10 +123,10 @@ export const RestShop: React.FC<RestShopProps> = ({
                       <StickerIcon icon={sticker.icon} className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
-                      <div className="truncate font-display text-sm font-extrabold text-[#2a1f18]">
+                      <div className="font-display text-sm font-extrabold leading-tight text-[#2a1f18]">
                         {sticker.name}
                       </div>
-                      <div className="truncate text-xs text-[#594638]">
+                      <div className="text-xs leading-snug text-[#594638]">
                         {sticker.summary}
                       </div>
                     </div>
@@ -135,7 +138,7 @@ export const RestShop: React.FC<RestShopProps> = ({
                       setBoughtIds((prev) => [...prev, sticker.id]);
                       onBuySticker(sticker);
                     }}
-                    className="cutout-btn shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="cutout-btn min-h-[44px] min-w-[56px] shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
                     {sold ? 'SOLD' : `${sticker.cost}g`}
                   </button>
@@ -150,10 +153,10 @@ export const RestShop: React.FC<RestShopProps> = ({
                   <Heart className="h-5 w-5 fill-current" />
                 </div>
                 <div className="min-w-0">
-                  <div className="truncate font-display text-sm font-extrabold text-[#2a1f18]">
+                  <div className="font-display text-sm font-extrabold leading-tight text-[#2a1f18]">
                     Warm Cider Tonic
                   </div>
-                  <div className="truncate text-xs text-[#4b5c4d]">
+                  <div className="text-xs leading-snug text-[#4b5c4d]">
                     Restore 50% HP immediately.
                   </div>
                 </div>
@@ -165,7 +168,7 @@ export const RestShop: React.FC<RestShopProps> = ({
                   setTonicBought(true);
                   onBuyTonic();
                 }}
-                className="cutout-btn shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                className="cutout-btn min-h-[44px] min-w-[56px] shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
               >
                 {tonicBought ? 'USED' : `${TONIC_COST}g`}
               </button>
@@ -178,10 +181,10 @@ export const RestShop: React.FC<RestShopProps> = ({
       <button
         type="button"
         onClick={onLeave}
-        className="cutout-btn inline-flex items-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-8 py-3 font-display text-lg font-extrabold text-[#2a1f18] cursor-pointer"
+        className="cutout-btn inline-flex min-h-[48px] max-w-full items-center justify-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-6 sm:px-8 py-2.5 sm:py-3 font-display text-base sm:text-lg font-extrabold text-[#2a1f18] cursor-pointer"
       >
         <span>Return to District Map</span>
-        <ArrowRight className="h-5 w-5" />
+        <ArrowRight className="h-5 w-5 shrink-0" />
       </button>
     </div>
   );

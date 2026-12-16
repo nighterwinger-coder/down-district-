@@ -29,10 +29,10 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
   children,
 }) => {
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#1e1510] p-2 sm:p-3.5 md:p-5 flex items-center justify-center">
+    <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#1e1510] p-1.5 sm:p-3.5 md:p-5 flex items-center justify-center">
       {/* Outer Wooden Shadowbox Frame */}
       <div
-        className={`wood-frame-outer relative h-full w-full max-w-[1600px] p-2.5 sm:p-4 md:p-[18px] rounded-[6px] ${
+        className={`wood-frame-outer relative h-full w-full max-w-[1600px] p-1.5 sm:p-4 md:p-[18px] rounded-[6px] ${
           shake ? 'animate-diorama-shake' : ''
         }`}
       >

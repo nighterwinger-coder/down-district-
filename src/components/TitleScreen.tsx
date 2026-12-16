@@ -22,7 +22,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     : null;
 
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-between px-6 py-8 sm:py-10">
+    <div className="relative flex h-full w-full flex-col items-center justify-between gap-4 overflow-y-auto px-4 pt-12 pb-5 sm:px-6 sm:py-10">
       {/* Peeking live diorama cards flanking the street */}
       <div className="pointer-events-none hidden md:block absolute left-[11%] bottom-[13%] z-0">
         <div className="animate-float-hero card-paper-hero paper-shadow-lg w-[158px] aspect-[3/4] rounded-[6px] border-[3px] border-[#2a1f18] p-2 -rotate-6 opacity-95">
@@ -111,31 +111,31 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Primary Center-Lower Paper-Cutout CTA(s) */}
-      <div className="relative z-10 flex flex-col items-center gap-3 mb-2 sm:mb-4">
+      <div className="relative z-10 flex w-full max-w-full flex-col items-center gap-3 mb-1 sm:mb-4">
         {savedRun && savedHero ? (
           <>
             <button
               type="button"
               onClick={onContinueRun}
-              className="cutout-btn group inline-flex items-center gap-3 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-9 py-3.5 font-display text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-1 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+              className="cutout-btn group inline-flex min-h-[48px] items-center justify-center gap-2.5 sm:gap-3 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 sm:px-9 py-3 sm:py-3.5 font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-1 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
             >
-              <Play className="h-6 w-6 fill-[#2a1f18] transition-transform duration-150 group-hover:translate-x-0.5" />
+              <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-[#2a1f18] transition-transform duration-150 group-hover:translate-x-0.5" />
               <span className="whitespace-nowrap">CONTINUE RUN</span>
             </button>
 
-            <div className="paper-shadow-sm border-2 border-[#2a1f18] bg-[#f3e9d4]/95 px-3.5 py-1 text-xs font-bold text-[#3f3127] font-mono tabular-nums">
+            <div className="paper-shadow-sm max-w-full border-2 border-[#2a1f18] bg-[#f3e9d4]/95 px-3 sm:px-3.5 py-1 text-center text-[11px] sm:text-xs font-bold text-[#3f3127] font-mono tabular-nums">
               {savedHero.name} · {savedRun.stageLabel} · HP {savedRun.battleSnapshot?.heroHp ?? savedRun.hp}/{savedRun.maxHp} · {savedRun.gold}g
             </div>
 
             <button
               type="button"
               onClick={onStart}
-              className="cutout-btn inline-flex items-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#e6d7ba] px-6 py-2 font-display text-base font-extrabold text-[#2a1f18] rotate-[0.6deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+              className="cutout-btn inline-flex min-h-[44px] items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#e6d7ba] px-6 py-2 font-display text-base font-extrabold text-[#2a1f18] rotate-[0.6deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
             >
               <RotateCcw className="h-4 w-4" />
               <span className="whitespace-nowrap">NEW RUN</span>
             </button>
-            <p className="text-[11px] font-semibold text-[#f5ebd4] drop-shadow-[0_2px_3px_rgba(14,10,6,0.9)] whitespace-nowrap">
+            <p className="max-w-full text-center text-[11px] font-semibold text-[#f5ebd4] drop-shadow-[0_2px_3px_rgba(14,10,6,0.9)] sm:whitespace-nowrap">
               Starting a new run overwrites your saved run
             </p>
           </>
@@ -144,14 +144,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={onStart}
-              className="cutout-btn group inline-flex items-center gap-3 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-10 py-4 font-display text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-1 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+              className="cutout-btn group inline-flex min-h-[52px] items-center justify-center gap-3 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-8 sm:px-10 py-3.5 sm:py-4 font-display text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-1 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
             >
               <Play className="h-6 w-6 fill-[#2a1f18] transition-transform duration-150 group-hover:translate-x-0.5" />
               <span className="whitespace-nowrap">START</span>
             </button>
 
-            {/* Single flat control-hint line */}
-            <p className="text-xs sm:text-sm font-medium text-[#f5ebd4] drop-shadow-[0_2px_3px_rgba(14,10,6,0.9)] whitespace-nowrap">
+            {/* Single flat control-hint line on wider screens, wraps cleanly on phones */}
+            <p className="max-w-full text-center text-xs sm:text-sm font-medium text-[#f5ebd4] drop-shadow-[0_2px_3px_rgba(14,10,6,0.9)] sm:whitespace-nowrap">
               Click or Enter to start · Keys 1–4 in battle · E ends turn · Esc pauses
             </p>
           </>

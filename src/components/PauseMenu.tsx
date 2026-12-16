@@ -33,9 +33,9 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Game paused"
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1b120d]/65 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-[#1b120d]/65 p-3 sm:p-4"
     >
-      <div className="paper-grain paper-shadow-lg relative flex w-full max-w-[420px] flex-col items-center rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f3e9d4] p-6 text-center -rotate-[0.4deg]">
+      <div className="paper-grain paper-shadow-lg relative my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-[420px] flex-col items-center overflow-y-auto rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f3e9d4] p-5 sm:p-6 text-center -rotate-[0.4deg]">
         {/* Decorative masking tape tab */}
         <div
           aria-hidden="true"
@@ -80,7 +80,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
           <button
             type="button"
             onClick={onResume}
-            className="cutout-btn flex w-full items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#f4cb58] px-5 py-2.5 font-display text-base font-extrabold text-[#2a1f18] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+            className="cutout-btn flex min-h-[44px] w-full items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#f4cb58] px-5 py-2.5 font-display text-base font-extrabold text-[#2a1f18] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
           >
             <Play className="h-4 w-4 fill-[#2a1f18]" />
             <span>Resume</span>
@@ -89,7 +89,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
           <button
             type="button"
             onClick={onSaveAndQuit}
-            className="cutout-btn flex w-full items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#496b50] px-5 py-2.5 font-display text-base font-extrabold text-[#f7f2e4] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+            className="cutout-btn flex min-h-[44px] w-full items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#496b50] px-5 py-2.5 font-display text-base font-extrabold text-[#f7f2e4] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
           >
             <Save className="h-4 w-4" />
             <span>Save Run &amp; Quit</span>
@@ -98,7 +98,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
           <button
             type="button"
             onClick={onQuitWithoutSaving}
-            className="cutout-btn flex w-full items-center justify-center gap-2 border-2 border-[#2a1f18] bg-[#dfd1b5] px-5 py-2 text-sm font-bold text-[#4d3729] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+            className="cutout-btn flex min-h-[44px] w-full items-center justify-center gap-2 border-2 border-[#2a1f18] bg-[#dfd1b5] px-5 py-2 text-sm font-bold text-[#4d3729] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
           >
             <LogOut className="h-4 w-4" />
             <span>Quit to Title</span>

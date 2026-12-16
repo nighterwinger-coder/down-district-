@@ -161,7 +161,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     artId: 'alley_imp',
     name: 'Alley Imp',
     tier: 'NORMAL',
-    maxHp: 38,
+    maxHp: 76,
     weakness: 'SLASH',
     goldValue: 20,
     intents: [
@@ -175,7 +175,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     artId: 'tin_hound',
     name: 'Tin Hound',
     tier: 'NORMAL',
-    maxHp: 46,
+    maxHp: 92,
     weakness: 'FIRE',
     goldValue: 24,
     intents: [
@@ -188,7 +188,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     artId: 'cinder_moth',
     name: 'Soot Moth',
     tier: 'NORMAL',
-    maxHp: 34,
+    maxHp: 68,
     weakness: 'PIERCE',
     goldValue: 22,
     intents: [
@@ -202,7 +202,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     artId: 'slate_stalker',
     name: 'Slate Stalker',
     tier: 'NORMAL',
-    maxHp: 52,
+    maxHp: 104,
     weakness: 'SLASH',
     goldValue: 28,
     intents: [
@@ -215,7 +215,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     artId: 'gutter_brute',
     name: 'Gutter Brute',
     tier: 'ELITE',
-    maxHp: 88,
+    maxHp: 176,
     weakness: 'FIRE',
     goldValue: 52,
     intents: [
@@ -229,7 +229,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     artId: 'neon_phantom',
     name: 'Lamp Phantom',
     tier: 'ELITE',
-    maxHp: 78,
+    maxHp: 156,
     weakness: 'PIERCE',
     goldValue: 50,
     intents: [
@@ -243,7 +243,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     artId: 'lampblack_sovereign',
     name: 'Lampblack Sovereign',
     tier: 'BOSS',
-    maxHp: 148,
+    maxHp: 296,
     weakness: 'SLASH',
     goldValue: 120,
     intents: [
@@ -271,6 +271,7 @@ function instantiateEnemy(templateId: string, hpScale = 1): EnemyInstance {
     hitAnimKey: 0,
     lungeAnimKey: 0,
     guardAnimKey: 0,
+    oneMoreTriggeredThisTurn: false,
   };
 }
 

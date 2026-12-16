@@ -116,29 +116,29 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
   const hpPct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
 
   return (
-    <div className="relative flex flex-col items-center">
-      {/* Turn indicator arrow above hero card */}
-      <div className="mb-2 flex items-center gap-2">
-        <div className="flex flex-col items-start paper-shadow-sm bg-[#f5ecd7] border-2 border-[#2a1f18] px-3 py-1.5 min-w-[168px]">
-          <div className="flex w-full items-center justify-between gap-3 text-[11px] font-bold text-[#2a1f18]">
+    <div className="relative flex flex-row-reverse sm:flex-col items-center gap-3 sm:gap-0">
+      {/* Turn indicator / HP & EP bar (beside card on phones, above card on desktop) */}
+      <div className="sm:mb-2 flex items-center gap-2">
+        <div className="flex flex-col items-start paper-shadow-sm bg-[#f5ecd7] border-2 border-[#2a1f18] px-2.5 py-1.5 sm:px-3 min-w-[132px] sm:min-w-[168px]">
+          <div className="flex w-full items-center justify-between gap-2 sm:gap-3 text-[11px] font-bold text-[#2a1f18]">
             <span>HP</span>
             <span className="font-mono tabular-nums">
               {hp}/{maxHp}
             </span>
           </div>
-          <div className="mt-1 h-2.5 w-full overflow-hidden border border-[#2a1f18] bg-[#40342b]">
+          <div className="mt-1 h-2 sm:h-2.5 w-full overflow-hidden border border-[#2a1f18] bg-[#40342b]">
             <div
               className="h-full bg-[#629659] transition-transform duration-200 origin-left"
               style={{ transform: `scaleX(${hpPct / 100})` }}
             />
           </div>
-          <div className="mt-1.5 flex w-full items-center justify-between">
+          <div className="mt-1.5 flex w-full items-center justify-between gap-1.5">
             <div className="flex items-center gap-1" aria-label={`Energy ${energy} of ${maxEnergy}`}>
-              <span className="mr-1 text-[10px] font-bold text-[#594638]">EP</span>
+              <span className="mr-0.5 sm:mr-1 text-[10px] font-bold text-[#594638]">EP</span>
               {Array.from({ length: Math.max(maxEnergy, energy) }).map((_, i) => (
                 <span
                   key={i}
-                  className={`h-3 w-3 rounded-full border-[1.5px] border-[#2a1f18] transition-colors ${
+                  className={`h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full border-[1.5px] border-[#2a1f18] transition-colors ${
                     i < energy
                       ? oneMoreActive
                         ? 'bg-[#f4cb58]'
@@ -175,7 +175,7 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
           }`}
         >
           <div
-            className={`animate-float-hero card-paper-hero paper-shadow-lg relative w-[168px] sm:w-[196px] md:w-[212px] aspect-[3/4.1] rounded-[6px] border-[3px] border-[#2a1f18] p-2.5 ${
+            className={`animate-float-hero card-paper-hero paper-shadow-lg relative w-[104px] sm:w-[196px] md:w-[212px] aspect-[3/3.8] sm:aspect-[3/4.1] rounded-[6px] border-[2.5px] sm:border-[3px] border-[#2a1f18] p-1.5 sm:p-2.5 ${
               oneMoreActive ? 'ring-4 ring-[#f4cb58]' : ''
             }`}
           >
@@ -184,18 +184,18 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
               <div className="relative flex-1 overflow-hidden">
                 <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
                 {/* Subtle corner star emblems */}
-                <span className="absolute left-1.5 top-1.5 text-[11px] font-bold text-[#3f6a86]">
+                <span className="absolute left-1 top-1 sm:left-1.5 sm:top-1.5 text-[9px] sm:text-[11px] font-bold text-[#3f6a86]">
                   ✦
                 </span>
-                <span className="absolute right-1.5 top-1.5 text-[11px] font-bold text-[#3f6a86]">
+                <span className="absolute right-1 top-1 sm:right-1.5 sm:top-1.5 text-[9px] sm:text-[11px] font-bold text-[#3f6a86]">
                   ✦
                 </span>
               </div>
-              <div className="border-t-[1.5px] border-[#597d94] bg-[#f7eed8] px-2 py-1 text-center">
-                <div className="font-display text-xs sm:text-sm font-bold leading-tight text-[#2a1f18] truncate">
+              <div className="border-t-[1.5px] border-[#597d94] bg-[#f7eed8] px-1 sm:px-2 py-0.5 sm:py-1 text-center">
+                <div className="font-display text-[10px] sm:text-sm font-bold leading-tight text-[#2a1f18] truncate">
                   {hero.name}
                 </div>
-                <div className="text-[10px] font-medium text-[#594638] leading-tight">
+                <div className="hidden sm:block text-[10px] font-medium text-[#594638] leading-tight">
                   {hero.title}
                 </div>
               </div>
@@ -203,15 +203,15 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
 
             {/* Active ONE MORE ribbon on hero card */}
             {oneMoreActive && (
-              <div className="paper-shadow-sm absolute -right-5 top-5 z-30 border-2 border-[#2a1f18] bg-[#f4cb58] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-[#2a1f18] rotate-6">
+              <div className="paper-shadow-sm absolute -right-3 sm:-right-5 top-2 sm:top-5 z-30 border-2 border-[#2a1f18] bg-[#f4cb58] px-1.5 sm:px-2.5 py-0.5 text-[9px] sm:text-[11px] font-extrabold tracking-wide text-[#2a1f18] rotate-6 whitespace-nowrap">
                 ONE MORE!
               </div>
             )}
 
             {/* Shield overlay crest when defending */}
             {block > 0 && (
-              <div className="paper-shadow-sm absolute -left-4 bottom-8 z-30 flex items-center gap-1 border-2 border-[#2a1f18] bg-[#3f6a86] px-2 py-1 text-xs font-bold text-[#f7f2e4] font-mono tabular-nums -rotate-6">
-                <Shield className="h-3.5 w-3.5" />
+              <div className="paper-shadow-sm absolute -left-2.5 sm:-left-4 bottom-5 sm:bottom-8 z-30 flex items-center gap-0.5 sm:gap-1 border-2 border-[#2a1f18] bg-[#3f6a86] px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-[#f7f2e4] font-mono tabular-nums -rotate-6">
+                <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 {block}
               </div>
             )}
@@ -262,19 +262,19 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
       }`}
     >
       {/* Enemy HP Bar */}
-      <div className="mb-2 flex flex-col items-center">
+      <div className="mb-1.5 sm:mb-2 flex flex-col items-center w-full">
         <div
-          className={`paper-shadow-sm border-2 border-[#2a1f18] bg-[#f4ece0] px-2.5 py-1 ${
-            isBoss ? 'min-w-[178px]' : 'min-w-[138px]'
+          className={`paper-shadow-sm border-2 border-[#2a1f18] bg-[#f4ece0] px-1.5 sm:px-2.5 py-0.5 sm:py-1 ${
+            isBoss ? 'w-[106px] sm:w-auto sm:min-w-[178px]' : 'w-[92px] sm:w-auto sm:min-w-[138px]'
           }`}
         >
-          <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-[#2a1f18]">
-            <span className="truncate max-w-[100px]">{enemy.name}</span>
-            <span className="font-mono tabular-nums text-[10px]">
+          <div className="flex items-center justify-between gap-1 sm:gap-2 text-[9px] sm:text-[11px] font-bold text-[#2a1f18]">
+            <span className="truncate max-w-[54px] sm:max-w-[100px]">{enemy.name}</span>
+            <span className="font-mono tabular-nums text-[8px] sm:text-[10px] shrink-0">
               {enemy.hp}/{enemy.maxHp}
             </span>
           </div>
-          <div className="mt-1 h-2 w-full overflow-hidden border border-[#2a1f18] bg-[#3f343c]">
+          <div className="mt-0.5 sm:mt-1 h-1.5 sm:h-2 w-full overflow-hidden border border-[#2a1f18] bg-[#3f343c]">
             <div
               className="h-full bg-[#b83b32] transition-transform duration-200 origin-left"
               style={{ transform: `scaleX(${hpPct / 100})` }}
@@ -295,8 +295,8 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
       >
         {/* Target selection chevron */}
         {selected && !enemy.defeated && (
-          <div className="pointer-events-none absolute -top-9 left-1/2 z-30 -translate-x-1/2">
-            <div className="paper-shadow-sm border-2 border-[#2a1f18] bg-[#f4cb58] px-2 py-0.5 text-[10px] font-extrabold text-[#2a1f18] whitespace-nowrap">
+          <div className="pointer-events-none absolute -top-6 sm:-top-9 left-1/2 z-30 -translate-x-1/2">
+            <div className="paper-shadow-sm border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#f4cb58] px-1.5 sm:px-2 py-[1px] sm:py-0.5 text-[8px] sm:text-[10px] font-extrabold text-[#2a1f18] whitespace-nowrap">
               TARGET ▼
             </div>
           </div>
@@ -317,15 +317,15 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
         >
           {/* Card body with idle float OR knocked-down flat tilt */}
           <div
-            className={`card-paper-enemy paper-shadow-lg relative rounded-[6px] border-[3px] p-2 transition-all duration-150 ${
+            className={`card-paper-enemy paper-shadow-lg relative rounded-[6px] border-[2.5px] sm:border-[3px] p-1 sm:p-2 transition-all duration-150 ${
               isBoss
-                ? 'w-[172px] sm:w-[196px] md:w-[214px] aspect-[3/4.05]'
-                : 'w-[144px] sm:w-[162px] md:w-[176px] aspect-[3/4.05]'
+                ? 'w-[106px] sm:w-[196px] md:w-[214px] aspect-[3/3.7] sm:aspect-[3/4.05]'
+                : 'w-[92px] sm:w-[162px] md:w-[176px] aspect-[3/3.7] sm:aspect-[3/4.05]'
             } ${
               enemy.downed
                 ? 'card-down-state border-[#594638]'
                 : selected
-                ? 'border-[#e3a73b] ring-4 ring-[#f4cb58]/60 ' +
+                ? 'border-[#e3a73b] ring-2 sm:ring-4 ring-[#f4cb58]/60 ' +
                   (index % 2 === 0 ? 'animate-float-enemy' : 'animate-float-enemy-alt')
                 : 'border-[#2a1f18] hover:border-[#d99d3b] ' +
                   (index % 2 === 0 ? 'animate-float-enemy' : 'animate-float-enemy-alt')
@@ -333,32 +333,35 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
           >
             {/* Inner decorative tarot frame */}
             <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#826491] bg-[#ede4ef]">
-              <div className="relative flex-1 p-1 flex items-center justify-center">
+              <div className="relative flex-1 p-0.5 sm:p-1 flex items-center justify-center">
                 <EnemyIllustration artId={enemy.artId} className="h-full w-full object-contain" />
                 {enemy.defeated && (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#1e1522]/45">
-                    <Skull className="h-12 w-12 text-[#f3e9d4]" />
+                    <Skull className="h-8 w-8 sm:h-12 sm:w-12 text-[#f3e9d4]" />
                   </div>
                 )}
               </div>
 
               {/* Weakness strip anchored at bottom of card */}
               <div
-                className="flex items-center justify-center gap-1 border-t-[1.5px] border-[#2a1f18] px-1.5 py-1 text-[10px] sm:text-[11px] font-extrabold tracking-wide whitespace-nowrap"
+                className="flex items-center justify-center gap-0.5 sm:gap-1 border-t-[1.5px] border-[#2a1f18] px-0.5 sm:px-1.5 py-0.5 sm:py-1 text-[8px] sm:text-[10px] md:text-[11px] font-extrabold tracking-tight sm:tracking-wide whitespace-nowrap"
                 style={{
                   backgroundColor: weakMeta.bg,
                   color: weakMeta.color,
                 }}
               >
-                <ElementIcon element={enemy.weakness} className="h-3.5 w-3.5 shrink-0" />
-                <span>WEAK: {weakMeta.label}</span>
+                <ElementIcon element={enemy.weakness} className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span>
+                  <span className="hidden sm:inline">WEAK: </span>
+                  {weakMeta.label}
+                </span>
               </div>
             </div>
 
             {/* Intent Pennant badge at top-left (only when standing) */}
             {!enemy.downed && !enemy.defeated && (
               <div
-                className={`paper-shadow-sm absolute -left-3 -top-3 z-20 flex flex-col items-center border-2 border-[#2a1f18] px-2 py-1 leading-none ${
+                className={`paper-shadow-sm absolute -left-2 -top-2 sm:-left-3 sm:-top-3 z-20 flex flex-col items-center border-[1.5px] sm:border-2 border-[#2a1f18] px-1 sm:px-2 py-0.5 sm:py-1 leading-none ${
                   intent.kind === 'DEFEND_BUFF'
                     ? 'bg-[#3f6a86] text-[#f5f0e2]'
                     : intent.kind === 'HEAVY'
@@ -367,26 +370,26 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
                 }`}
               >
                 {hasBlock && hasDamage ? (
-                  <div className="flex flex-col items-center gap-0.5 font-mono text-xs font-extrabold tabular-nums">
-                    <span className="flex items-center gap-1 whitespace-nowrap">
-                      <Shield className="h-3 w-3 shrink-0" />+{intent.block}
+                  <div className="flex flex-col items-center gap-0.5 font-mono text-[9px] sm:text-xs font-extrabold tabular-nums">
+                    <span className="flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                      <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />+{intent.block}
                     </span>
-                    <span className="flex items-center gap-1 whitespace-nowrap">
-                      <Sword className="h-3 w-3 shrink-0" />
+                    <span className="flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                      <Sword className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
                       {damageText}
                     </span>
                   </div>
                 ) : (
                   <>
-                    <span className="flex items-center gap-1 text-[9px] font-bold tracking-wider uppercase">
+                    <span className="flex items-center gap-0.5 sm:gap-1 text-[7px] sm:text-[9px] font-bold tracking-wider uppercase">
                       {hasBlock ? (
-                        <Shield className="h-2.5 w-2.5" />
+                        <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
                       ) : (
-                        <Sword className="h-2.5 w-2.5" />
+                        <Sword className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
                       )}
                       {hasBlock ? 'GUARD' : 'ATK'}
                     </span>
-                    <span className="mt-0.5 font-mono text-sm font-extrabold tabular-nums">
+                    <span className="mt-0.5 font-mono text-[11px] sm:text-sm font-extrabold tabular-nums">
                       {intentNumber}
                     </span>
                   </>
@@ -396,8 +399,8 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
 
             {/* Enemy block badge */}
             {enemy.block > 0 && !enemy.defeated && (
-              <div className="paper-shadow-sm absolute -right-2.5 -top-2.5 z-20 flex items-center gap-0.5 border-2 border-[#2a1f18] bg-[#3f6a86] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#f7f2e4] tabular-nums">
-                <Shield className="h-3 w-3" />
+              <div className="paper-shadow-sm absolute -right-1.5 -top-2 sm:-right-2.5 sm:-top-2.5 z-20 flex items-center gap-0.5 border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#3f6a86] px-1 sm:px-1.5 py-0.5 font-mono text-[9px] sm:text-[11px] font-bold text-[#f7f2e4] tabular-nums">
+                <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                 {enemy.block}
               </div>
             )}
@@ -405,7 +408,7 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             {/* Tier ribbon for Elite / Boss */}
             {enemy.tier !== 'NORMAL' && (
               <div
-                className={`paper-shadow-sm absolute -right-2 bottom-9 z-20 border-2 border-[#2a1f18] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider ${
+                className={`paper-shadow-sm absolute -right-1 sm:-right-2 bottom-6 sm:bottom-9 z-20 border-[1.5px] sm:border-2 border-[#2a1f18] px-1 sm:px-1.5 py-0.5 text-[7px] sm:text-[9px] font-extrabold tracking-wider ${
                   isBoss ? 'bg-[#d99b38] text-[#2a1f18]' : 'bg-[#6b4275] text-[#f7edf9]'
                 }`}
               >
@@ -419,14 +422,14 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
         {enemy.downed && !enemy.defeated && (
           <>
             <div className="pointer-events-none absolute -top-2 left-1/2 z-30 -translate-x-1/2">
-              <div className="animate-dizzy-orbit relative h-12 w-12">
-                <Star className="absolute left-0 top-1 h-4 w-4 fill-[#f5c84c] text-[#2a1f18]" />
-                <Star className="absolute right-0 top-2 h-3.5 w-3.5 fill-[#f5e396] text-[#2a1f18]" />
-                <Star className="absolute bottom-0 left-3.5 h-3.5 w-3.5 fill-[#f5c84c] text-[#2a1f18]" />
+              <div className="animate-dizzy-orbit relative h-9 w-9 sm:h-12 sm:w-12">
+                <Star className="absolute left-0 top-1 h-3 w-3 sm:h-4 sm:w-4 fill-[#f5c84c] text-[#2a1f18]" />
+                <Star className="absolute right-0 top-2 h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 fill-[#f5e396] text-[#2a1f18]" />
+                <Star className="absolute bottom-0 left-3 h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 fill-[#f5c84c] text-[#2a1f18]" />
               </div>
             </div>
             <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 -rotate-6">
-              <div className="paper-shadow-md border-2 border-[#2a1f18] bg-[#f4cb58] px-3 py-1 font-display text-base font-extrabold tracking-wide text-[#2a1f18] whitespace-nowrap">
+              <div className="paper-shadow-md border-2 border-[#2a1f18] bg-[#f4cb58] px-2 sm:px-3 py-0.5 sm:py-1 font-display text-xs sm:text-base font-extrabold tracking-wide text-[#2a1f18] whitespace-nowrap">
                 DOWN!
               </div>
             </div>
