@@ -5,6 +5,9 @@ import { HeroPortrait } from './CardArt';
 
 interface EndScreenProps {
   victory: boolean;
+  areaNumber: number;
+  areaName: string;
+  bossName: string;
   hero: HeroDefinition;
   stats: RunStats;
   stickerCount: number;
@@ -13,6 +16,9 @@ interface EndScreenProps {
 
 export const EndScreen: React.FC<EndScreenProps> = ({
   victory,
+  areaNumber,
+  areaName,
+  bossName,
   hero,
   stats,
   stickerCount,
@@ -32,10 +38,13 @@ export const EndScreen: React.FC<EndScreenProps> = ({
         <h1 className="mt-4 font-display text-3xl font-extrabold text-[#2a1f18]">
           {victory ? 'District Saved!' : 'Knocked Out'}
         </h1>
+        <div className="mt-1.5 text-xs font-extrabold tracking-wide text-[#8c3d19] font-mono">
+          Area {areaNumber} · {areaName}
+        </div>
         <p className="mt-1 text-sm font-medium text-[#594638]">
           {victory
-            ? `${hero.name} toppled the Lampblack Sovereign and cleared Stage 1.`
-            : `${hero.name} fell in the alleys. Try another route or hero.`}
+            ? `${hero.name} toppled the ${bossName} and cleared Area ${areaNumber} (${areaName}).`
+            : `${hero.name} fell in Area ${areaNumber}: ${areaName}. Try another route or hero.`}
         </p>
 
         {/* Mini portrait & run stats */}

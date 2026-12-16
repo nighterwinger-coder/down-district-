@@ -101,20 +101,37 @@
   );
 }
 
-/* Idle hovering animations for floating trading cards */
+/* Idle hovering animations for floating trading cards with slight 3D tilt */
 @keyframes cardFloatHero {
-  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
-  50% { transform: translateY(-9px) rotate(-0.6deg); }
+  0%, 100% { transform: perspective(850px) rotateY(7deg) rotateZ(-1.8deg) translateY(0px); }
+  50% { transform: perspective(850px) rotateY(4deg) rotateZ(-0.7deg) translateY(-9px); }
 }
 
 @keyframes cardFloatEnemy {
-  0%, 100% { transform: translateY(0px) rotate(1.6deg); }
-  50% { transform: translateY(-8px) rotate(0.4deg); }
+  0%, 100% { transform: perspective(850px) rotateY(-7deg) rotateZ(1.9deg) translateY(0px); }
+  50% { transform: perspective(850px) rotateY(-4deg) rotateZ(0.6deg) translateY(-8px); }
 }
 
 @keyframes cardFloatEnemyAlt {
-  0%, 100% { transform: translateY(-4px) rotate(-1.4deg); }
-  50% { transform: translateY(5px) rotate(-0.4deg); }
+  0%, 100% { transform: perspective(850px) rotateY(-6deg) rotateZ(-1.6deg) translateY(-4px); }
+  50% { transform: perspective(850px) rotateY(-3deg) rotateZ(-0.5deg) translateY(5px); }
+}
+
+@media (max-width: 639px) {
+  @keyframes cardFloatHero {
+    0%, 100% { transform: perspective(700px) rotateY(3deg) rotateZ(-1.4deg) translateY(0px); }
+    50% { transform: perspective(700px) rotateY(1.5deg) rotateZ(-0.5deg) translateY(-5px); }
+  }
+
+  @keyframes cardFloatEnemy {
+    0%, 100% { transform: perspective(700px) rotateY(-3deg) rotateZ(1.5deg) translateY(0px); }
+    50% { transform: perspective(700px) rotateY(-1.5deg) rotateZ(0.4deg) translateY(-4px); }
+  }
+
+  @keyframes cardFloatEnemyAlt {
+    0%, 100% { transform: perspective(700px) rotateY(-3deg) rotateZ(-1.3deg) translateY(-2px); }
+    50% { transform: perspective(700px) rotateY(-1.5deg) rotateZ(-0.4deg) translateY(3px); }
+  }
 }
 
 .animate-float-hero {
@@ -127,6 +144,57 @@
 
 .animate-float-enemy-alt {
   animation: cardFloatEnemyAlt 3.9s ease-in-out infinite;
+}
+
+/* Soft grounded elliptical shadows pulsing in sync beneath floating cards */
+@keyframes groundShadowHero {
+  0%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.56; }
+  50% { transform: scaleX(0.84) scaleY(0.82); opacity: 0.36; }
+}
+
+@keyframes groundShadowEnemy {
+  0%, 100% { transform: scaleX(1) scaleY(1); opacity: 0.56; }
+  50% { transform: scaleX(0.85) scaleY(0.82); opacity: 0.36; }
+}
+
+@keyframes groundShadowEnemyAlt {
+  0%, 100% { transform: scaleX(0.92) scaleY(0.9); opacity: 0.44; }
+  50% { transform: scaleX(1.06) scaleY(1.04); opacity: 0.6; }
+}
+
+.card-ground-shadow {
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(16, 11, 8, 0.72) 0%,
+    rgba(16, 11, 8, 0.38) 48%,
+    rgba(16, 11, 8, 0) 76%
+  );
+  filter: blur(2px);
+}
+
+.animate-shadow-hero {
+  animation: groundShadowHero 3.6s ease-in-out infinite;
+}
+
+.animate-shadow-enemy {
+  animation: groundShadowEnemy 3.3s ease-in-out infinite;
+}
+
+.animate-shadow-enemy-alt {
+  animation: groundShadowEnemyAlt 3.9s ease-in-out infinite;
+}
+
+/* Subtle pointer-driven battle street parallax */
+.battle-bg-parallax {
+  transform: translate3d(
+      calc(var(--parallax-x, 0) * -14px),
+      calc(var(--parallax-y, 0) * -8px),
+      0
+    )
+    scale(1.07);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
 }
 
 /* Attack lunge animations */
@@ -279,10 +347,18 @@
   .animate-float-hero,
   .animate-float-enemy,
   .animate-float-enemy-alt,
+  .animate-shadow-hero,
+  .animate-shadow-enemy,
+  .animate-shadow-enemy-alt,
   .animate-dizzy-orbit,
   .animate-lamp-glow,
   .animate-mote {
     animation: none !important;
+  }
+
+  .battle-bg-parallax {
+    transform: scale(1.02) !important;
+    transition: none !important;
   }
 }
 

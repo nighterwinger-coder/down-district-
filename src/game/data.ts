@@ -1,3 +1,4 @@
+import { generateAreaMap, getArea } from './areas';
 import {
   ElementType,
   EnemyInstance,
@@ -253,19 +254,103 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
       { kind: 'HEAVY', damage: 24, label: 'Eclipse Stamp' },
     ],
   },
+  // Area 2: Canal Docks enemies (before Area 2 multipliers: HP x1.3, DMG x1.25, Gold x1.2)
+  dock_crab: {
+    id: 'dock_crab',
+    artId: 'dock_crab',
+    name: 'Rustback Crab',
+    tier: 'NORMAL',
+    maxHp: 88,
+    weakness: 'PIERCE',
+    goldValue: 26,
+    intents: [
+      { kind: 'ATTACK', damage: 11, label: 'Claw Snap' },
+      { kind: 'DEFEND_BUFF', block: 10, damage: 7, label: 'Shell Brace' },
+      { kind: 'MULTI', damage: 6, hits: 2, label: 'Twin Pinch' },
+    ],
+  },
+  fog_eel: {
+    id: 'fog_eel',
+    artId: 'fog_eel',
+    name: 'Canal Eel',
+    tier: 'NORMAL',
+    maxHp: 78,
+    weakness: 'SLASH',
+    goldValue: 25,
+    intents: [
+      { kind: 'MULTI', damage: 5, hits: 2, label: 'Static Lash' },
+      { kind: 'ATTACK', damage: 12, label: 'Slip Bite' },
+      { kind: 'DEFEND_BUFF', block: 8, label: 'Submerge' },
+    ],
+  },
+  tar_gull: {
+    id: 'tar_gull',
+    artId: 'tar_gull',
+    name: 'Tar Gull',
+    tier: 'NORMAL',
+    maxHp: 72,
+    weakness: 'FIRE',
+    goldValue: 24,
+    intents: [
+      { kind: 'ATTACK', damage: 10, label: 'Ink Peck' },
+      { kind: 'HEAVY', damage: 16, label: 'Pier Dive' },
+      { kind: 'DEFEND_BUFF', block: 7, damage: 7, label: 'Wing Gust' },
+    ],
+  },
+  crane_warden: {
+    id: 'crane_warden',
+    artId: 'crane_warden',
+    name: 'Crane Warden',
+    tier: 'ELITE',
+    maxHp: 170,
+    weakness: 'SLASH',
+    goldValue: 56,
+    intents: [
+      { kind: 'HEAVY', damage: 19, label: 'Hook Drop' },
+      { kind: 'DEFEND_BUFF', block: 13, damage: 10, label: 'Iron Brace' },
+      { kind: 'MULTI', damage: 8, hits: 2, label: 'Chain Swing' },
+    ],
+  },
+  harbor_leviathan: {
+    id: 'harbor_leviathan',
+    artId: 'harbor_leviathan',
+    name: 'Canal Leviathan',
+    tier: 'BOSS',
+    maxHp: 280,
+    weakness: 'FIRE',
+    goldValue: 135,
+    intents: [
+      { kind: 'ATTACK', damage: 17, label: 'Anchor Sweep' },
+      { kind: 'MULTI', damage: 9, hits: 2, label: 'Twin Wake' },
+      { kind: 'DEFEND_BUFF', block: 15, damage: 11, label: 'Hull Rise' },
+      { kind: 'HEAVY', damage: 25, label: 'Tidal Crash' },
+    ],
+  },
 };
 
 let uidCounter = 1;
-function instantiateEnemy(templateId: string, hpScale = 1): EnemyInstance {
+function instantiateEnemy(
+  templateId: string,
+  hpScale = 1,
+  damageMult = 1,
+  goldMult = 1
+): EnemyInstance {
   const tpl = ENEMY_TEMPLATES[templateId];
   const scaledHp = Math.round(tpl.maxHp * hpScale);
+  const scaledGold = Math.round(tpl.goldValue * goldMult);
+  const scaledIntents = tpl.intents.map((intent) => ({
+    ...intent,
+    damage: intent.damage !== undefined ? Math.round(intent.damage * damageMult) : undefined,
+  }));
   return {
     ...tpl,
     maxHp: scaledHp,
     hp: scaledHp,
+    goldValue: scaledGold,
+    intents: scaledIntents,
     uid: `${tpl.id}-${uidCounter++}`,
     block: 0,
-    intentIndex: Math.floor(Math.random() * tpl.intents.length),
+    intentIndex: Math.floor(Math.random() * scaledIntents.length),
     downed: false,
     defeated: false,
     hitAnimKey: 0,
@@ -277,52 +362,76 @@ function instantiateEnemy(templateId: string, hpScale = 1): EnemyInstance {
 
 export function buildEncounter(
   nodeType: 'BATTLE' | 'ELITE' | 'BOSS',
-  col: number
+  col: number,
+  areaNumber = 1
 ): { title: string; enemies: EnemyInstance[] } {
+  const area = getArea(areaNumber);
+  const { hpMultiplier, damageMultiplier, goldMultiplier, enemyPools } = area;
+
   if (nodeType === 'BOSS') {
+    const bossPool = enemyPools.boss;
     return {
-      title: 'Crossroads Plaza',
-      enemies: [
-        instantiateEnemy('cinder_moth', 1.1),
-        instantiateEnemy('lampblack_sovereign', 1),
-      ],
+      title: bossPool.title,
+      enemies: bossPool.ids.map((id, i) =>
+        instantiateEnemy(
+          id,
+          (bossPool.hpScales?.[i] ?? 1) * hpMultiplier,
+          damageMultiplier,
+          goldMultiplier
+        )
+      ),
     };
   }
 
   if (nodeType === 'ELITE') {
-    const sets = [
-      { title: 'Ironworks Row', ids: ['gutter_brute', 'alley_imp'] },
-      { title: 'Lantern Arcade', ids: ['neon_phantom', 'tin_hound'] },
-    ];
-    const chosen = sets[Math.floor(Math.random() * sets.length)];
+    const chosen =
+      enemyPools.elite[Math.floor(Math.random() * enemyPools.elite.length)];
     return {
       title: chosen.title,
-      enemies: chosen.ids.map((id) => instantiateEnemy(id, 1)),
+      enemies: chosen.ids.map((id, i) =>
+        instantiateEnemy(
+          id,
+          (chosen.hpScales?.[i] ?? 1) * hpMultiplier,
+          damageMultiplier,
+          goldMultiplier
+        )
+      ),
     };
   }
 
-  // Normal Battle encounters scale gently with map column
   if (col <= 1) {
-    const pools = [
-      { title: 'Corner Stoop', ids: ['alley_imp', 'cinder_moth'] },
-      { title: 'Brick Alley', ids: ['tin_hound', 'alley_imp'] },
-    ];
-    const chosen = pools[Math.floor(Math.random() * pools.length)];
+    const chosen =
+      enemyPools.normalEarly[
+        Math.floor(Math.random() * enemyPools.normalEarly.length)
+      ];
     return {
       title: chosen.title,
-      enemies: chosen.ids.map((id) => instantiateEnemy(id, 0.92)),
+      enemies: chosen.ids.map((id, i) =>
+        instantiateEnemy(
+          id,
+          (chosen.hpScales?.[i] ?? 1) * hpMultiplier,
+          damageMultiplier,
+          goldMultiplier
+        )
+      ),
     };
   }
 
-  const midPools = [
-    { title: 'District Alley', ids: ['slate_stalker', 'tin_hound'] },
-    { title: 'Tram Overpass', ids: ['alley_imp', 'cinder_moth', 'tin_hound'] },
-    { title: 'Market Side Street', ids: ['slate_stalker', 'cinder_moth'] },
-  ];
-  const chosen = midPools[Math.floor(Math.random() * midPools.length)];
+  const chosen =
+    enemyPools.normalMid[
+      Math.floor(Math.random() * enemyPools.normalMid.length)
+    ];
+  const colScale = col >= 3 ? 1.08 : 1;
   return {
     title: chosen.title,
-    enemies: chosen.ids.map((id) => instantiateEnemy(id, col >= 3 ? 1.08 : 1)),
+    enemies: chosen.ids.map((id, i) =>
+      instantiateEnemy(
+        id,
+        (chosen.hpScales?.[i] ?? 1) * colScale * hpMultiplier,
+        damageMultiplier,
+        goldMultiplier
+      )
+    ),
   };
 }
 
@@ -466,170 +575,8 @@ export function pickRandomStickers(
  * Generates the Stage 1 branching web map:
  * 6 columns deep, branching into 2-3 paths and reconverging before the Boss.
  */
-export function generateStageMap(): MapNode[] {
-  // Subtle deterministic variation between runs so shop & battle lanes shuffle
-  const midSwap = Math.random() > 0.5;
-  const col3Swap = Math.random() > 0.5;
-  const col4Swap = Math.random() > 0.5;
-
-  const nodes: MapNode[] = [
-    // Column 0: Start
-    {
-      id: 'n-0-0',
-      col: 0,
-      row: 0,
-      yPercent: 50,
-      type: 'START',
-      label: 'Alley Gate',
-      nextIds: ['n-1-0', 'n-1-1', 'n-1-2'],
-      visited: true,
-      cleared: true,
-    },
-
-    // Column 1: 3 Battle lanes
-    {
-      id: 'n-1-0',
-      col: 1,
-      row: 0,
-      yPercent: 22,
-      type: 'BATTLE',
-      label: 'North Stoop',
-      nextIds: ['n-2-0', 'n-2-1'],
-      visited: false,
-      cleared: false,
-    },
-    {
-      id: 'n-1-1',
-      col: 1,
-      row: 1,
-      yPercent: 50,
-      type: 'BATTLE',
-      label: 'Main Alley',
-      nextIds: ['n-2-0', 'n-2-1', 'n-2-2'],
-      visited: false,
-      cleared: false,
-    },
-    {
-      id: 'n-1-2',
-      col: 1,
-      row: 2,
-      yPercent: 78,
-      type: 'BATTLE',
-      label: 'Drain Walk',
-      nextIds: ['n-2-1', 'n-2-2'],
-      visited: false,
-      cleared: false,
-    },
-
-    // Column 2: 2 Battles + 1 Rest/Shop
-    {
-      id: 'n-2-0',
-      col: 2,
-      row: 0,
-      yPercent: 24,
-      type: midSwap ? 'SHOP' : 'BATTLE',
-      label: midSwap ? 'Deli Bench' : 'Brick Row',
-      nextIds: ['n-3-0', 'n-3-1'],
-      visited: false,
-      cleared: false,
-    },
-    {
-      id: 'n-2-1',
-      col: 2,
-      row: 1,
-      yPercent: 52,
-      type: midSwap ? 'BATTLE' : 'SHOP',
-      label: midSwap ? 'Tram Corner' : 'Paper Shop',
-      nextIds: ['n-3-0', 'n-3-1', 'n-3-2'],
-      visited: false,
-      cleared: false,
-    },
-    {
-      id: 'n-2-2',
-      col: 2,
-      row: 2,
-      yPercent: 78,
-      type: 'BATTLE',
-      label: 'Green Flat',
-      nextIds: ['n-3-1', 'n-3-2'],
-      visited: false,
-      cleared: false,
-    },
-
-    // Column 3: Elite, Battle, Rest/Shop
-    {
-      id: 'n-3-0',
-      col: 3,
-      row: 0,
-      yPercent: 22,
-      type: 'ELITE',
-      label: 'Ironworks',
-      nextIds: ['n-4-0'],
-      visited: false,
-      cleared: false,
-    },
-    {
-      id: 'n-3-1',
-      col: 3,
-      row: 1,
-      yPercent: 50,
-      type: col3Swap ? 'BATTLE' : 'SHOP',
-      label: col3Swap ? 'Crosswalk' : 'Corner Cafe',
-      nextIds: ['n-4-0', 'n-4-1'],
-      visited: false,
-      cleared: false,
-    },
-    {
-      id: 'n-3-2',
-      col: 3,
-      row: 2,
-      yPercent: 78,
-      type: col3Swap ? 'SHOP' : 'ELITE',
-      label: col3Swap ? 'Newsstand' : 'Arcade Row',
-      nextIds: ['n-4-1'],
-      visited: false,
-      cleared: false,
-    },
-
-    // Column 4: Reconverging into 2 paths (Shop & Elite)
-    {
-      id: 'n-4-0',
-      col: 4,
-      row: 0,
-      yPercent: 34,
-      type: col4Swap ? 'ELITE' : 'SHOP',
-      label: col4Swap ? 'Gaslamp Row' : 'Rest Stop',
-      nextIds: ['n-5-0'],
-      visited: false,
-      cleared: false,
-    },
-    {
-      id: 'n-4-1',
-      col: 4,
-      row: 1,
-      yPercent: 68,
-      type: col4Swap ? 'SHOP' : 'ELITE',
-      label: col4Swap ? 'Lamp Shop' : 'Watch Yard',
-      nextIds: ['n-5-0'],
-      visited: false,
-      cleared: false,
-    },
-
-    // Column 5: Final Boss
-    {
-      id: 'n-5-0',
-      col: 5,
-      row: 0,
-      yPercent: 50,
-      type: 'BOSS',
-      label: 'Lampblack Plaza',
-      nextIds: [],
-      visited: false,
-      cleared: false,
-    },
-  ];
-
-  return nodes;
+export function generateStageMap(areaNumber = 1): MapNode[] {
+  return generateAreaMap(areaNumber);
 }
 
 export function sumStickerEffects(stickers: UpgradeSticker[]) {

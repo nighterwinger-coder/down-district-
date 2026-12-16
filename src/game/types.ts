@@ -45,7 +45,12 @@ export type EnemyArtId =
   | 'slate_stalker'
   | 'gutter_brute'
   | 'neon_phantom'
-  | 'lampblack_sovereign';
+  | 'lampblack_sovereign'
+  | 'dock_crab'
+  | 'fog_eel'
+  | 'tar_gull'
+  | 'crane_warden'
+  | 'harbor_leviathan';
 
 export interface EnemyIntent {
   kind: 'ATTACK' | 'MULTI' | 'DEFEND_BUFF' | 'HEAVY';
@@ -186,5 +191,7 @@ export interface SavedRun {
   lastBattleHeal: number;
   battleSnapshot?: BattleSnapshot;
   shopSnapshot?: ShopSnapshot;
+  areaNumber?: number;
+  pendingNextArea?: number;
 }
 

@@ -1,10 +1,14 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
+import battleStreetBg from '../assets/images/battle_street_bg_1797407606953.jpg';
+import { AreaTheme } from '../game/areas';
 import { DioramaMood } from '../game/types';
 
 interface ShadowboxDioramaProps {
   mood?: DioramaMood;
   shake?: boolean;
   dimBackdrop?: boolean;
+  useBattleBg?: boolean;
+  areaTheme?: AreaTheme;
   children: React.ReactNode;
 }
 
@@ -13,6 +17,13 @@ const MOOD_SKY: Record<DioramaMood, string> = {
   DUSK_ELITE: 'linear-gradient(180deg, #3b3f58 0%, #635361 52%, #8d6858 100%)',
   MIDNIGHT_BOSS: 'linear-gradient(180deg, #252b3b 0%, #393b4f 55%, #5b4348 100%)',
   WARM_SHOP: 'linear-gradient(180deg, #566e7d 0%, #7c8480 50%, #aa9272 100%)',
+};
+
+const CANAL_SKY: Record<DioramaMood, string> = {
+  DAY_ALLEY: 'linear-gradient(180deg, #1f2b47 0%, #443a59 42%, #8f584f 74%, #c78358 100%)',
+  DUSK_ELITE: 'linear-gradient(180deg, #1a213b 0%, #3c2f4f 44%, #7a4242 78%, #a66249 100%)',
+  MIDNIGHT_BOSS: 'linear-gradient(180deg, #11182c 0%, #242640 48%, #4b3140 82%, #6d4745 100%)',
+  WARM_SHOP: 'linear-gradient(180deg, #27324a 0%, #50435b 44%, #9c6a53 76%, #cf9564 100%)',
 };
 
 const MOOD_OVERLAY: Record<DioramaMood, string> = {
@@ -26,8 +37,33 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
   mood = 'DAY_ALLEY',
   shake = false,
   dimBackdrop = false,
+  useBattleBg = false,
+  areaTheme = 'CITY_STREET',
   children,
 }) => {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const isCanal = areaTheme === 'CANAL_DOCKS';
+
+  const handlePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!useBattleBg || !stageRef.current) return;
+      if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+      const rect = stageRef.current.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const nx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+      const ny = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
+      stageRef.current.style.setProperty('--parallax-x', nx.toFixed(3));
+      stageRef.current.style.setProperty('--parallax-y', ny.toFixed(3));
+    },
+    [useBattleBg]
+  );
+
+  const handlePointerLeave = useCallback(() => {
+    if (!stageRef.current) return;
+    stageRef.current.style.setProperty('--parallax-x', '0');
+    stageRef.current.style.setProperty('--parallax-y', '0');
+  }, []);
+
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#1e1510] p-1.5 sm:p-3.5 md:p-5 flex items-center justify-center">
       {/* Outer Wooden Shadowbox Frame */}
@@ -56,10 +92,201 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
 
         {/* Inner Shadowbox Stage */}
         <div
+          ref={stageRef}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={handlePointerLeave}
           className="relative h-full w-full overflow-hidden rounded-[2px]"
-          style={{ background: MOOD_SKY[mood] }}
+          style={{ background: isCanal ? CANAL_SKY[mood] : MOOD_SKY[mood] }}
         >
-          {/* Paper-Crafted City-Street Diorama SVG Scene */}
+          {isCanal ? (
+            /* Area 2: Canal Docks Evening Papercraft Diorama (water, warehouses, cranes, pier) */
+            <svg
+              viewBox="0 0 1440 810"
+              preserveAspectRatio="xMidYMax slice"
+              className={`pointer-events-none absolute inset-0 h-full w-full ${
+                useBattleBg ? 'battle-bg-parallax' : ''
+              }`}
+              aria-hidden="true"
+            >
+              <defs>
+                <filter id="dockShadow" x="-8%" y="-8%" width="118%" height="122%">
+                  <feDropShadow dx="0" dy="6" stdDeviation="6" floodColor="#0c101a" floodOpacity="0.52" />
+                </filter>
+                <linearGradient id="canalWater" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#3b5a69" />
+                  <stop offset="45%" stopColor="#264352" />
+                  <stop offset="100%" stopColor="#162936" />
+                </linearGradient>
+                <radialGradient id="dockLampHalo" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stopColor="#ffe599" stopOpacity="0.92" />
+                  <stop offset="40%" stopColor="#f0a848" stopOpacity="0.34" />
+                  <stop offset="100%" stopColor="#f0a848" stopOpacity="0" />
+                </radialGradient>
+                <pattern id="corrugatedSteel" width="12" height="12" patternUnits="userSpaceOnUse">
+                  <line x1="0" y1="0" x2="0" y2="12" stroke="#141922" strokeWidth="1.2" strokeOpacity="0.22" />
+                </pattern>
+              </defs>
+
+              {/* Soft cut-paper evening clouds */}
+              <path d="M0 155 Q190 120 380 152 T760 138 T1140 154 T1440 136 L1440 420 L0 420 Z" fill="#594661" opacity="0.34" />
+              {/* Warm crescent moon */}
+              <g filter="url(#dockShadow)">
+                <circle cx="1090" cy="128" r="46" fill="#f5dfb3" opacity="0.92" />
+                <circle cx="1108" cy="116" r="40" fill="#2c304a" />
+              </g>
+
+              {/* Tall steel-truss harbor cranes silhouetted against the dusk sky */}
+              <g stroke="#212836" strokeWidth="5" fill="none" opacity="0.88" filter="url(#dockShadow)">
+                {/* Left Crane */}
+                <path d="M245 450 L268 180 L302 180 L324 450" strokeWidth="6" />
+                <line x1="254" y1="360" x2="315" y2="360" />
+                <line x1="262" y1="270" x2="309" y2="270" />
+                <line x1="254" y1="360" x2="309" y2="270" strokeWidth="3" />
+                <line x1="315" y1="360" x2="262" y2="270" strokeWidth="3" />
+                {/* Crane boom arm */}
+                <path d="M168 178 L468 122 L470 136 L172 194 Z" fill="#283142" stroke="#181d26" strokeWidth="3" />
+                <line x1="286" y1="120" x2="462" y2="128" strokeWidth="3" />
+                <line x1="286" y1="120" x2="174" y2="180" strokeWidth="3" />
+                <line x1="452" y1="138" x2="452" y2="290" strokeWidth="2.5" strokeDasharray="6 4" />
+                <path d="M444 290 L460 290 L452 308 Z" fill="#c98e46" stroke="#1b1512" strokeWidth="2" />
+
+                {/* Right Crane */}
+                <path d="M1110 455 L1132 205 L1164 205 L1185 455" strokeWidth="6" />
+                <line x1="1120" y1="365" x2="1176" y2="365" />
+                <line x1="1126" y1="280" x2="1170" y2="280" />
+                <line x1="1120" y1="365" x2="1170" y2="280" strokeWidth="3" />
+                <path d="M960 156 L1245 204 L1242 216 L958 170 Z" fill="#283142" stroke="#181d26" strokeWidth="3" />
+                <line x1="1148" y1="142" x2="964" y2="162" strokeWidth="3" />
+                <line x1="986" y1="176" x2="986" y2="318" strokeWidth="2.5" strokeDasharray="6 4" />
+                <rect x="954" y="318" width="64" height="32" fill="#8f4a37" stroke="#1d1412" strokeWidth="2.5" />
+              </g>
+
+              {/* Distant opposite-bank warehouses */}
+              <g filter="url(#dockShadow)">
+                <rect x="0" y="360" width="215" height="170" fill="#3a4c5e" />
+                <polygon points="0,360 108,322 215,360" fill="#2d3b4a" />
+                <rect x="0" y="360" width="215" height="170" fill="url(#corrugatedSteel)" />
+
+                <rect x="200" y="388" width="275" height="145" fill="#6f4638" />
+                <rect x="200" y="388" width="275" height="145" fill="url(#corrugatedSteel)" />
+                <rect x="192" y="376" width="290" height="16" fill="#4f3228" />
+                {[228, 304, 384].map((wx, i) => (
+                  <rect key={`wh1-${i}`} x={wx} y="418" width="44" height="32" fill={i === 1 ? '#f2bf66' : '#262d36'} opacity="0.82" />
+                ))}
+                {/* Cargo arched bay door */}
+                <rect x="308" y="472" width="64" height="58" fill="#24272c" />
+
+                <rect x="495" y="412" width="240" height="122" fill="#4b5a55" />
+                <rect x="495" y="412" width="240" height="122" fill="url(#corrugatedSteel)" />
+                <polygon points="495,412 615,376 735,412" fill="#35423e" />
+                <rect x="548" y="440" width="38" height="24" fill="#f0ba60" opacity="0.7" />
+                <rect x="618" y="440" width="38" height="24" fill="#283133" />
+
+                <rect x="752" y="372" width="286" height="162" fill="#5b4340" />
+                <rect x="752" y="372" width="286" height="162" fill="url(#corrugatedSteel)" />
+                <rect x="744" y="358" width="302" height="16" fill="#3c2b29" />
+                {[786, 868, 950].map((wx, i) => (
+                  <rect key={`wh2-${i}`} x={wx} y="404" width="46" height="34" fill={i !== 1 ? '#f5c46b' : '#262930'} opacity="0.85" />
+                ))}
+                <rect x="854" y="468" width="72" height="62" fill="#232024" />
+
+                <rect x="1062" y="346" width="380" height="188" fill="#38495c" />
+                <polygon points="1062,346 1252,302 1442,346" fill="#273442" />
+                <rect x="1062" y="346" width="380" height="188" fill="url(#corrugatedSteel)" />
+                {[1108, 1200, 1296].map((wx, i) => (
+                  <rect key={`wh3-${i}`} x={wx} y="392" width="48" height="38" fill={i === 0 ? '#f5c46b' : '#232d38'} opacity="0.82" />
+                ))}
+              </g>
+
+              {/* Opposite dock wall lip */}
+              <rect x="0" y="520" width="1440" height="18" fill="#272b30" />
+
+              {/* Canal water basin with cut-paper ripples & glowing reflections */}
+              <rect x="0" y="536" width="1440" height="156" fill="url(#canalWater)" />
+              {/* Distant warm window reflections */}
+              {[326, 566, 810, 972, 1132].map((rx, i) => (
+                <g key={`ref-${i}`} opacity="0.34">
+                  <rect x={rx - 14} y="546" width="28" height="6" rx="3" fill="#f2bd63" />
+                  <rect x={rx - 22} y="562" width="44" height="5" rx="2.5" fill="#e8a64d" />
+                  <rect x={rx - 10} y="578" width="20" height="4" rx="2" fill="#f2bd63" />
+                </g>
+              ))}
+              {/* Layered water wave stripes */}
+              {[
+                { y: 560, fill: '#355868' },
+                { y: 598, fill: '#2a4a59' },
+                { y: 636, fill: '#1f3a47' },
+              ].map((wave, i) => (
+                <path
+                  key={`wave-${i}`}
+                  d={`M0 ${wave.y} Q180 ${wave.y - 8} 360 ${wave.y} T720 ${wave.y} T1080 ${wave.y} T1440 ${wave.y} L1440 692 L0 692 Z`}
+                  fill={wave.fill}
+                  opacity="0.72"
+                />
+              ))}
+
+              {/* Foreground wooden pier deck & timber pilings */}
+              <g filter="url(#dockShadow)">
+                {/* Dark pilings dipping into water */}
+                {[95, 360, 680, 1020, 1320].map((px, i) => (
+                  <rect key={`piling-${i}`} x={px} y="622" width="38" height="90" fill="#473326" stroke="#211610" strokeWidth="2.5" />
+                ))}
+                {/* Pier deck surface */}
+                <rect x="0" y="676" width="1440" height="136" fill="#5e4635" />
+                <rect x="0" y="676" width="1440" height="14" fill="#7c5d45" />
+                {/* Plank seam lines */}
+                {[706, 738, 772].map((py, i) => (
+                  <line key={`plank-${i}`} x1="0" y1={py} x2="1440" y2={py} stroke="#36251a" strokeWidth="2.5" opacity="0.7" />
+                ))}
+                {[120, 310, 520, 760, 990, 1220].map((sx, i) => (
+                  <line key={`seam-${i}`} x1={sx} y1="690" x2={sx + (i % 2 === 0 ? 18 : -18)} y2="812" stroke="#36251a" strokeWidth="2" opacity="0.45" />
+                ))}
+                {/* Iron mooring bollards */}
+                {[215, 1190].map((bx, i) => (
+                  <g key={`bollard-${i}`}>
+                    <rect x={bx} y="654" width="24" height="30" rx="3" fill="#2e3136" stroke="#18191c" strokeWidth="2.5" />
+                    <rect x={bx - 5} y="648" width="34" height="8" rx="2" fill="#3c4047" stroke="#18191c" strokeWidth="2" />
+                  </g>
+                ))}
+              </g>
+
+              {/* Warm glowing dock lanterns */}
+              {[
+                { x: 108, yBase: 678, scale: 1.0 },
+                { x: 1332, yBase: 678, scale: 1.0 },
+              ].map((lamp, idx) => (
+                <g key={`dlamp-${idx}`} transform={`translate(${lamp.x}, ${lamp.yBase}) scale(${lamp.scale})`}>
+                  <rect x="-7" y="-20" width="14" height="22" fill="#2b2624" />
+                  <rect x="-4" y="-196" width="8" height="178" fill="#36302d" />
+                  <polygon points="-14,-236 14,-236 10,-196 -10,-196" fill="#f7cf73" stroke="#241e1a" strokeWidth="3" />
+                  <polygon points="-18,-236 0,-252 18,-236" fill="#241e1a" />
+                  <circle cx="0" cy="-216" r="64" fill="url(#dockLampHalo)" className="animate-lamp-glow" />
+                </g>
+              ))}
+            </svg>
+          ) : useBattleBg ? (
+            <>
+              <img
+                src={battleStreetBg}
+                alt="Papercraft city street battle stage"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className={`battle-bg-parallax pointer-events-none absolute inset-0 h-full w-full select-none object-cover object-bottom ${
+                  mood === 'MIDNIGHT_BOSS'
+                    ? 'brightness-[0.72] saturate-[0.9] contrast-[1.08]'
+                    : mood === 'DUSK_ELITE'
+                    ? 'brightness-[0.86] saturate-[1.06] sepia-[0.14]'
+                    : ''
+                }`}
+              />
+              {/* Subtle ambient ground-depth shadow along lower road edge */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-t from-[#18110c]/32 via-[#18110c]/8 to-transparent"
+              />
+            </>
+          ) : (
+          /* Paper-Crafted City-Street Diorama SVG Scene */
           <svg
             viewBox="0 0 1440 810"
             preserveAspectRatio="xMidYMax slice"
@@ -344,6 +571,7 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
               </g>
             ))}
           </svg>
+          )}
 
           {/* Subtle warm paper dust motes drifting across the diorama */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">

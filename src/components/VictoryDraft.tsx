@@ -4,6 +4,8 @@ import { UpgradeSticker } from '../game/types';
 import { StickerIcon } from './CardArt';
 
 interface VictoryDraftProps {
+  heading?: string;
+  subheading?: string;
   goldEarned: number;
   healAmount: number;
   choices: UpgradeSticker[];
@@ -12,6 +14,8 @@ interface VictoryDraftProps {
 }
 
 export const VictoryDraft: React.FC<VictoryDraftProps> = ({
+  heading = 'Room Cleared!',
+  subheading = 'Choose 1 passive upgrade sticker to paste onto your deck',
   goldEarned,
   healAmount,
   choices,
@@ -23,7 +27,7 @@ export const VictoryDraft: React.FC<VictoryDraftProps> = ({
       {/* Header Plaque */}
       <div className="paper-shadow-lg flex max-w-full flex-col items-center border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-5 sm:px-8 py-3.5 sm:py-4 text-center -rotate-[0.5deg]">
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#2a1f18]">
-          Alley Cleared!
+          {heading}
         </h1>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-sm font-bold font-mono tabular-nums">
           <span className="inline-flex items-center gap-1.5 text-[#8a601b]">
@@ -35,7 +39,7 @@ export const VictoryDraft: React.FC<VictoryDraftProps> = ({
           </span>
         </div>
         <p className="mt-2 text-xs sm:text-sm font-medium text-[#594638]">
-          Choose 1 passive upgrade sticker to paste onto your deck
+          {subheading}
         </p>
       </div>
 

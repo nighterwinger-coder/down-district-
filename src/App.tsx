@@ -9,9 +9,9 @@ import { ShadowboxDiorama } from './components/ShadowboxDiorama';
 import { TitleScreen } from './components/TitleScreen';
 import { VictoryDraft } from './components/VictoryDraft';
 import { WebMap } from './components/WebMap';
+import { generateAreaMap, getArea, getNextArea } from './game/areas';
 import {
   buildEncounter,
-  generateStageMap,
   HEROES,
   pickRandomStickers,
   sumStickerEffects,
@@ -69,11 +69,13 @@ export default function App() {
 
   // Run state
   const [selectedHeroId, setSelectedHeroId] = useState<HeroDefinition['id']>('mina');
+  const [areaNumber, setAreaNumber] = useState<number>(1);
+  const [pendingNextArea, setPendingNextArea] = useState<number | null>(null);
   const [hp, setHp] = useState(HEROES[0].maxHp);
   const [maxHp, setMaxHp] = useState(HEROES[0].maxHp);
   const [gold, setGold] = useState(40);
   const [stickers, setStickers] = useState<UpgradeSticker[]>([]);
-  const [mapNodes, setMapNodes] = useState<MapNode[]>(() => generateStageMap());
+  const [mapNodes, setMapNodes] = useState<MapNode[]>(() => generateAreaMap(1));
   const [currentNodeId, setCurrentNodeId] = useState<string>('n-0-0');
   const [stats, setStats] = useState<RunStats>(INITIAL_STATS);
 
@@ -81,7 +83,7 @@ export default function App() {
   const [battleKey, setBattleKey] = useState(1);
   const [shopKey, setShopKey] = useState(1);
   const [roomTitle, setRoomTitle] = useState('District Alley');
-  const [stageLabel, setStageLabel] = useState('STAGE 1-0');
+  const [stageLabel, setStageLabel] = useState('AREA 1-0');
   const [battleEnemies, setBattleEnemies] = useState<EnemyInstance[]>([]);
   const [initialBattleSnapshot, setInitialBattleSnapshot] = useState<
     BattleSnapshot | undefined
@@ -101,6 +103,8 @@ export default function App() {
   const runStateRef = useRef({
     screen,
     selectedHeroId,
+    areaNumber,
+    pendingNextArea,
     hp,
     maxHp,
     gold,
@@ -120,6 +124,8 @@ export default function App() {
     runStateRef.current = {
       screen,
       selectedHeroId,
+      areaNumber,
+      pendingNextArea,
       hp,
       maxHp,
       gold,
@@ -135,6 +141,7 @@ export default function App() {
       lastBattleHeal,
     };
   }, [
+    areaNumber,
     currentNodeId,
     draftChoices,
     gold,
@@ -143,6 +150,7 @@ export default function App() {
     lastBattleHeal,
     mapNodes,
     maxHp,
+    pendingNextArea,
     roomTitle,
     screen,
     selectedHeroId,
@@ -171,6 +179,8 @@ export default function App() {
         savedAt: new Date().toISOString(),
         screen: s.screen,
         selectedHeroId: s.selectedHeroId,
+        areaNumber: s.areaNumber,
+        pendingNextArea: s.pendingNextArea ?? undefined,
         hp: activeBattleSnap?.heroHp ?? s.hp,
         maxHp: s.maxHp,
         gold: s.gold,
@@ -223,6 +233,7 @@ export default function App() {
     }
     autosaveCurrentRun();
   }, [
+    areaNumber,
     autosaveCurrentRun,
     currentNodeId,
     draftChoices,
@@ -232,6 +243,7 @@ export default function App() {
     lastBattleHeal,
     mapNodes,
     maxHp,
+    pendingNextArea,
     roomTitle,
     screen,
     selectedHeroId,
@@ -240,6 +252,8 @@ export default function App() {
     stats,
     stickers,
   ]);
+
+  const currentArea = useMemo(() => getArea(areaNumber), [areaNumber]);
 
   const hero = useMemo(
     () => HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0],
@@ -269,10 +283,13 @@ export default function App() {
 
   const startNewRun = useCallback(() => {
     const chosenHero = HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0];
-    const freshMap = generateStageMap();
+    const startArea = getArea(1);
+    const freshMap = generateAreaMap(1);
     sfx.nodeSelect();
 
     setIsPaused(false);
+    setAreaNumber(1);
+    setPendingNextArea(null);
     setHp(chosenHero.maxHp);
     setMaxHp(chosenHero.maxHp);
     setGold(45);
@@ -280,8 +297,8 @@ export default function App() {
     setMapNodes(freshMap);
     setCurrentNodeId('n-0-0');
     setStats(INITIAL_STATS);
-    setRoomTitle('Alley Gate');
-    setStageLabel('STAGE 1-0');
+    setRoomTitle(startArea.startLabel);
+    setStageLabel('AREA 1-0');
     setInitialBattleSnapshot(undefined);
     setInitialShopSnapshot(undefined);
     battleSnapshotRef.current = undefined;
@@ -294,6 +311,7 @@ export default function App() {
       savedAt: new Date().toISOString(),
       screen: 'MAP',
       selectedHeroId: chosenHero.id,
+      areaNumber: 1,
       hp: chosenHero.maxHp,
       maxHp: chosenHero.maxHp,
       gold: 45,
@@ -301,8 +319,8 @@ export default function App() {
       mapNodes: freshMap,
       currentNodeId: 'n-0-0',
       stats: INITIAL_STATS,
-      roomTitle: 'Alley Gate',
-      stageLabel: 'STAGE 1-0',
+      roomTitle: startArea.startLabel,
+      stageLabel: 'AREA 1-0',
       draftChoices: [],
       shopStickers: [],
       lastBattleGold: 0,
@@ -317,6 +335,16 @@ export default function App() {
     sfx.nodeSelect();
     setIsPaused(false);
     setSelectedHeroId(savedRun.selectedHeroId);
+    setAreaNumber(
+      typeof savedRun.areaNumber === 'number' && savedRun.areaNumber >= 1
+        ? savedRun.areaNumber
+        : 1
+    );
+    setPendingNextArea(
+      typeof savedRun.pendingNextArea === 'number'
+        ? savedRun.pendingNextArea
+        : null
+    );
     setHp(savedRun.battleSnapshot?.heroHp ?? savedRun.hp);
     setMaxHp(savedRun.maxHp);
     setGold(savedRun.gold);
@@ -377,7 +405,7 @@ export default function App() {
         prev.map((n) => (n.id === nodeId ? { ...n, visited: true } : n))
       );
       setCurrentNodeId(nodeId);
-      setStageLabel(`STAGE 1-${target.col}`);
+      setStageLabel(`AREA ${areaNumber}-${target.col}`);
       setInitialBattleSnapshot(undefined);
       setInitialShopSnapshot(undefined);
       battleSnapshotRef.current = undefined;
@@ -397,14 +425,14 @@ export default function App() {
       }
 
       if (target.type === 'BATTLE' || target.type === 'ELITE' || target.type === 'BOSS') {
-        const encounter = buildEncounter(target.type, target.col);
+        const encounter = buildEncounter(target.type, target.col, areaNumber);
         setRoomTitle(target.label);
         setBattleEnemies(encounter.enemies);
         setBattleKey((k) => k + 1);
         setScreen('BATTLE');
       }
     },
-    [mapNodes, stickers]
+    [areaNumber, mapNodes, stickers]
   );
 
   const markCurrentNodeCleared = useCallback(() => {
@@ -435,9 +463,16 @@ export default function App() {
       const isBoss = currentNode?.type === 'BOSS';
       const isElite = currentNode?.type === 'ELITE';
 
-      const bonusGold = isBoss ? 80 : isElite ? 35 : 18;
+      const bonusGold = isBoss
+        ? currentArea.bonusGold.boss
+        : isElite
+        ? currentArea.bonusGold.elite
+        : currentArea.bonusGold.normal;
       const totalGold = enemyGold + bonusGold;
-      const healAmt = Math.min(maxHp - remainingHp, 10 + mods.postBattleHeal);
+      const nextArea = isBoss ? getNextArea(areaNumber) : null;
+      const healAmt = isBoss && nextArea
+        ? Math.min(maxHp - remainingHp, Math.round(maxHp * 0.5))
+        : Math.min(maxHp - remainingHp, 10 + mods.postBattleHeal);
 
       setHp(Math.min(maxHp, remainingHp + Math.max(0, healAmt)));
       setGold((g) => g + totalGold);
@@ -447,7 +482,7 @@ export default function App() {
         roomsCleared: prev.roomsCleared + 1,
       }));
 
-      if (isBoss) {
+      if (isBoss && !nextArea) {
         clearSavedRun();
         setSavedRun(null);
         setIsPaused(false);
@@ -464,6 +499,7 @@ export default function App() {
         return;
       }
 
+      setPendingNextArea(nextArea ? nextArea.number : null);
       setLastBattleGold(totalGold);
       setLastBattleHeal(Math.max(0, healAmt));
       setDraftChoices(
@@ -474,7 +510,7 @@ export default function App() {
       );
       setScreen('VICTORY_DRAFT');
     },
-    [currentNode?.type, markCurrentNodeCleared, maxHp, stickers]
+    [areaNumber, currentArea.bonusGold, currentNode?.type, markCurrentNodeCleared, maxHp, stickers]
   );
 
   const handleBattleDefeat = useCallback(() => {
@@ -492,21 +528,34 @@ export default function App() {
     }
   }, []);
 
+  const advanceAfterDraft = useCallback(() => {
+    if (pendingNextArea !== null) {
+      const nextArea = getArea(pendingNextArea);
+      setAreaNumber(nextArea.number);
+      setMapNodes(generateAreaMap(nextArea.number));
+      setCurrentNodeId('n-0-0');
+      setRoomTitle(nextArea.startLabel);
+      setStageLabel(`AREA ${nextArea.number}-0`);
+      setPendingNextArea(null);
+    }
+    setScreen('MAP');
+  }, [pendingNextArea]);
+
   const handlePickDraftSticker = useCallback(
     (sticker: UpgradeSticker) => {
       sfx.coin();
       applySticker(sticker);
-      setScreen('MAP');
+      advanceAfterDraft();
     },
-    [applySticker]
+    [advanceAfterDraft, applySticker]
   );
 
   const handleSkipDraft = useCallback(() => {
     sfx.coin();
     setGold((g) => g + 25);
     setStats((prev) => ({ ...prev, totalGoldEarned: prev.totalGoldEarned + 25 }));
-    setScreen('MAP');
-  }, []);
+    advanceAfterDraft();
+  }, [advanceAfterDraft]);
 
   const handleRestHeal = useCallback(() => {
     sfx.guard();
@@ -584,8 +633,21 @@ export default function App() {
 
   const showPauseButton = isPausableScreen(screen);
 
+  const activeTheme =
+    screen === 'TITLE' || screen === 'CHARACTER_SELECT'
+      ? 'CITY_STREET'
+      : currentArea.theme;
+  const upcomingArea =
+    pendingNextArea !== null ? getArea(pendingNextArea) : null;
+
   return (
-    <ShadowboxDiorama mood={mood} shake={dioramaShake} dimBackdrop={dimBackdrop}>
+    <ShadowboxDiorama
+      mood={mood}
+      shake={dioramaShake}
+      dimBackdrop={dimBackdrop}
+      useBattleBg={screen === 'BATTLE'}
+      areaTheme={activeTheme}
+    >
       {/* Top-right Pause & Mute utility buttons */}
       <div className="absolute right-2 top-2 sm:right-3 sm:top-2.5 z-50 flex items-center gap-1.5 sm:gap-2">
         {showPauseButton && (
@@ -641,6 +703,9 @@ export default function App() {
 
       {screen === 'MAP' && (
         <WebMap
+          areaNumber={currentArea.number}
+          areaName={currentArea.name}
+          mapHint={currentArea.mapHint}
           hero={hero}
           hp={hp}
           maxHp={maxHp}
@@ -659,6 +724,7 @@ export default function App() {
           hp={hp}
           maxHp={maxHp}
           gold={gold}
+          areaName={currentArea.name}
           roomTitle={roomTitle}
           stageLabel={stageLabel}
           initialEnemies={battleEnemies}
@@ -678,6 +744,16 @@ export default function App() {
 
       {screen === 'VICTORY_DRAFT' && (
         <VictoryDraft
+          heading={
+            upcomingArea
+              ? `Area ${currentArea.number} Cleared!`
+              : 'Room Cleared!'
+          }
+          subheading={
+            upcomingArea
+              ? `Pick 1 sticker before entering Area ${upcomingArea.number}: ${upcomingArea.name}`
+              : 'Choose 1 passive upgrade sticker to paste onto your deck'
+          }
           goldEarned={lastBattleGold}
           healAmount={lastBattleHeal}
           choices={draftChoices}
@@ -706,6 +782,9 @@ export default function App() {
       {(screen === 'RUN_VICTORY' || screen === 'GAME_OVER') && (
         <EndScreen
           victory={screen === 'RUN_VICTORY'}
+          areaNumber={currentArea.number}
+          areaName={currentArea.name}
+          bossName={currentArea.bossName}
           hero={hero}
           stats={stats}
           stickerCount={stickers.length}
@@ -720,7 +799,7 @@ export default function App() {
         <PauseMenu
           hero={hero}
           stageLabel={stageLabel}
-          roomTitle={roomTitle}
+          roomTitle={`${currentArea.name} · ${roomTitle}`}
           hp={screen === 'BATTLE' ? battleSnapshotRef.current?.heroHp ?? hp : hp}
           maxHp={maxHp}
           gold={gold}

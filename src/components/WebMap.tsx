@@ -13,6 +13,9 @@ import { HeroDefinition, MapNode, NodeType, UpgradeSticker } from '../game/types
 import { HeroPortrait, StickerIcon } from './CardArt';
 
 interface WebMapProps {
+  areaNumber: number;
+  areaName: string;
+  mapHint: string;
   hero: HeroDefinition;
   hp: number;
   maxHp: number;
@@ -55,6 +58,9 @@ const NodeIcon: React.FC<{ type: NodeType; className?: string }> = ({
 };
 
 export const WebMap: React.FC<WebMapProps> = ({
+  areaNumber,
+  areaName,
+  mapHint,
   hero,
   hp,
   maxHp,
@@ -103,10 +109,10 @@ export const WebMap: React.FC<WebMapProps> = ({
         {/* Map Title Banner */}
         <div className="paper-shadow-md order-3 w-full sm:order-none sm:w-auto sm:mr-[92px] lg:mr-0 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-5 py-1.5 sm:py-2 text-center">
           <div className="font-display text-base sm:text-xl font-extrabold text-[#2a1f18] leading-none">
-            Stage 1 District Map
+            Area {areaNumber} · {areaName}
           </div>
           <div className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-[#594638]">
-            Pick a highlighted street node to advance
+            {mapHint}
           </div>
         </div>
 

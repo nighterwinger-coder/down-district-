@@ -10,7 +10,11 @@ export function loadSavedRun(): SavedRun | null {
     if (!parsed || parsed.version !== 1 || !parsed.selectedHeroId || !Array.isArray(parsed.mapNodes)) {
       return null;
     }
-    return parsed;
+    const areaNumber =
+      typeof parsed.areaNumber === 'number' && parsed.areaNumber >= 1
+        ? parsed.areaNumber
+        : 1;
+    return { ...parsed, areaNumber };
   } catch {
     return null;
   }

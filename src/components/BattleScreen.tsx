@@ -28,6 +28,7 @@ interface BattleScreenProps {
   hp: number;
   maxHp: number;
   gold: number;
+  areaName: string;
   roomTitle: string;
   stageLabel: string;
   initialEnemies: EnemyInstance[];
@@ -51,6 +52,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   hp: initialHp,
   maxHp,
   gold,
+  areaName,
   roomTitle,
   stageLabel,
   initialEnemies,
@@ -723,7 +725,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         {/* Top-center angled kraft-paper stage banner (full second line on phones, centered on desktop) */}
         <div className="paper-shadow-md order-3 sm:order-none w-full sm:w-auto border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-7 py-1 sm:py-1.5 text-center">
           <div className="font-display text-xs sm:text-lg font-extrabold tracking-tight text-[#2a1f18] leading-tight truncate sm:whitespace-nowrap">
-            {stageLabel} · {roomTitle}
+            {stageLabel} · {areaName} · {roomTitle}
           </div>
           <div className="mt-0.5 flex items-center justify-center gap-2.5 sm:gap-3 text-[10px] sm:text-[11px] font-bold tracking-wide font-mono tabular-nums">
             <span

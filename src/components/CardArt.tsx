@@ -13,6 +13,8 @@ import {
   Swords,
   Wind,
 } from 'lucide-react';
+import heroMinaArt from '../assets/images/hero_mina_1797407605402.jpg';
+import enemyAlleyImpArt from '../assets/images/enemy_alley_imp_1797407605230.jpg';
 import { ElementType, EnemyArtId, HeroDefinition, UpgradeSticker } from '../game/types';
 
 export const ElementIcon: React.FC<{ element: ElementType; className?: string }> = ({
@@ -57,88 +59,26 @@ export const StickerIcon: React.FC<{ icon: UpgradeSticker['icon']; className?: s
   }
 };
 
-export const HeroPortrait: React.FC<{ heroId: HeroDefinition['id']; className?: string }> = ({
+export const HeroPortrait: React.FC<{
+  heroId: HeroDefinition['id'];
+  className?: string;
+  fit?: 'cover' | 'contain';
+}> = ({
   heroId,
   className = 'w-full h-full',
+  fit = 'cover',
 }) => {
   if (heroId === 'mina') {
-    // Alley Mage with lantern-staff, cloak & quiver echoing the reference heroine
     return (
-      <svg viewBox="0 0 180 220" className={className} aria-label="Mina Vance portrait">
-        {/* Soft gouache backdrop wash */}
-        <rect width="180" height="220" fill="#efe3ca" />
-        <circle cx="90" cy="108" r="70" fill="#d8e3e8" opacity="0.85" />
-        <path d="M22 195 Q90 170 158 195 L158 220 L22 220 Z" fill="#dfd0b2" />
-        {/* Quiver peeking behind shoulder */}
-        <g transform="rotate(-24 62 96)">
-          <rect x="44" y="64" width="16" height="58" rx="3" fill="#8b5a3c" stroke="#2c2119" strokeWidth="2.5" />
-          <line x1="48" y1="50" x2="48" y2="66" stroke="#2c2119" strokeWidth="2.2" />
-          <line x1="55" y1="52" x2="55" y2="66" stroke="#2c2119" strokeWidth="2.2" />
-          <polygon points="48,46 44,54 52,54" fill="#d9c6a3" stroke="#2c2119" strokeWidth="1.4" />
-        </g>
-        {/* Flowing slate-blue cloak */}
-        <path
-          d="M54 96 Q34 140 30 188 L74 178 L112 186 L124 128 L108 94 Z"
-          fill="#4a7b97"
-          stroke="#2c2119"
-          strokeWidth="2.8"
-          strokeLinejoin="round"
-        />
-        <path d="M54 114 Q45 148 44 182" stroke="#7ea8be" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
-        {/* Boots & legs */}
-        <path d="M74 166 L70 202 L84 202 L86 168 Z" fill="#5e4332" stroke="#2c2119" strokeWidth="2.5" />
-        <path d="M96 166 L96 202 L110 202 L106 166 Z" fill="#5e4332" stroke="#2c2119" strokeWidth="2.5" />
-        {/* Tunic & leather belt */}
-        <path
-          d="M66 96 L112 96 L118 168 L60 168 Z"
-          fill="#d9c9aa"
-          stroke="#2c2119"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <path d="M68 102 L110 102 L112 136 L66 136 Z" fill="#5a8ca6" stroke="#2c2119" strokeWidth="2.2" />
-        <rect x="64" y="132" width="50" height="10" rx="2" fill="#7c4e32" stroke="#2c2119" strokeWidth="2.2" />
-        <rect x="83" y="130" width="12" height="14" rx="2" fill="#e5b85c" stroke="#2c2119" strokeWidth="2" />
-        {/* Scarf */}
-        <path d="M68 90 Q90 106 112 90 L108 102 Q90 112 72 102 Z" fill="#c95b42" stroke="#2c2119" strokeWidth="2.4" />
-        {/* Head & warm hair */}
-        <path
-          d="M58 64 Q58 32 90 32 Q122 32 122 66 L124 92 Q112 88 104 94 L72 94 Q64 88 54 90 Z"
-          fill="#6e4b35"
-          stroke="#2c2119"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <ellipse cx="90" cy="68" rx="22" ry="23" fill="#f2cbb0" stroke="#2c2119" strokeWidth="2.5" />
-        {/* Bangs */}
-        <path
-          d="M66 64 Q76 46 88 58 Q98 44 114 64 Q108 38 90 38 Q70 38 66 64 Z"
-          fill="#7c553c"
-          stroke="#2c2119"
-          strokeWidth="2.2"
-          strokeLinejoin="round"
-        />
-        {/* Eyes & determined expression */}
-        <circle cx="82" cy="70" r="3" fill="#2c2119" />
-        <circle cx="99" cy="70" r="3" fill="#2c2119" />
-        <circle cx="83" cy="69" r="1" fill="#fff" />
-        <circle cx="100" cy="69" r="1" fill="#fff" />
-        <path d="M84 80 Q91 84 96 80" fill="none" stroke="#8a5244" strokeWidth="2" strokeLinecap="round" />
-        {/* Wooden lantern staff with glowing crystal tip */}
-        <line x1="138" y1="68" x2="132" y2="206" stroke="#6c4529" strokeWidth="6.5" strokeLinecap="round" />
-        <line x1="138" y1="68" x2="132" y2="206" stroke="#2c2119" strokeWidth="2" strokeLinecap="round" />
-        <path
-          d="M126 68 Q138 78 150 68 Q154 50 138 30 Q122 50 126 68 Z"
-          fill="#a9ddf2"
-          stroke="#2c2119"
-          strokeWidth="2.4"
-        />
-        <path d="M138 38 L143 58 L138 65 L133 58 Z" fill="#fff8de" opacity="0.9" />
-        {/* Hand gripping staff */}
-        <circle cx="134" cy="126" r="7.5" fill="#f2cbb0" stroke="#2c2119" strokeWidth="2.3" />
-        <path d="M108 108 L130 124" stroke="#4a7b97" strokeWidth="10" strokeLinecap="round" />
-        <path d="M108 108 L130 124" stroke="#2c2119" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-      </svg>
+      <img
+        src={heroMinaArt}
+        alt="Mina Vance"
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className={`${className} select-none ${
+          fit === 'contain' ? 'object-contain object-center bg-[#f4ebd3]' : 'object-cover object-top'
+        }`}
+      />
     );
   }
 
@@ -251,34 +191,13 @@ export const EnemyIllustration: React.FC<{ artId: EnemyArtId; className?: string
   switch (artId) {
     case 'alley_imp':
       return (
-        <svg viewBox="0 0 180 200" className={className} aria-label="Alley Imp">
-          <rect width="180" height="200" fill="none" />
-          {/* Purple shadow tendrils */}
-          <path d="M26 142 Q12 96 42 74" fill="none" stroke="#4f2961" strokeWidth="5" strokeLinecap="round" />
-          <path d="M154 146 Q168 92 136 68" fill="none" stroke="#4f2961" strokeWidth="5" strokeLinecap="round" />
-          <path d="M36 176 Q14 156 32 130" fill="none" stroke="#6f3a84" strokeWidth="3.5" strokeLinecap="round" />
-          {/* Jagged shadow body */}
-          <path
-            d="M44 186 L62 146 L48 110 L26 88 L56 88 L64 62 L52 34 L76 48 L92 26 L106 50 L132 34 L120 66 L134 90 L156 84 L134 114 L122 146 L138 186 L104 166 L90 188 L76 164 Z"
-            fill="#23192b"
-            stroke="#59336d"
-            strokeWidth="2.6"
-            strokeLinejoin="round"
-          />
-          {/* Inner glowing highlights */}
-          <path d="M64 110 Q90 132 118 110 L108 150 L74 150 Z" fill="#3a2347" />
-          {/* Wicked eyes & jagged grin */}
-          <polygon points="66,76 84,82 72,92" fill="#e979ff" />
-          <polygon points="116,76 98,82 110,92" fill="#e979ff" />
-          <path
-            d="M66 106 L74 114 L82 106 L90 116 L98 106 L106 114 L114 106"
-            fill="none"
-            stroke="#f3d4ff"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <img
+          src={enemyAlleyImpArt}
+          alt="Alley Imp"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          className={`${className} select-none object-contain object-center`}
+        />
       );
 
     case 'tin_hound':
@@ -406,6 +325,196 @@ export const EnemyIllustration: React.FC<{ artId: EnemyArtId; className?: string
           <path d="M76 58 L86 64 L78 72" fill="#221a2a" />
           <path d="M104 58 L94 64 L102 72" fill="#221a2a" />
           <polygon points="60,42 90,18 120,42" fill="#2b2236" stroke="#221a2a" strokeWidth="2.5" />
+        </svg>
+      );
+
+    case 'dock_crab':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Rustback Crab">
+          {/* Water splash rings */}
+          <ellipse cx="90" cy="170" rx="64" ry="12" fill="#4f7c88" opacity="0.28" />
+          {/* Jagged walking legs */}
+          <path d="M52 132 L24 148 L18 172" fill="none" stroke="#5e3226" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M60 144 L34 162 L32 182" fill="none" stroke="#47241c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M128 132 L156 148 L162 172" fill="none" stroke="#5e3226" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M120 144 L146 162 L148 182" fill="none" stroke="#47241c" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Heavy asymmetrical pincers */}
+          <path d="M46 108 Q16 86 24 52 L48 68 L36 86 L56 84 Z" fill="#8f402e" stroke="#241614" strokeWidth="2.8" strokeLinejoin="round" />
+          <path d="M134 108 Q164 82 158 46 L130 64 L144 84 L124 82 Z" fill="#9c4632" stroke="#241614" strokeWidth="2.8" strokeLinejoin="round" />
+          {/* Iron-plated rusted shell */}
+          <path
+            d="M42 126 Q42 74 90 66 Q138 74 138 126 Q116 154 90 156 Q64 154 42 126 Z"
+            fill="#6e362b"
+            stroke="#221614"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          {/* Barnacles & hull plates */}
+          <path d="M58 92 Q90 78 122 92" fill="none" stroke="#a86844" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+          <circle cx="70" cy="84" r="5" fill="#c7b89c" stroke="#261b18" strokeWidth="1.8" />
+          <circle cx="112" cy="88" r="6" fill="#c7b89c" stroke="#261b18" strokeWidth="1.8" />
+          <circle cx="94" cy="76" r="4" fill="#d9cca8" stroke="#261b18" strokeWidth="1.5" />
+          {/* Glowing dock-lantern eye stalks */}
+          <line x1="76" y1="74" x2="72" y2="54" stroke="#2b1b18" strokeWidth="4" />
+          <line x1="104" y1="74" x2="108" y2="54" stroke="#2b1b18" strokeWidth="4" />
+          <circle cx="72" cy="52" r="7" fill="#ffe17d" stroke="#241614" strokeWidth="2.2" />
+          <circle cx="108" cy="52" r="7" fill="#ffe17d" stroke="#241614" strokeWidth="2.2" />
+          <circle cx="72" cy="52" r="2.5" fill="#241614" />
+          <circle cx="108" cy="52" r="2.5" fill="#241614" />
+          {/* Jagged mouth */}
+          <path d="M68 124 L78 132 L90 124 L102 132 L112 124" fill="none" stroke="#f2cfa0" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'fog_eel':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Canal Eel">
+          {/* Mist coils */}
+          <ellipse cx="90" cy="176" rx="58" ry="12" fill="#2b5f6e" opacity="0.28" />
+          {/* Glowing electric fin frill */}
+          <path
+            d="M78 36 Q42 54 58 84 Q102 98 118 128 Q144 152 104 176"
+            fill="none"
+            stroke="#59d2c4"
+            strokeWidth="12"
+            strokeLinecap="round"
+            opacity="0.45"
+          />
+          {/* Coiled shadow serpent body */}
+          <path
+            d="M142 172 C164 140 122 118 82 126 C40 134 26 98 62 78 C98 58 112 36 86 24 C66 16 46 32 54 52"
+            fill="none"
+            stroke="#1f3440"
+            strokeWidth="26"
+            strokeLinecap="round"
+          />
+          <path
+            d="M142 172 C164 140 122 118 82 126 C40 134 26 98 62 78 C98 58 112 36 86 24 C66 16 46 32 54 52"
+            fill="none"
+            stroke="#366270"
+            strokeWidth="14"
+            strokeLinecap="round"
+          />
+          {/* Head & glowing jaws */}
+          <path
+            d="M106 32 L138 44 L126 68 L94 64 L82 44 Z"
+            fill="#1f3440"
+            stroke="#6ad6ca"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          <polygon points="104,42 120,44 112,52" fill="#9cf7e6" />
+          <path d="M102 58 L130 56 L120 67 L106 65 Z" fill="#fff0b8" />
+          {/* Dorsal sparks */}
+          <circle cx="52" cy="86" r="5" fill="#9cf7e6" />
+          <circle cx="98" cy="126" r="4.5" fill="#ffe184" />
+          <circle cx="136" cy="152" r="4" fill="#9cf7e6" />
+        </svg>
+      );
+
+    case 'tar_gull':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Tar Gull">
+          {/* Dripping ink-tar wings */}
+          <path
+            d="M90 88 Q36 32 10 64 Q34 108 74 114 Z"
+            fill="#23202a"
+            stroke="#6c637a"
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M90 88 Q144 30 170 64 Q146 108 106 114 Z"
+            fill="#23202a"
+            stroke="#6c637a"
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+          />
+          {/* Tattered tail feathers */}
+          <path d="M74 134 L54 182 L90 166 L126 182 L106 134 Z" fill="#1e1b24" stroke="#5c5468" strokeWidth="2.2" />
+          {/* Torso with tar sheen */}
+          <ellipse cx="90" cy="108" rx="26" ry="38" fill="#322e3d" stroke="#18151d" strokeWidth="2.6" />
+          <ellipse cx="90" cy="116" rx="16" ry="24" fill="#d4ccc2" opacity="0.25" />
+          {/* Dripping tar beads */}
+          <path d="M36 96 L36 122" stroke="#1c1922" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="36" cy="128" r="4" fill="#1c1922" />
+          <path d="M144 96 L144 118" stroke="#1c1922" strokeWidth="4.5" strokeLinecap="round" />
+          <circle cx="144" cy="124" r="3.5" fill="#1c1922" />
+          {/* Head & brass beak */}
+          <circle cx="90" cy="64" r="20" fill="#dcd3c6" stroke="#1e1b24" strokeWidth="2.6" />
+          <polygon points="90,64 128,74 92,84" fill="#d48832" stroke="#1e1612" strokeWidth="2.4" strokeLinejoin="round" />
+          {/* Amber glowing goggle eyes */}
+          <circle cx="80" cy="60" r="7" fill="#4f453b" stroke="#1e1612" strokeWidth="2" />
+          <circle cx="80" cy="60" r="4" fill="#ffbe4a" />
+          <circle cx="96" cy="59" r="6" fill="#4f453b" stroke="#1e1612" strokeWidth="2" />
+          <circle cx="96" cy="59" r="3.2" fill="#ffbe4a" />
+        </svg>
+      );
+
+    case 'crane_warden':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Crane Warden">
+          {/* Tall steel-truss gantry shoulders */}
+          <rect x="24" y="56" width="132" height="22" fill="#8d4a2d" stroke="#1d1614" strokeWidth="2.8" />
+          <line x1="36" y1="56" x2="52" y2="78" stroke="#1d1614" strokeWidth="2.5" />
+          <line x1="68" y1="56" x2="84" y2="78" stroke="#1d1614" strokeWidth="2.5" />
+          <line x1="100" y1="56" x2="116" y2="78" stroke="#1d1614" strokeWidth="2.5" />
+          <line x1="132" y1="56" x2="148" y2="78" stroke="#1d1614" strokeWidth="2.5" />
+          {/* Massive armored body */}
+          <path
+            d="M46 78 L134 78 L142 152 L120 188 L98 188 L94 152 L86 152 L82 188 L60 188 L38 152 Z"
+            fill="#344650"
+            stroke="#1b1818"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          {/* Hazard stripes */}
+          <rect x="64" y="114" width="52" height="16" fill="#e5b140" stroke="#1d1614" strokeWidth="2" />
+          <path d="M74 114 L68 130 M88 114 L82 130 M102 114 L96 130" stroke="#1d1614" strokeWidth="4" />
+          {/* Beacon turret head */}
+          <rect x="66" y="26" width="48" height="32" rx="4" fill="#465c66" stroke="#1b1818" strokeWidth="2.8" />
+          <circle cx="90" cy="42" r="10" fill="#ffcf6b" stroke="#1b1818" strokeWidth="2.5" />
+          <circle cx="90" cy="42" r="4" fill="#fff7d6" />
+          {/* Swinging chain & heavy iron hook */}
+          <line x1="146" y1="78" x2="154" y2="132" stroke="#221e1e" strokeWidth="4" strokeDasharray="7 5" />
+          <path
+            d="M154 132 C168 144 166 170 144 172 C132 172 130 158 140 154"
+            fill="none"
+            stroke="#b5b2a8"
+            strokeWidth="6.5"
+            strokeLinecap="round"
+          />
+          <path d="M34 78 L22 146 L46 150 L50 96 Z" fill="#5e3d2f" stroke="#1b1818" strokeWidth="2.6" />
+        </svg>
+      );
+
+    case 'harbor_leviathan':
+      return (
+        <svg viewBox="0 0 200 220" className={className} aria-label="Canal Leviathan">
+          {/* Churning evening wake */}
+          <ellipse cx="100" cy="194" rx="84" ry="18" fill="#1e5363" opacity="0.55" />
+          <path d="M18 188 Q60 172 100 186 T182 188" fill="none" stroke="#85d8d0" strokeWidth="3.5" opacity="0.6" />
+          {/* Coiled iron-armored barge serpent */}
+          <path
+            d="M36 184 Q20 120 68 88 Q100 32 134 88 Q182 122 164 184 L126 176 L100 198 L74 176 Z"
+            fill="#172c38"
+            stroke="#4e9e9b"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          {/* Dorsal rust fins */}
+          <polygon points="82,42 100,12 118,42" fill="#9c4832" stroke="#181214" strokeWidth="2.6" />
+          <polygon points="56,66 44,32 76,56" fill="#823b2c" stroke="#181214" strokeWidth="2.4" />
+          <polygon points="144,66 156,32 124,56" fill="#823b2c" stroke="#181214" strokeWidth="2.4" />
+          {/* Heavy anchor horns & chains */}
+          <path d="M22 118 Q18 76 58 72 L46 98 L40 132 Z" fill="#8c8a82" stroke="#191618" strokeWidth="2.6" />
+          <path d="M178 118 Q182 76 142 72 L154 98 L160 132 Z" fill="#8c8a82" stroke="#191618" strokeWidth="2.6" />
+          {/* Glowing furnace-lantern maw */}
+          <circle cx="100" cy="128" r="28" fill="#0e1820" stroke="#e5b95c" strokeWidth="2.5" />
+          <polygon points="74,84 94,94 78,100" fill="#ffcf6b" />
+          <polygon points="126,84 106,94 122,100" fill="#ffcf6b" />
+          <path d="M78 122 L88 134 L100 120 L112 134 L122 122" fill="none" stroke="#9bf7e8" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M84 146 L116 146" stroke="#f5b853" strokeWidth="4" strokeLinecap="round" />
         </svg>
       );
 

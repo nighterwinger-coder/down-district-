@@ -180,9 +180,13 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
             }`}
           >
             {/* Double tarot inner border */}
-            <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94] bg-[#efe3ca]">
+            <div className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94] ${hero.id === 'mina' ? 'bg-[#f4ebd3]' : 'bg-[#efe3ca]'}`}>
               <div className="relative flex-1 overflow-hidden">
-                <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
+                <HeroPortrait
+                  heroId={hero.id}
+                  fit={hero.id === 'mina' ? 'contain' : 'cover'}
+                  className="h-full w-full"
+                />
                 {/* Subtle corner star emblems */}
                 <span className="absolute left-1 top-1 sm:left-1.5 sm:top-1.5 text-[9px] sm:text-[11px] font-bold text-[#3f6a86]">
                   ✦
@@ -217,6 +221,12 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
             )}
           </div>
         </div>
+
+        {/* Soft ground shadow beneath floating hero card */}
+        <div
+          aria-hidden="true"
+          className="card-ground-shadow animate-shadow-hero pointer-events-none mx-auto mt-1 sm:mt-2.5 h-2.5 sm:h-4 w-[78%] sm:w-[82%]"
+        />
       </div>
 
       <FloatingPopups popups={popups} />
@@ -332,8 +342,16 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             }`}
           >
             {/* Inner decorative tarot frame */}
-            <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#826491] bg-[#ede4ef]">
-              <div className="relative flex-1 p-0.5 sm:p-1 flex items-center justify-center">
+            <div
+              className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#826491] ${
+                enemy.artId === 'alley_imp' ? 'bg-[#e7dfec]' : 'bg-[#ede4ef]'
+              }`}
+            >
+              <div
+                className={`relative flex-1 flex items-center justify-center overflow-hidden ${
+                  enemy.artId === 'alley_imp' ? 'p-0' : 'p-0.5 sm:p-1'
+                }`}
+              >
                 <EnemyIllustration artId={enemy.artId} className="h-full w-full object-contain" />
                 {enemy.defeated && (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#1e1522]/45">
@@ -435,6 +453,19 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             </div>
           </>
         )}
+        {/* Soft ground shadow beneath floating enemy card */}
+        <div
+          aria-hidden="true"
+          className={`card-ground-shadow pointer-events-none mx-auto mt-1 sm:mt-2.5 h-2.5 sm:h-4 transition-all duration-300 ${
+            enemy.defeated
+              ? 'w-[40%] opacity-0'
+              : enemy.downed
+              ? 'w-[96%] opacity-70 scale-y-110'
+              : index % 2 === 0
+              ? 'w-[80%] animate-shadow-enemy'
+              : 'w-[80%] animate-shadow-enemy-alt'
+          }`}
+        />
       </button>
 
       <FloatingPopups popups={popups} />

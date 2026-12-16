@@ -1,5 +1,6 @@
 import React from 'react';
 import { Play, RotateCcw } from 'lucide-react';
+import { getArea } from '../game/areas';
 import { HEROES } from '../game/data';
 import { SavedRun } from '../game/types';
 import { EnemyIllustration, HeroPortrait } from './CardArt';
@@ -20,6 +21,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const savedHero = savedRun
     ? HEROES.find((h) => h.id === savedRun.selectedHeroId)
     : null;
+  const savedArea = savedRun ? getArea(savedRun.areaNumber) : null;
 
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-between gap-4 overflow-y-auto px-4 pt-12 pb-5 sm:px-6 sm:py-10">
@@ -124,7 +126,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </button>
 
             <div className="paper-shadow-sm max-w-full border-2 border-[#2a1f18] bg-[#f3e9d4]/95 px-3 sm:px-3.5 py-1 text-center text-[11px] sm:text-xs font-bold text-[#3f3127] font-mono tabular-nums">
-              {savedHero.name} · {savedRun.stageLabel} · HP {savedRun.battleSnapshot?.heroHp ?? savedRun.hp}/{savedRun.maxHp} · {savedRun.gold}g
+              {savedHero.name} · Area {savedArea?.number ?? 1} ({savedArea?.name ?? 'District Alley'}) · HP {savedRun.battleSnapshot?.heroHp ?? savedRun.hp}/{savedRun.maxHp} · {savedRun.gold}g
             </div>
 
             <button
