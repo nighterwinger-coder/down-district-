@@ -39,9 +39,9 @@ export const HEROES: HeroDefinition[] = [
     name: 'Mina Vance',
     title: 'Alley Mage',
     tagline: 'Balanced lantern-staff caster built for chaining Weakness knockdowns.',
-    maxHp: 85,
+    maxHp: 100,
     maxEnergy: 3,
-    guardBlock: 11,
+    guardBlock: 13,
     accentColor: '#3f6a86',
     abilities: [
       {

@@ -23,22 +23,22 @@ export interface VisitTierMultipliers {
 export const VISIT_TIER_MULTIPLIERS: VisitTierMultipliers[] = [
   {
     step: 1,
-    hpMultiplier: 1,
-    damageMultiplier: 1,
+    hpMultiplier: 1.2,
+    damageMultiplier: 1.3,
     goldMultiplier: 1,
     bonusGold: { normal: 18, elite: 35, boss: 80 },
   },
   {
     step: 2,
-    hpMultiplier: 1.6,
-    damageMultiplier: 1.5,
+    hpMultiplier: 1.9,
+    damageMultiplier: 1.8,
     goldMultiplier: 1.2,
     bonusGold: { normal: 24, elite: 45, boss: 110 },
   },
   {
     step: 3,
-    hpMultiplier: 2.0,
-    damageMultiplier: 1.75,
+    hpMultiplier: 2.6,
+    damageMultiplier: 2.4,
     goldMultiplier: 1.4,
     bonusGold: { normal: 30, elite: 58, boss: 145 },
   },
