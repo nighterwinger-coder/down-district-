@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   Briefcase,
   Coins,
   Coffee,
@@ -13,12 +14,14 @@ import {
 } from 'lucide-react';
 import {
   canAffordEventChoice,
+  DecisionEventChoice,
   DecisionEventDefinition,
   formatEventCost,
   formatEventReward,
   getChoiceDisableReason,
 } from '../game/events';
-import { EventSnapshot } from '../game/types';
+import { Ability, EventSnapshot } from '../game/types';
+import { SkillBadgeRow, SkillReplaceModal } from './SkillReplaceModal';
 
 interface EventScreenProps {
   eventDef: DecisionEventDefinition;
@@ -27,7 +30,10 @@ interface EventScreenProps {
   maxHp: number;
   gold: number;
   stickerCount: number;
+  offeredSkill?: Ability | null;
+  equippedSkills?: [Ability, Ability, Ability];
   onChoose: (choiceId: string) => void;
+  onConfirmSkillChoice?: (choiceId: string, skill: Ability, replaceIndex: number) => void;
   onContinue: () => void;
 }
 
@@ -48,6 +54,8 @@ const EventArtIcon: React.FC<{
       return <Scale className={className} />;
     case 'tea':
       return <Coffee className={className} />;
+    case 'book':
+      return <BookOpen className={className} />;
   }
 };
 
@@ -58,9 +66,13 @@ export const EventScreen: React.FC<EventScreenProps> = ({
   maxHp,
   gold,
   stickerCount,
+  offeredSkill = null,
+  equippedSkills,
   onChoose,
+  onConfirmSkillChoice,
   onContinue,
 }) => {
+  const [pendingSkillChoice, setPendingSkillChoice] = useState<DecisionEventChoice | null>(null);
   const resources = { hp, maxHp, gold, stickerCount };
   const isResolved = Boolean(snapshot.resolved);
   const chosenChoice = isResolved
@@ -146,7 +158,13 @@ export const EventScreen: React.FC<EventScreenProps> = ({
                   key={choice.id}
                   type="button"
                   disabled={!affordable}
-                  onClick={() => onChoose(choice.id)}
+                  onClick={() => {
+                    if (choice.reward?.gainSkill && offeredSkill && equippedSkills && onConfirmSkillChoice) {
+                      setPendingSkillChoice(choice);
+                    } else {
+                      onChoose(choice.id);
+                    }
+                  }}
                   className={`flex min-h-[64px] w-full flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-[5px] border-[2.5px] p-3.5 text-left transition-all ${
                     affordable
                       ? 'paper-shadow-sm border-[#2a1f18] bg-[#fbf4e4] hover:bg-[#fff9ea] hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]'
@@ -167,6 +185,17 @@ export const EventScreen: React.FC<EventScreenProps> = ({
                     <p className="mt-0.5 text-xs font-medium text-[#594638]">
                       {choice.description}
                     </p>
+                    {choice.reward?.gainSkill && offeredSkill && (
+                      <div className="mt-2 rounded-[4px] border border-[#7b9ab0] bg-[#e9f0f5] p-2 space-y-1">
+                        <div className="font-display text-xs font-extrabold text-[#2a1f18]">
+                          Teaches: {offeredSkill.name}
+                        </div>
+                        <SkillBadgeRow ability={offeredSkill} />
+                        <div className="text-[11px] font-medium text-[#3d4f5c]">
+                          {offeredSkill.description}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Cost & Reward tags */}
@@ -190,6 +219,20 @@ export const EventScreen: React.FC<EventScreenProps> = ({
           </div>
         )}
       </div>
+
+      {pendingSkillChoice && offeredSkill && equippedSkills && onConfirmSkillChoice && (
+        <SkillReplaceModal
+          newSkill={offeredSkill}
+          equippedSkills={equippedSkills}
+          confirmLabel="Drill & Equip"
+          onConfirm={(replaceIndex) => {
+            const cId = pendingSkillChoice.id;
+            setPendingSkillChoice(null);
+            onConfirmSkillChoice(cId, offeredSkill, replaceIndex);
+          }}
+          onCancel={() => setPendingSkillChoice(null)}
+        />
+      )}
     </div>
   );
 };

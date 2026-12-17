@@ -28,6 +28,7 @@ import { EnemyCombatCard, HeroCombatCard } from './CombatCard';
 
 interface BattleScreenProps {
   hero: HeroDefinition;
+  equippedSkills?: [Ability, Ability, Ability];
   hp: number;
   maxHp: number;
   gold: number;
@@ -53,6 +54,7 @@ let popupCounter = 1;
 
 export const BattleScreen: React.FC<BattleScreenProps> = ({
   hero,
+  equippedSkills,
   hp: initialHp,
   maxHp,
   gold,
@@ -73,6 +75,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   onVictory,
   onDefeat,
 }) => {
+  const activeSkills = equippedSkills ?? hero.abilities;
   const mods = useMemo(() => sumStickerEffects(stickers), [stickers]);
   const turnMaxEnergy = hero.maxEnergy + mods.startEnergy;
 
@@ -104,6 +107,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [firstAttackUsedThisBattle, setFirstAttackUsedThisBattle] = useState<boolean>(
     initialSnapshot?.firstAttackUsedThisBattle ?? false
   );
+  const [actionsThisTurn, setActionsThisTurn] = useState<number>(
+    initialSnapshot?.actionsThisTurn ?? 0
+  );
+  const [heroRetaliate, setHeroRetaliate] = useState<number>(
+    initialSnapshot?.heroRetaliate ?? 0
+  );
   const [selectedEnemyUid, setSelectedEnemyUid] = useState<string>(
     initialSnapshot?.selectedEnemyUid ??
       (initialEnemies.find((e) => !e.defeated && !e.downed)?.uid ??
@@ -130,9 +139,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       firstOneMoreUsedThisBattle,
       knockdownHealsUsedThisBattle,
       firstAttackUsedThisBattle,
+      actionsThisTurn,
+      heroRetaliate,
       selectedEnemyUid,
     });
   }, [
+    actionsThisTurn,
     allOutUsedThisTurn,
     enemies,
     energy,
@@ -142,6 +154,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     guardUsedThisTurn,
     heroBlock,
     heroHp,
+    heroRetaliate,
     knockdownHealsUsedThisBattle,
     onSnapshotChange,
     phase,
@@ -170,6 +183,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const isPausedRef = useRef(isPaused);
   const heroHpRef = useRef(heroHp);
   const heroBlockRef = useRef(heroBlock);
+  const heroRetaliateRef = useRef(heroRetaliate);
+  const actionsThisTurnRef = useRef(actionsThisTurn);
   const enemiesRef = useRef(enemies);
   const freeActionsLeftRef = useRef(freeActionsLeft);
   const firstOneMoreUsedRef = useRef(firstOneMoreUsedThisBattle);
@@ -184,6 +199,14 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   useEffect(() => {
     heroBlockRef.current = heroBlock;
   }, [heroBlock]);
+
+  useEffect(() => {
+    heroRetaliateRef.current = heroRetaliate;
+  }, [heroRetaliate]);
+
+  useEffect(() => {
+    actionsThisTurnRef.current = actionsThisTurn;
+  }, [actionsThisTurn]);
 
   useEffect(() => {
     enemiesRef.current = enemies;
@@ -334,15 +357,28 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   );
 
   const computeAbilityDamage = useCallback(
-    (ability: Ability) => {
-      let base = ability.damage + mods.allDmg;
+    (ability: Ability, blockOverride?: number, priorActionsOverride?: number) => {
+      const currentBlk = blockOverride ?? heroBlock + (ability.bonusBlock ?? 0);
+      const priorActs = priorActionsOverride ?? actionsThisTurn;
+      let base = ability.useBlockAsDamage ? currentBlk : ability.damage;
+      if (ability.damagePerActionThisTurn) {
+        base += ability.damagePerActionThisTurn * priorActs;
+      }
+      base += mods.allDmg;
       if (ability.slot === 'STRIKE') base += mods.strikeDmg;
-      if (ability.element === 'FIRE') base += mods.fireDmg;
-      if (ability.element === 'SLASH') base += mods.slashDmg;
-      if (ability.element === 'PIERCE') base += mods.pierceDmg;
-      return Math.max(1, Math.round(base));
+
+      const elementBonus = (el: Ability['element']) =>
+        el === 'FIRE' ? mods.fireDmg : el === 'SLASH' ? mods.slashDmg : mods.pierceDmg;
+      const elemMod = ability.secondaryElement
+        ? Math.max(elementBonus(ability.element), elementBonus(ability.secondaryElement))
+        : elementBonus(ability.element);
+      base += elemMod;
+
+      return ability.useBlockAsDamage
+        ? Math.max(0, Math.round(base))
+        : Math.max(1, Math.round(base));
     },
-    [mods]
+    [actionsThisTurn, heroBlock, mods]
   );
 
   const handleUseAbility = useCallback(
@@ -378,10 +414,30 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         setEnergy((prev) => Math.max(0, prev - ability.cost));
       }
 
+      const priorActions = actionsThisTurnRef.current;
+      actionsThisTurnRef.current = priorActions + 1;
+      setActionsThisTurn(priorActions + 1);
+
+      let effectiveBlock = heroBlockRef.current;
       if (ability.bonusBlock) {
-        setHeroBlock((prev) => prev + ability.bonusBlock!);
+        effectiveBlock = heroBlockRef.current + ability.bonusBlock;
+        heroBlockRef.current = effectiveBlock;
+        setHeroBlock(effectiveBlock);
         pushPopup('hero', `+${ability.bonusBlock}`, 'block');
       }
+
+      if (ability.retaliateDamage) {
+        const nextRet = heroRetaliateRef.current + ability.retaliateDamage;
+        heroRetaliateRef.current = nextRet;
+        setHeroRetaliate(nextRet);
+        pushPopup('hero', `+${ability.retaliateDamage} COUNTER`, 'energy');
+      }
+
+      const precomputedBaseDmg = computeAbilityDamage(
+        ability,
+        effectiveBlock,
+        priorActions
+      );
 
       setHeroLastAnim('lunge');
       setHeroLungeKey((k) => k + 1);
@@ -393,24 +449,32 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         let healsApplied = 0;
         let healsUsedSoFar = knockdownHealsRef.current;
         const hasKnockdownHeal = hasArtifact(artifacts, 'heal_on_knockdown');
-        const baseDmg = computeAbilityDamage(ability);
         const weaknessMult = 1.5 + mods.weaknessMultBonus;
+        const hitElements = ability.secondaryElement
+          ? [ability.element, ability.secondaryElement]
+          : [ability.element];
 
         const nextEnemies = enemiesRef.current.map((enemy) => {
           if (enemy.defeated) return enemy;
           const isHit = targets.some((t) => t.uid === enemy.uid);
           if (!isHit) return enemy;
 
-          const hitsWeakness = enemy.weakness === ability.element;
+          const effectiveWeakness =
+            ability.setWeakness && ability.setWeaknessBeforeHit
+              ? ability.setWeakness
+              : enemy.weakness;
+          const hitsWeakness = hitElements.includes(effectiveWeakness);
           const wasDowned = enemy.downed;
           const mult = hitsWeakness ? weaknessMult : wasDowned ? 1.25 : 1;
-          const rawDmg = Math.round(baseDmg * mult);
+          const rawDmg = Math.round(precomputedBaseDmg * mult);
 
           const absorbed = Math.min(enemy.block, rawDmg);
           const hpDmg = Math.max(0, rawDmg - absorbed);
           const nextBlock = enemy.block - absorbed;
           const nextHp = Math.max(0, enemy.hp - hpDmg);
           const isDefeated = nextHp <= 0;
+          const nextWeakness =
+            ability.setWeakness && !isDefeated ? ability.setWeakness : enemy.weakness;
 
           const alreadyTriggeredOneMore = Boolean(enemy.oneMoreTriggeredThisTurn);
           let nextOneMoreTriggered = alreadyTriggeredOneMore;
@@ -450,11 +514,20 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             enemy.uid,
             `-${hpDmg}`,
             hitsWeakness ? 'weak' : 'damage',
-            hitsWeakness ? (isDefeated ? 'CRITICAL!' : 'WEAK! DOWN!') : wasDowned ? 'DOWN HIT' : undefined
+            hitsWeakness
+              ? isDefeated
+                ? 'CRITICAL!'
+                : 'WEAK! DOWN!'
+              : wasDowned
+              ? 'DOWN HIT'
+              : ability.setWeakness && !isDefeated
+              ? `WEAK→${ELEMENT_META[ability.setWeakness].label}`
+              : undefined
           );
 
           return {
             ...enemy,
+            weakness: nextWeakness,
             hp: nextHp,
             block: nextBlock,
             downed: nextDowned,
@@ -557,8 +630,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     sfx.guard();
     setHeroLastAnim('guard');
     setHeroGuardKey((k) => k + 1);
-    setHeroBlock((prev) => prev + gainBlock);
+    const nextBlk = heroBlockRef.current + gainBlock;
+    heroBlockRef.current = nextBlk;
+    setHeroBlock(nextBlk);
     setGuardUsedThisTurn(true);
+    actionsThisTurnRef.current += 1;
+    setActionsThisTurn((a) => a + 1);
 
     if (firstGuardIsFree) {
       // First Guard is free via artifact; do not consume One More
@@ -589,6 +666,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     freeActionsLeftRef.current = 0;
     setFreeActionsLeft(0);
     setAllOutUsedThisTurn(true);
+    actionsThisTurnRef.current += 1;
+    setActionsThisTurn((a) => a + 1);
     sfx.allOut();
     onShakeDiorama();
     onStatEvent('allout');
@@ -705,6 +784,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           for (let h = 0; h < hits; h++) {
             schedule(() => {
               if (endingRef.current) return;
+              const attackerStillAlive = enemiesRef.current.some(
+                (e) => e.uid === uid && !e.defeated
+              );
+              if (!attackerStillAlive) return;
+
               const raw = intent.damage!;
               const currentBlk = heroBlockRef.current;
               const absorbed = Math.min(currentBlk, raw);
@@ -733,6 +817,35 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 sfx.defeat();
                 flashBanner('DEFEATED');
                 schedule(() => onDefeat(), 760);
+                return;
+              }
+
+              // Bram's Counter / Retaliate stance strikes back when hit
+              const retDmg = heroRetaliateRef.current;
+              if (retDmg > 0) {
+                const updatedAfterCounter = enemiesRef.current.map((e) => {
+                  if (e.uid !== uid || e.defeated) return e;
+                  const retAbsorbed = Math.min(e.block, retDmg);
+                  const retHpDmg = Math.max(0, retDmg - retAbsorbed);
+                  const nextEnemyHp = Math.max(0, e.hp - retHpDmg);
+                  const retDefeated = nextEnemyHp <= 0;
+                  if (retDefeated) {
+                    onStatEvent('enemy');
+                    schedule(() => sfx.enemyDefeat(), 80);
+                  }
+                  pushPopup(e.uid, `-${retHpDmg}`, 'damage', 'COUNTER');
+                  return {
+                    ...e,
+                    hp: nextEnemyHp,
+                    block: e.block - retAbsorbed,
+                    defeated: retDefeated,
+                    hitAnimKey: e.hitAnimKey + 1,
+                    lastAnim: 'hit' as const,
+                  };
+                });
+                enemiesRef.current = updatedAfterCounter;
+                setEnemies(updatedAfterCounter);
+                checkVictory(updatedAfterCounter);
               }
             }, 140 + h * 200);
           }
@@ -758,8 +871,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         ? Math.floor(heroBlockRef.current / 2)
         : 0;
       heroBlockRef.current = keptBlock;
+      heroRetaliateRef.current = 0;
+      actionsThisTurnRef.current = 0;
       setTurn((t) => t + 1);
       setHeroBlock(keptBlock);
+      setHeroRetaliate(0);
+      setActionsThisTurn(0);
       if (keptBlock > 0) {
         pushPopup('hero', `+${keptBlock} KEPT`, 'block');
       }
@@ -776,9 +893,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     }, delay + 140);
   }, [
     artifacts,
+    checkVictory,
     flashBanner,
     isPaused,
     onDefeat,
+    onStatEvent,
     onUpdateHp,
     phase,
     pushPopup,
@@ -791,11 +910,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.repeat || isPaused || phase !== 'PLAYER' || endingRef.current) return;
       if (e.key === '1') {
-        handleUseAbility(hero.abilities[0]);
+        handleUseAbility(activeSkills[0]);
       } else if (e.key === '2') {
-        handleUseAbility(hero.abilities[1]);
+        handleUseAbility(activeSkills[1]);
       } else if (e.key === '3') {
-        handleUseAbility(hero.abilities[2]);
+        handleUseAbility(activeSkills[2]);
       } else if (e.key === '4') {
         handleGuard();
       } else if (e.key.toLowerCase() === 'e') {
@@ -807,13 +926,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    activeSkills,
     allLivingDowned,
     allOutUsedThisTurn,
     handleAllOutAttack,
     handleEndTurn,
     handleGuard,
     handleUseAbility,
-    hero.abilities,
     isPaused,
     phase,
   ]);
@@ -982,7 +1101,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       )}
 
       {/* Main Battle Field: Enemies 2x2 grid above Hero on phones; Hero left, 1-row Enemies right on desktop, grounded above action deck */}
-      <div className="relative z-10 flex flex-1 flex-col-reverse sm:flex-row items-center justify-start sm:items-end sm:justify-between gap-2.5 sm:gap-3 md:gap-6 px-1 sm:px-3 md:px-10 lg:px-14 pb-2 sm:pb-4 md:pb-5 min-h-0">
+      <div className="relative z-10 flex flex-1 flex-col-reverse sm:flex-row items-center justify-start sm:items-end sm:justify-between gap-1.5 sm:gap-3 md:gap-6 px-1 sm:px-3 md:px-10 lg:px-14 pb-1 sm:pb-4 md:pb-5 min-h-0">
         {/* Player Hero Card (bottom on mobile, grounded left on desktop) */}
         <div className="flex shrink-0 items-end justify-center">
           <HeroCombatCard
@@ -990,6 +1109,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             hp={heroHp}
             maxHp={maxHp}
             block={heroBlock}
+            retaliate={heroRetaliate}
             energy={energy}
             maxEnergy={turnMaxEnergy}
             lungeKey={heroLungeKey}
@@ -1003,7 +1123,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
         {/* Up to 4 Shadow Monster Cards (2x2 grid above hero on phones, 1 row on desktop) */}
         <div
-          className={`grid items-end justify-items-center gap-x-4 gap-y-2 sm:flex sm:w-auto sm:flex-nowrap sm:items-end sm:justify-end sm:gap-2 md:gap-4 lg:gap-6 ${
+          className={`grid items-end justify-items-center gap-x-2.5 gap-y-1 sm:flex sm:w-auto sm:flex-nowrap sm:items-end sm:justify-end sm:gap-2 md:gap-4 lg:gap-6 ${
             enemies.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'
           }`}
         >
@@ -1048,8 +1168,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
         {/* Stylized Angled Paper-Cutout Action Buttons (3x2 grid on phones >= 44px tall; single row on desktop) */}
         <div className="grid w-full grid-cols-6 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-stretch sm:justify-center sm:gap-2.5">
-          {hero.abilities.map((ab, idx) => {
+          {activeSkills.map((ab, idx) => {
             const meta = ELEMENT_META[ab.element];
+            const meta2 = ab.secondaryElement ? ELEMENT_META[ab.secondaryElement] : null;
             const cost = oneMoreActive ? 0 : ab.cost;
             const affordable = !isPaused && phase === 'PLAYER' && energy >= cost;
             const dmg = computeAbilityDamage(ab);
@@ -1057,9 +1178,20 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               enemies.find((e) => e.uid === selectedEnemyUid && !e.defeated) ??
               livingEnemies[0];
             const isAoeAbility = Boolean(ab.aoe || forceFirstAttackAoe);
+            const hitElements = ab.secondaryElement
+              ? [ab.element, ab.secondaryElement]
+              : [ab.element];
+            const checkWeak = (enemy: EnemyInstance) => {
+              if (enemy.downed) return false;
+              const effWeak =
+                ab.setWeakness && ab.setWeaknessBeforeHit
+                  ? ab.setWeakness
+                  : enemy.weakness;
+              return hitElements.includes(effWeak);
+            };
             const hitsWeakness = isAoeAbility
-              ? livingEnemies.some((e) => e.weakness === ab.element && !e.downed)
-              : Boolean(targetEnemy && targetEnemy.weakness === ab.element && !targetEnemy.downed);
+              ? livingEnemies.some(checkWeak)
+              : Boolean(targetEnemy && checkWeak(targetEnemy));
             const tilt =
               idx === 0 ? 'sm:-rotate-1' : idx === 1 ? 'sm:rotate-[0.6deg]' : 'sm:-rotate-[0.5deg]';
 
@@ -1069,7 +1201,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 type="button"
                 disabled={!affordable}
                 onClick={() => handleUseAbility(ab)}
-                className={`cutout-btn relative col-span-2 flex min-h-[52px] sm:min-w-[138px] flex-col items-center justify-between border-[2.5px] px-1.5 sm:px-3 py-1.5 sm:py-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${tilt} ${
+                title={ab.description}
+                className={`cutout-btn relative col-span-2 flex min-h-[52px] sm:min-w-[144px] flex-col items-center justify-between border-[2.5px] px-1.5 sm:px-3 py-1.5 sm:py-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${tilt} ${
                   hitsWeakness && affordable
                     ? 'border-[#b83b32] bg-[#fae3a8] ring-2 ring-[#f4cb58]'
                     : 'border-[#2a1f18] bg-[#f4ebd6]'
@@ -1096,19 +1229,31 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   >
                     <ElementIcon element={ab.element} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   </span>
+                  {meta2 && ab.secondaryElement && (
+                    <span
+                      className="inline-flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[3px] border border-[#2a1f18] -ml-1"
+                      style={{ backgroundColor: meta2.bg, color: meta2.color }}
+                    >
+                      <ElementIcon
+                        element={ab.secondaryElement}
+                        className="h-3 w-3 sm:h-3.5 sm:w-3.5"
+                      />
+                    </span>
+                  )}
                   <span className="font-display text-[11px] sm:text-sm font-extrabold text-[#2a1f18] truncate sm:whitespace-nowrap">
                     {ab.name}
                   </span>
                 </div>
 
                 <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#523f31] whitespace-nowrap">
-                  {dmg} {meta.label}
+                  {dmg} {meta2 ? `${meta.label}/${meta2.label}` : meta.label}
                   {forceFirstAttackAoe && !ab.aoe
                     ? ' · All (1st)'
                     : ab.aoe
                     ? ' · All'
                     : ''}
                   {ab.bonusBlock ? ` · +${ab.bonusBlock}B` : ''}
+                  {ab.retaliateDamage ? ` · C${ab.retaliateDamage}` : ''}
                 </div>
               </button>
             );

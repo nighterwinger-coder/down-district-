@@ -27,6 +27,7 @@ export interface EventChoiceReward {
   maxHp?: number;
   gainRandomSticker?: boolean;
   gainRareSticker?: boolean;
+  gainSkill?: boolean;
 }
 
 export interface DecisionEventChoice {
@@ -42,7 +43,7 @@ export interface DecisionEventDefinition {
   id: string;
   title: string;
   prompt: string;
-  icon: 'lantern' | 'briefcase' | 'scissors' | 'ticket' | 'scale' | 'tea';
+  icon: 'lantern' | 'briefcase' | 'scissors' | 'ticket' | 'scale' | 'tea' | 'book';
   choices: [DecisionEventChoice, DecisionEventChoice] | [DecisionEventChoice, DecisionEventChoice, DecisionEventChoice];
 }
 
@@ -239,6 +240,38 @@ export const DECISION_EVENTS: DecisionEventDefinition[] = [
       },
     ],
   },
+  {
+    id: 'lantern_manual',
+    title: "Lantern Master's Folio",
+    prompt:
+      'Tucked inside a dry tin mailbox sits a dog-eared sparring folio inked in gold leaf. Crisp tactical diagrams show a technique matched to your craft.',
+    icon: 'book',
+    choices: [
+      {
+        id: 'study_technique',
+        label: 'Drill the Signature Technique',
+        description: 'Run the demanding footwork until the new skill is muscle memory.',
+        cost: { hp: 10 },
+        reward: { gainSkill: true },
+        resultText: 'Your muscles ache from the drill, but the new technique slots cleanly into your stance.',
+      },
+      {
+        id: 'charcoal_notes',
+        label: 'Buy Margin Annotations',
+        description: 'Drop coins into the tin for the posture diagrams tucked in the back.',
+        cost: { gold: 30 },
+        reward: { maxHp: 10 },
+        resultText: 'A folded guard stance diagram lets you brace harder against heavy blows.',
+      },
+      {
+        id: 'leave_folio',
+        label: 'Pocket the Brass Bookmark',
+        description: 'Leave the manual undisturbed and take the heavy bookmark left beside it.',
+        reward: { gold: 18 },
+        resultText: 'You set the folio back gently and pocket the solid brass clip.',
+      },
+    ],
+  },
 ];
 
 export function rollEventOutcome(rng: () => number = Math.random): EventOutcomeKind {
@@ -281,6 +314,7 @@ export function formatEventReward(reward?: EventChoiceReward): string {
   if (reward.gold) parts.push(`+${reward.gold} Gold`);
   if (reward.gainRareSticker) parts.push('+1 Rare Sticker');
   else if (reward.gainRandomSticker) parts.push('+1 Sticker');
+  if (reward.gainSkill) parts.push('+1 Skill');
   return parts.length > 0 ? parts.join(' · ') : 'Nothing';
 }
 

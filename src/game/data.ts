@@ -1,5 +1,6 @@
 import { generateAreaMap, getArea, getTierForVisitStep } from './areas';
 import {
+  Ability,
   ElementType,
   EnemyInstance,
   EnemyTemplate,
@@ -155,6 +156,253 @@ export const HEROES: HeroDefinition[] = [
     ],
   },
 ];
+
+export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
+  mina: [
+    {
+      id: 'mina-ember-brand',
+      name: 'Ember Brand',
+      slot: 'SPECIAL',
+      element: 'FIRE',
+      cost: 1,
+      damage: 14,
+      setWeakness: 'FIRE',
+      setWeaknessBeforeHit: true,
+      description: 'Sets target weakness to Fire, then deals 14 Fire damage.',
+    },
+    {
+      id: 'mina-needle-hex',
+      name: 'Needle Hex',
+      slot: 'SPECIAL',
+      element: 'PIERCE',
+      cost: 1,
+      damage: 15,
+      setWeakness: 'PIERCE',
+      setWeaknessBeforeHit: true,
+      description: 'Sets target weakness to Pierce, then deals 15 Pierce damage.',
+    },
+    {
+      id: 'mina-twin-spark',
+      name: 'Twin-Spark Arc',
+      slot: 'SPECIAL',
+      element: 'FIRE',
+      secondaryElement: 'SLASH',
+      cost: 1,
+      damage: 18,
+      description: 'Deals 18 damage using both Fire and Slash.',
+    },
+    {
+      id: 'mina-lantern-cross',
+      name: 'Lantern Cross',
+      slot: 'HEAVY',
+      element: 'SLASH',
+      secondaryElement: 'PIERCE',
+      cost: 2,
+      damage: 24,
+      aoe: true,
+      description: 'Deals 24 damage to ALL enemies using both Slash and Pierce.',
+    },
+    {
+      id: 'mina-prism-resonance',
+      name: 'Prism Resonance',
+      slot: 'HEAVY',
+      element: 'FIRE',
+      secondaryElement: 'PIERCE',
+      cost: 2,
+      damage: 32,
+      setWeakness: 'SLASH',
+      description: 'Deals 32 Fire & Pierce damage, then sets target weakness to Slash.',
+    },
+  ],
+  cole: [
+    {
+      id: 'cole-tempo-jab',
+      name: 'Tempo Jab',
+      slot: 'STRIKE',
+      element: 'PIERCE',
+      cost: 1,
+      damage: 8,
+      damagePerActionThisTurn: 5,
+      description: '8 Pierce damage, +5 per action already taken this turn.',
+    },
+    {
+      id: 'cole-windup-slash',
+      name: 'Windup Slash',
+      slot: 'SPECIAL',
+      element: 'SLASH',
+      cost: 1,
+      damage: 10,
+      damagePerActionThisTurn: 6,
+      description: '10 Slash damage, +6 per action already taken this turn.',
+    },
+    {
+      id: 'cole-spark-dash',
+      name: 'Spark Dash',
+      slot: 'SPECIAL',
+      element: 'FIRE',
+      cost: 1,
+      damage: 9,
+      bonusBlock: 3,
+      damagePerActionThisTurn: 5,
+      description: '9 Fire damage (+5 per action earlier this turn) and gain 3 Block.',
+    },
+    {
+      id: 'cole-ricochet-fan',
+      name: 'Ricochet Fan',
+      slot: 'SPECIAL',
+      element: 'PIERCE',
+      cost: 1,
+      damage: 7,
+      aoe: true,
+      damagePerActionThisTurn: 4,
+      description: '7 Pierce damage to ALL enemies, +4 per action earlier this turn.',
+    },
+    {
+      id: 'cole-alley-finale',
+      name: 'Alley Finale',
+      slot: 'HEAVY',
+      element: 'FIRE',
+      cost: 1,
+      damage: 12,
+      damagePerActionThisTurn: 7,
+      description: '12 Fire damage, +7 per action already taken this turn.',
+    },
+  ],
+  bram: [
+    {
+      id: 'bram-shield-slam',
+      name: 'Shield Slam',
+      slot: 'STRIKE',
+      element: 'PIERCE',
+      cost: 1,
+      damage: 0,
+      useBlockAsDamage: true,
+      description: 'Deals Pierce damage equal to your current Block.',
+    },
+    {
+      id: 'bram-iron-stance',
+      name: 'Iron Stance',
+      slot: 'SPECIAL',
+      element: 'SLASH',
+      cost: 1,
+      damage: 6,
+      bonusBlock: 10,
+      retaliateDamage: 8,
+      description: '6 Slash damage, gain 10 Block, and retaliate for 8 when hit this turn.',
+    },
+    {
+      id: 'bram-bulwark-crush',
+      name: 'Bulwark Crush',
+      slot: 'HEAVY',
+      element: 'FIRE',
+      cost: 2,
+      damage: 0,
+      bonusBlock: 8,
+      useBlockAsDamage: true,
+      aoe: true,
+      description: 'Gain 8 Block, then deal Fire damage equal to your Block to ALL enemies.',
+    },
+    {
+      id: 'bram-thorn-spike',
+      name: 'Thorn Spike',
+      slot: 'SPECIAL',
+      element: 'PIERCE',
+      cost: 1,
+      damage: 8,
+      bonusBlock: 10,
+      retaliateDamage: 10,
+      description: '8 Pierce damage, gain 10 Block, and retaliate for 10 when hit this turn.',
+    },
+    {
+      id: 'bram-bastion-counter',
+      name: 'Bastion Counter',
+      slot: 'HEAVY',
+      element: 'SLASH',
+      cost: 2,
+      damage: 14,
+      bonusBlock: 12,
+      retaliateDamage: 14,
+      description: '14 Slash damage, gain 12 Block, and retaliate for 14 when hit this turn.',
+    },
+  ],
+};
+
+export function getAllHeroSkills(heroId: string): Ability[] {
+  const hero = HEROES.find((h) => h.id === heroId);
+  if (!hero) return [];
+  return [...hero.abilities, ...(HERO_EXTRA_SKILLS[heroId] ?? [])];
+}
+
+export function getSkillById(heroId: string, skillId?: string): Ability | undefined {
+  if (!skillId) return undefined;
+  return getAllHeroSkills(heroId).find((s) => s.id === skillId);
+}
+
+export function findAnySkillById(skillId?: string): Ability | undefined {
+  if (!skillId) return undefined;
+  for (const hero of HEROES) {
+    const found = getSkillById(hero.id, skillId);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+export function resolveEquippedSkills(
+  heroId: string,
+  equippedSkillIds?: string[]
+): [Ability, Ability, Ability] {
+  const hero = HEROES.find((h) => h.id === heroId) ?? HEROES[0];
+  if (!Array.isArray(equippedSkillIds) || equippedSkillIds.length === 0) {
+    return [hero.abilities[0], hero.abilities[1], hero.abilities[2]];
+  }
+  const allSkills = getAllHeroSkills(hero.id);
+  const resolved: Ability[] = [];
+  const used = new Set<string>();
+  for (const id of equippedSkillIds) {
+    const match = allSkills.find((s) => s.id === id);
+    if (match && !used.has(match.id)) {
+      resolved.push(match);
+      used.add(match.id);
+    }
+    if (resolved.length === 3) break;
+  }
+  for (const fallback of hero.abilities) {
+    if (resolved.length === 3) break;
+    if (!used.has(fallback.id)) {
+      resolved.push(fallback);
+      used.add(fallback.id);
+    }
+  }
+  return [
+    resolved[0] ?? hero.abilities[0],
+    resolved[1] ?? hero.abilities[1],
+    resolved[2] ?? hero.abilities[2],
+  ];
+}
+
+export function pickRandomHeroSkills(
+  heroId: string,
+  equippedIds: string[],
+  count: number
+): Ability[] {
+  const extras = HERO_EXTRA_SKILLS[heroId] ?? [];
+  const equippedSet = new Set(equippedIds);
+  const unequippedExtras = extras.filter((s) => !equippedSet.has(s.id));
+  const pool =
+    unequippedExtras.length >= count
+      ? [...unequippedExtras]
+      : [...getAllHeroSkills(heroId).filter((s) => !equippedSet.has(s.id))];
+  const fallbackPool = pool.length >= count ? pool : [...extras];
+  for (let i = fallbackPool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [fallbackPool[i], fallbackPool[j]] = [fallbackPool[j], fallbackPool[i]];
+  }
+  return fallbackPool.slice(0, count);
+}
+
+export function getSkillShopCost(skill: Ability): number {
+  return skill.cost >= 2 || skill.aoe ? 95 : 75;
+}
 
 export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
   alley_imp: {

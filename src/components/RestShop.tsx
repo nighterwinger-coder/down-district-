@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Coins, Coffee, Heart, Stamp, Store } from 'lucide-react';
+import { ArrowRight, Coins, Coffee, Heart, Stamp, Store, Swords } from 'lucide-react';
 import { getDiscountedShopPrice, hasArtifact } from '../game/artifacts';
-import { ArtifactId, ShopSnapshot, UpgradeSticker } from '../game/types';
+import { getSkillShopCost } from '../game/data';
+import { Ability, ArtifactId, ShopSnapshot, UpgradeSticker } from '../game/types';
 import { StickerIcon } from './CardArt';
+import { SkillBadgeRow, SkillReplaceModal } from './SkillReplaceModal';
 
 interface RestShopProps {
   roomTitle: string;
@@ -10,11 +12,14 @@ interface RestShopProps {
   maxHp: number;
   gold: number;
   shopStickers: UpgradeSticker[];
+  shopSkill?: Ability | null;
+  equippedSkills?: [Ability, Ability, Ability];
   artifacts?: ArtifactId[];
   initialSnapshot?: ShopSnapshot;
   onSnapshotChange: (snapshot: ShopSnapshot) => void;
   onRestHeal: () => void;
   onBuySticker: (sticker: UpgradeSticker) => void;
+  onBuySkill?: (skill: Ability, replaceIndex: number, cost: number) => void;
   onBuyTonic: () => void;
   onLeave: () => void;
 }
@@ -27,25 +32,32 @@ export const RestShop: React.FC<RestShopProps> = ({
   maxHp,
   gold,
   shopStickers,
+  shopSkill = null,
+  equippedSkills,
   artifacts = [],
   initialSnapshot,
   onSnapshotChange,
   onRestHeal,
   onBuySticker,
+  onBuySkill,
   onBuyTonic,
   onLeave,
 }) => {
   const [rested, setRested] = useState(initialSnapshot?.rested ?? false);
   const [boughtIds, setBoughtIds] = useState<string[]>(initialSnapshot?.boughtIds ?? []);
   const [tonicBought, setTonicBought] = useState(initialSnapshot?.tonicBought ?? false);
+  const [skillBought, setSkillBought] = useState(initialSnapshot?.skillBought ?? false);
+  const [inspectingSkill, setInspectingSkill] = useState(false);
 
   useEffect(() => {
-    onSnapshotChange({ rested, boughtIds, tonicBought });
-  }, [boughtIds, onSnapshotChange, rested, tonicBought]);
+    onSnapshotChange({ rested, boughtIds, tonicBought, skillBought });
+  }, [boughtIds, onSnapshotChange, rested, skillBought, tonicBought]);
 
   const healAmount = Math.round(maxHp * 0.35);
   const hasDiscount = hasArtifact(artifacts, 'shop_discount');
   const tonicPrice = getDiscountedShopPrice(TONIC_COST, artifacts);
+  const rawSkillCost = shopSkill ? getSkillShopCost(shopSkill) : 0;
+  const skillPrice = shopSkill ? getDiscountedShopPrice(rawSkillCost, artifacts) : 0;
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-between gap-3 sm:gap-4 px-3 pt-2 pb-4 sm:px-8 sm:py-6 overflow-y-auto">
@@ -169,6 +181,43 @@ export const RestShop: React.FC<RestShopProps> = ({
               );
             })}
 
+            {/* Skill Scroll For Sale */}
+            {shopSkill && equippedSkills && onBuySkill && (
+              <div className="flex items-center justify-between gap-3 rounded-[4px] border-2 border-[#7b9ab0] bg-[#e9f0f5] p-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-[#2a1f18] bg-[#3f6a86] text-[#fbf4e4]">
+                    <Swords className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="font-display text-sm font-extrabold leading-tight text-[#2a1f18]">
+                      Skill Manual: {shopSkill.name}
+                    </div>
+                    <SkillBadgeRow ability={shopSkill} />
+                    <div className="text-xs leading-snug text-[#3d4f5c]">
+                      {shopSkill.description}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={skillBought || gold < skillPrice}
+                  onClick={() => setInspectingSkill(true)}
+                  className="cutout-btn min-h-[44px] min-w-[64px] shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                >
+                  {skillBought ? (
+                    'SOLD'
+                  ) : hasDiscount && skillPrice < rawSkillCost ? (
+                    <span>
+                      <span className="mr-1 line-through opacity-55">{rawSkillCost}g</span>
+                      {skillPrice}g
+                    </span>
+                  ) : (
+                    `${skillPrice}g`
+                  )}
+                </button>
+              </div>
+            )}
+
             {/* Full Repair Tonic */}
             <div className="flex items-center justify-between gap-3 rounded-[4px] border-2 border-[#b4c4b2] bg-[#edf3ec] p-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -218,6 +267,20 @@ export const RestShop: React.FC<RestShopProps> = ({
         <span>Return to District Map</span>
         <ArrowRight className="h-5 w-5 shrink-0" />
       </button>
+
+      {inspectingSkill && shopSkill && equippedSkills && onBuySkill && (
+        <SkillReplaceModal
+          newSkill={shopSkill}
+          equippedSkills={equippedSkills}
+          confirmLabel={`Buy & Replace (${skillPrice}g)`}
+          onConfirm={(replaceIndex) => {
+            setInspectingSkill(false);
+            setSkillBought(true);
+            onBuySkill(shopSkill, replaceIndex, skillPrice);
+          }}
+          onCancel={() => setInspectingSkill(false)}
+        />
+      )}
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import { AREAS } from './areas';
 import { ARTIFACTS } from './artifacts';
-import { ENEMY_TEMPLATES, HEROES, STICKER_POOL } from './data';
+import { ENEMY_TEMPLATES, getAllHeroSkills, HEROES, STICKER_POOL } from './data';
 import {
   Ability,
   ArtifactDefinition,
@@ -140,7 +140,7 @@ export function buildCompendiumCatalog(): CompendiumCatalog {
   );
 
   const skills: CompendiumSkillEntry[] = HEROES.flatMap((hero) =>
-    hero.abilities.map((ability) => ({ hero, ability }))
+    getAllHeroSkills(hero.id).map((ability) => ({ hero, ability }))
   );
 
   return {

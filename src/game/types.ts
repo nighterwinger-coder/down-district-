@@ -5,6 +5,7 @@ export type ScreenState =
   | 'BATTLE'
   | 'VICTORY_DRAFT'
   | 'ARTIFACT_DRAFT'
+  | 'SKILL_DRAFT'
   | 'AREA_CHOICE'
   | 'REST_SHOP'
   | 'EVENT'
@@ -22,10 +23,16 @@ export interface Ability {
   name: string;
   slot: 'STRIKE' | 'SPECIAL' | 'HEAVY';
   element: ElementType;
+  secondaryElement?: ElementType;
   cost: number;
   damage: number;
   aoe?: boolean;
   bonusBlock?: number;
+  setWeakness?: ElementType;
+  setWeaknessBeforeHit?: boolean;
+  damagePerActionThisTurn?: number;
+  useBlockAsDamage?: boolean;
+  retaliateDamage?: number;
   description: string;
 }
 
@@ -188,6 +195,8 @@ export interface BattleSnapshot {
   turn: number;
   oneMoreActive: boolean;
   freeActionsLeft?: number;
+  actionsThisTurn?: number;
+  heroRetaliate?: number;
   allOutUsedThisTurn?: boolean;
   guardUsedThisTurn?: boolean;
   firstOneMoreUsedThisBattle?: boolean;
@@ -200,12 +209,14 @@ export interface ShopSnapshot {
   rested: boolean;
   boughtIds: string[];
   tonicBought: boolean;
+  skillBought?: boolean;
 }
 
 export interface EventSnapshot {
   nodeId: string;
   outcome: 'DECISION' | 'AMBUSH' | 'MERCHANT' | 'MINI_BOSS';
   eventId?: string;
+  offeredSkillId?: string;
   resolved?: boolean;
   chosenChoiceId?: string;
   resultText?: string;
@@ -220,10 +231,12 @@ export interface SavedRun {
     | 'BATTLE'
     | 'VICTORY_DRAFT'
     | 'ARTIFACT_DRAFT'
+    | 'SKILL_DRAFT'
     | 'AREA_CHOICE'
     | 'REST_SHOP'
     | 'EVENT';
   selectedHeroId: HeroDefinition['id'];
+  equippedSkillIds?: string[];
   hp: number;
   maxHp: number;
   gold: number;
@@ -237,7 +250,10 @@ export interface SavedRun {
   draftChoices: UpgradeSticker[];
   artifactDraftChoices?: ArtifactId[];
   pendingArtifactDraft?: boolean;
+  skillDraftIds?: string[];
+  pendingSkillDraft?: boolean;
   shopStickers: UpgradeSticker[];
+  shopSkillId?: string;
   lastBattleGold: number;
   lastBattleHeal: number;
   battleSnapshot?: BattleSnapshot;

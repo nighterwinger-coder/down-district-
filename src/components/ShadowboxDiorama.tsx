@@ -112,17 +112,21 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
               : MOOD_SKY[mood],
           }}
         >
-          {/* Background diorama layer (subtle softening/darkening in battle so cards pop) */}
+          {/* Background diorama layer (parallax on whole scene; darkening only on upper backdrop so lit ground makes cards pop) */}
           <div
             className={`pointer-events-none absolute inset-0 ${
-              useBattleBg ? 'battle-bg-parallax brightness-[0.80] saturate-[0.86] contrast-[0.96]' : ''
+              useBattleBg ? 'battle-bg-parallax' : ''
             }`}
             aria-hidden="true"
           >
             {isCanal ? (
               <>
                 {/* Area 2 Upper Backdrop: Dusk sky, cranes, warehouses & canal water behind the pier */}
-                <div className="absolute inset-x-0 top-0 h-[50%] overflow-hidden">
+                <div
+                  className={`absolute inset-x-0 top-0 h-[50%] overflow-hidden ${
+                    useBattleBg ? 'brightness-[0.80] saturate-[0.86] contrast-[0.96]' : ''
+                  }`}
+                >
                   <svg
                     viewBox="0 0 1440 440"
                     preserveAspectRatio="xMidYMax slice"
@@ -255,17 +259,17 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                   >
                     <defs>
                       <linearGradient id="pierWoodGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4c3728" />
-                        <stop offset="45%" stopColor="#3c2a1e" />
-                        <stop offset="100%" stopColor="#281c13" />
+                        <stop offset="0%" stopColor="#947050" />
+                        <stop offset="45%" stopColor="#7c5b40" />
+                        <stop offset="100%" stopColor="#634831" />
                       </linearGradient>
                       <linearGradient id="pierHorizonShade" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#140d09" stopOpacity="0.48" />
-                        <stop offset="100%" stopColor="#140d09" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#1c120b" stopOpacity="0.24" />
+                        <stop offset="100%" stopColor="#1c120b" stopOpacity="0" />
                       </linearGradient>
                       <radialGradient id="pierLampPool" cx="50%" cy="50%" r="50%">
-                        <stop offset="0%" stopColor="#f5c667" stopOpacity="0.24" />
-                        <stop offset="100%" stopColor="#f5c667" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#fae08c" stopOpacity="0.34" />
+                        <stop offset="100%" stopColor="#fae08c" stopOpacity="0" />
                       </radialGradient>
                     </defs>
 
@@ -283,8 +287,8 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                         <polygon
                           key={`pband-${band}`}
                           points={`${xTopL},14 ${xTopR},14 ${xBotR},440 ${xBotL},440`}
-                          fill="#22160e"
-                          opacity={band % 2 === 0 ? 0.12 : 0.05}
+                          fill={band % 2 === 0 ? '#a8815d' : '#422c1d'}
+                          opacity={band % 2 === 0 ? 0.16 : 0.10}
                         />
                       );
                     })}
@@ -301,9 +305,9 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                           y1="14"
                           x2={xBot}
                           y2="440"
-                          stroke="#1b110b"
+                          stroke="#382416"
                           strokeWidth="2.2"
-                          opacity="0.65"
+                          opacity="0.58"
                         />
                       );
                     })}
@@ -316,16 +320,16 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                         y1={py}
                         x2="1440"
                         y2={py}
-                        stroke="#1c120c"
+                        stroke="#3b2618"
                         strokeWidth={1.6 + i * 0.25}
-                        opacity="0.52"
+                        opacity="0.46"
                       />
                     ))}
 
                     {/* Heavy timber front/back edge bumper along water */}
-                    <rect x="0" y="0" width="1440" height="18" fill="#5c4230" />
-                    <rect x="0" y="0" width="1440" height="5" fill="#73543d" opacity="0.7" />
-                    <line x1="0" y1="18" x2="1440" y2="18" stroke="#1e130c" strokeWidth="3" />
+                    <rect x="0" y="0" width="1440" height="18" fill="#a8805d" />
+                    <rect x="0" y="0" width="1440" height="5" fill="#c79e76" opacity="0.82" />
+                    <line x1="0" y1="18" x2="1440" y2="18" stroke="#3b2618" strokeWidth="3" />
 
                     {/* Iron mooring bollards along back pier edge */}
                     {[185, 1230].map((bx, i) => (
@@ -338,14 +342,18 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                     {/* Soft warm dock-lantern glow pools & horizon depth */}
                     <ellipse cx="165" cy="120" rx="180" ry="52" fill="url(#pierLampPool)" />
                     <ellipse cx="1275" cy="120" rx="180" ry="52" fill="url(#pierLampPool)" />
-                    <rect x="0" y="18" width="1440" height="60" fill="url(#pierHorizonShade)" />
+                    <rect x="0" y="18" width="1440" height="52" fill="url(#pierHorizonShade)" />
                   </svg>
                 </div>
               </>
             ) : isGarden ? (
               <>
                 {/* Area 3 Upper Backdrop: Conservatory greenhouse, pergolas, festoon lights & stone parapet */}
-                <div className="absolute inset-x-0 top-0 h-[50%] overflow-hidden">
+                <div
+                  className={`absolute inset-x-0 top-0 h-[50%] overflow-hidden ${
+                    useBattleBg ? 'brightness-[0.82] saturate-[0.88] contrast-[0.96]' : ''
+                  }`}
+                >
                   <svg
                     viewBox="0 0 1440 440"
                     preserveAspectRatio="xMidYMax slice"
@@ -511,22 +519,22 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                   >
                     <defs>
                       <linearGradient id="gardenCedarGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#4f3b2a" />
-                        <stop offset="50%" stopColor="#3c2c1f" />
-                        <stop offset="100%" stopColor="#281d14" />
+                        <stop offset="0%" stopColor="#94704f" />
+                        <stop offset="50%" stopColor="#7c5b3e" />
+                        <stop offset="100%" stopColor="#664a31" />
                       </linearGradient>
                       <linearGradient id="gardenStoneGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#595449" />
-                        <stop offset="50%" stopColor="#454138" />
-                        <stop offset="100%" stopColor="#302d26" />
+                        <stop offset="0%" stopColor="#a89e8c" />
+                        <stop offset="50%" stopColor="#928876" />
+                        <stop offset="100%" stopColor="#787061" />
                       </linearGradient>
                       <linearGradient id="gardenHorizonShade" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#16120d" stopOpacity="0.46" />
-                        <stop offset="100%" stopColor="#16120d" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#1b1610" stopOpacity="0.22" />
+                        <stop offset="100%" stopColor="#1b1610" stopOpacity="0" />
                       </linearGradient>
                       <radialGradient id="gardenLampPool" cx="50%" cy="50%" r="50%">
-                        <stop offset="0%" stopColor="#f5c96e" stopOpacity="0.22" />
-                        <stop offset="100%" stopColor="#f5c96e" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#fae08a" stopOpacity="0.30" />
+                        <stop offset="100%" stopColor="#fae08a" stopOpacity="0" />
                       </radialGradient>
                     </defs>
 
@@ -543,9 +551,9 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                           y1="0"
                           x2={xBot}
                           y2="440"
-                          stroke="#21160e"
+                          stroke="#3b2717"
                           strokeWidth="2"
-                          opacity="0.58"
+                          opacity="0.50"
                         />
                       );
                     })}
@@ -553,8 +561,8 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                     {/* Central stone flagstone promenade in 1-point perspective (VP = 720, -160) */}
                     <polygon points="440,0 1000,0 1330,440 110,440" fill="url(#gardenStoneGrad)" />
                     {/* Mossy stone border curb strips */}
-                    <polygon points="424,0 444,0 116,440 76,440" fill="#3a4a36" />
-                    <polygon points="996,0 1016,0 1364,440 1324,440" fill="#3a4a36" />
+                    <polygon points="424,0 444,0 116,440 76,440" fill="#597052" />
+                    <polygon points="996,0 1016,0 1364,440 1324,440" fill="#597052" />
 
                     {/* Perspective stone tile joints */}
                     {[-2, -1, 0, 1, 2].map((i) => {
@@ -568,9 +576,9 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                           y1="0"
                           x2={xBot}
                           y2="440"
-                          stroke="#26231e"
+                          stroke="#4f483d"
                           strokeWidth="2"
-                          opacity="0.55"
+                          opacity="0.48"
                         />
                       );
                     })}
@@ -581,9 +589,9 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                         y1={py}
                         x2="1440"
                         y2={py}
-                        stroke="#24201b"
+                        stroke="#4a4338"
                         strokeWidth={1.6 + i * 0.2}
-                        opacity="0.48"
+                        opacity="0.42"
                       />
                     ))}
 
@@ -591,14 +599,18 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                     <ellipse cx="720" cy="60" rx="220" ry="44" fill="url(#gardenLampPool)" />
                     <ellipse cx="260" cy="110" rx="160" ry="46" fill="url(#gardenLampPool)" />
                     <ellipse cx="1180" cy="110" rx="160" ry="46" fill="url(#gardenLampPool)" />
-                    <rect x="0" y="0" width="1440" height="58" fill="url(#gardenHorizonShade)" />
+                    <rect x="0" y="0" width="1440" height="50" fill="url(#gardenHorizonShade)" />
                   </svg>
                 </div>
               </>
             ) : (
               <>
                 {/* Area 1 Upper Backdrop: City street brownstones & shops ending cleanly at the horizon */}
-                <div className="absolute inset-x-0 top-0 h-[50%] overflow-hidden">
+                <div
+                  className={`absolute inset-x-0 top-0 h-[50%] overflow-hidden ${
+                    useBattleBg ? 'brightness-[0.82] saturate-[0.88] contrast-[0.96]' : ''
+                  }`}
+                >
                   {useBattleBg ? (
                     <img
                       src={battleStreetBg}
@@ -754,22 +766,22 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                   >
                     <defs>
                       <linearGradient id="asphaltGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#3c3e42" />
-                        <stop offset="45%" stopColor="#2e3033" />
-                        <stop offset="100%" stopColor="#1e2022" />
+                        <stop offset="0%" stopColor="#72767e" />
+                        <stop offset="45%" stopColor="#60656c" />
+                        <stop offset="100%" stopColor="#4c5057" />
                       </linearGradient>
                       <linearGradient id="sidewalkGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#6b675f" />
-                        <stop offset="55%" stopColor="#54514b" />
-                        <stop offset="100%" stopColor="#3f3d38" />
+                        <stop offset="0%" stopColor="#b0a99b" />
+                        <stop offset="55%" stopColor="#9a9385" />
+                        <stop offset="100%" stopColor="#827c70" />
                       </linearGradient>
                       <linearGradient id="streetHorizonShade" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#14100d" stopOpacity="0.46" />
-                        <stop offset="100%" stopColor="#14100d" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#1c1510" stopOpacity="0.22" />
+                        <stop offset="100%" stopColor="#1c1510" stopOpacity="0" />
                       </linearGradient>
                       <radialGradient id="streetLampPool" cx="50%" cy="50%" r="50%">
-                        <stop offset="0%" stopColor="#f5c667" stopOpacity="0.20" />
-                        <stop offset="100%" stopColor="#f5c667" stopOpacity="0" />
+                        <stop offset="0%" stopColor="#fae08a" stopOpacity="0.28" />
+                        <stop offset="100%" stopColor="#fae08a" stopOpacity="0" />
                       </radialGradient>
                     </defs>
 
@@ -782,8 +794,8 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                     <polygon points="865,0 1440,0 1440,440 1315,440" fill="url(#sidewalkGrad)" />
 
                     {/* Curb thickness bevel along road edge */}
-                    <polygon points="575,0 590,0 156,440 125,440" fill="#2f2d29" />
-                    <polygon points="850,0 865,0 1315,440 1284,440" fill="#2f2d29" />
+                    <polygon points="575,0 590,0 156,440 125,440" fill="#5e5a52" />
+                    <polygon points="850,0 865,0 1315,440 1284,440" fill="#5e5a52" />
 
                     {/* Sidewalk joint seams in perspective */}
                     {[34, 78, 134, 206, 294, 394].map((sy, i) => {
@@ -791,7 +803,7 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                       const leftCurbX = 720 - 145 * t;
                       const rightCurbX = 720 + 145 * t;
                       return (
-                        <g key={`swseam-${i}`} stroke="#3a3833" strokeWidth={1.6 + i * 0.2} opacity="0.58">
+                        <g key={`swseam-${i}`} stroke="#5e584e" strokeWidth={1.6 + i * 0.2} opacity="0.48">
                           <line x1="0" y1={sy} x2={leftCurbX} y2={sy} />
                           <line x1={rightCurbX} y1={sy} x2="1440" y2={sy} />
                         </g>
@@ -806,8 +818,8 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                         <polygon
                           key={`pcw-${i}`}
                           points={`${topX},14 ${topX + 26},14 ${botX + 34},50 ${botX},50`}
-                          fill="#b8b09d"
-                          opacity="0.42"
+                          fill="#dfd7c6"
+                          opacity="0.60"
                         />
                       );
                     })}
@@ -821,18 +833,18 @@ export const ShadowboxDiorama: React.FC<ShadowboxDioramaProps> = ({
                       <polygon
                         key={`dash-${i}`}
                         points={`${720 - d.w1},${d.y1} ${720 + d.w1},${d.y1} ${720 + d.w2},${d.y2} ${720 - d.w2},${d.y2}`}
-                        fill="#b5aa90"
-                        opacity="0.22"
+                        fill="#dad0ba"
+                        opacity="0.38"
                       />
                     ))}
 
                     {/* Left curb storm drain in perspective */}
-                    <polygon points="295,190 342,190 318,224 270,224" fill="#1e2022" opacity="0.72" />
+                    <polygon points="295,190 342,190 318,224 270,224" fill="#323539" opacity="0.72" />
 
                     {/* Soft lamp glow pools & horizon depth shadow */}
                     <ellipse cx="220" cy="90" rx="180" ry="48" fill="url(#streetLampPool)" />
                     <ellipse cx="1220" cy="90" rx="180" ry="48" fill="url(#streetLampPool)" />
-                    <rect x="0" y="0" width="1440" height="54" fill="url(#streetHorizonShade)" />
+                    <rect x="0" y="0" width="1440" height="46" fill="url(#streetHorizonShade)" />
                   </svg>
                 </div>
               </>

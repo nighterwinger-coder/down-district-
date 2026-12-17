@@ -48,6 +48,16 @@ export function loadSavedRun(): SavedRun | null {
     const artifactDraftChoices: ArtifactId[] = Array.isArray(parsed.artifactDraftChoices)
       ? Array.from(new Set(parsed.artifactDraftChoices.filter(isArtifactId)))
       : [];
+    const equippedSkillIds = Array.isArray(parsed.equippedSkillIds)
+      ? parsed.equippedSkillIds.filter((s): s is string => typeof s === 'string' && s.length > 0)
+      : undefined;
+    const skillDraftIds = Array.isArray(parsed.skillDraftIds)
+      ? parsed.skillDraftIds.filter((s): s is string => typeof s === 'string' && s.length > 0)
+      : undefined;
+    const shopSkillId =
+      typeof parsed.shopSkillId === 'string' && parsed.shopSkillId.length > 0
+        ? parsed.shopSkillId
+        : undefined;
     return {
       ...parsed,
       areaNumber,
@@ -60,6 +70,10 @@ export function loadSavedRun(): SavedRun | null {
       artifacts,
       artifactDraftChoices,
       pendingArtifactDraft: Boolean(parsed.pendingArtifactDraft),
+      equippedSkillIds,
+      skillDraftIds,
+      pendingSkillDraft: Boolean(parsed.pendingSkillDraft),
+      shopSkillId,
     };
   } catch {
     return null;

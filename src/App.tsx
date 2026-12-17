@@ -10,6 +10,7 @@ import { EventScreen } from './components/EventScreen';
 import { PauseMenu } from './components/PauseMenu';
 import { RestShop } from './components/RestShop';
 import { ShadowboxDiorama } from './components/ShadowboxDiorama';
+import { SkillDraft } from './components/SkillDraft';
 import { TitleScreen } from './components/TitleScreen';
 import { VictoryDraft } from './components/VictoryDraft';
 import { WebMap } from './components/WebMap';
@@ -35,8 +36,12 @@ import {
 import {
   buildEncounter,
   buildMiniBossEncounter,
+  findAnySkillById,
+  getSkillById,
   HEROES,
+  pickRandomHeroSkills,
   pickRandomStickers,
+  resolveEquippedSkills,
   STICKER_POOL,
   sumStickerEffects,
 } from './game/data';
@@ -49,6 +54,7 @@ import {
 import { clearSavedRun, loadSavedRun, persistSavedRun } from './game/save';
 import { sfx } from './game/sound';
 import {
+  Ability,
   ArtifactId,
   BattleSnapshot,
   DioramaMood,
@@ -82,6 +88,7 @@ function isPausableScreen(
     screen === 'BATTLE' ||
     screen === 'VICTORY_DRAFT' ||
     screen === 'ARTIFACT_DRAFT' ||
+    screen === 'SKILL_DRAFT' ||
     screen === 'REST_SHOP' ||
     screen === 'EVENT' ||
     screen === 'AREA_CHOICE'
@@ -118,6 +125,9 @@ export default function App() {
   const [gold, setGold] = useState(40);
   const [stickers, setStickers] = useState<UpgradeSticker[]>([]);
   const [artifacts, setArtifacts] = useState<ArtifactId[]>([]);
+  const [equippedSkillIds, setEquippedSkillIds] = useState<string[]>(() =>
+    HEROES[0].abilities.map((a) => a.id)
+  );
   const [mapNodes, setMapNodes] = useState<MapNode[]>(() => generateAreaMap(1));
   const [currentNodeId, setCurrentNodeId] = useState<string>('n-0-0');
   const [stats, setStats] = useState<RunStats>(INITIAL_STATS);
@@ -146,7 +156,10 @@ export default function App() {
   const [draftChoices, setDraftChoices] = useState<UpgradeSticker[]>([]);
   const [artifactDraftChoices, setArtifactDraftChoices] = useState<ArtifactId[]>([]);
   const [pendingArtifactDraft, setPendingArtifactDraft] = useState<boolean>(false);
+  const [skillDraftIds, setSkillDraftIds] = useState<string[]>([]);
+  const [pendingSkillDraft, setPendingSkillDraft] = useState<boolean>(false);
   const [shopStickers, setShopStickers] = useState<UpgradeSticker[]>([]);
+  const [shopSkillId, setShopSkillId] = useState<string | null>(null);
   const [dioramaShake, setDioramaShake] = useState(false);
 
   // Live refs for exact snapshot saving when pausing or autosaving
@@ -165,6 +178,7 @@ export default function App() {
     gold,
     stickers,
     artifacts,
+    equippedSkillIds,
     mapNodes,
     currentNodeId,
     stats,
@@ -173,7 +187,10 @@ export default function App() {
     draftChoices,
     artifactDraftChoices,
     pendingArtifactDraft,
+    skillDraftIds,
+    pendingSkillDraft,
     shopStickers,
+    shopSkillId,
     lastBattleGold,
     lastBattleHeal,
     eventSnapshot,
@@ -195,6 +212,7 @@ export default function App() {
       gold,
       stickers,
       artifacts,
+      equippedSkillIds,
       mapNodes,
       currentNodeId,
       stats,
@@ -203,7 +221,10 @@ export default function App() {
       draftChoices,
       artifactDraftChoices,
       pendingArtifactDraft,
+      skillDraftIds,
+      pendingSkillDraft,
       shopStickers,
+      shopSkillId,
       lastBattleGold,
       lastBattleHeal,
       eventSnapshot,
@@ -218,6 +239,7 @@ export default function App() {
     artifacts,
     currentNodeId,
     draftChoices,
+    equippedSkillIds,
     eventSnapshot,
     gold,
     hp,
@@ -229,10 +251,13 @@ export default function App() {
     pendingArtifactDraft,
     pendingChoice,
     pendingNextArea,
+    pendingSkillDraft,
     roomTitle,
     screen,
     selectedHeroId,
+    shopSkillId,
     shopStickers,
+    skillDraftIds,
     stageLabel,
     stats,
     stickers,
@@ -268,6 +293,7 @@ export default function App() {
         gold: s.gold,
         stickers: s.stickers,
         artifacts: s.artifacts,
+        equippedSkillIds: s.equippedSkillIds,
         mapNodes: s.mapNodes,
         currentNodeId: s.currentNodeId,
         stats: s.stats,
@@ -277,7 +303,10 @@ export default function App() {
         artifactDraftChoices:
           s.artifactDraftChoices.length > 0 ? s.artifactDraftChoices : undefined,
         pendingArtifactDraft: s.pendingArtifactDraft || undefined,
+        skillDraftIds: s.skillDraftIds.length > 0 ? s.skillDraftIds : undefined,
+        pendingSkillDraft: s.pendingSkillDraft || undefined,
         shopStickers: s.shopStickers,
+        shopSkillId: s.shopSkillId ?? undefined,
         lastBattleGold: s.lastBattleGold,
         lastBattleHeal: s.lastBattleHeal,
         battleSnapshot: activeBattleSnap,
@@ -330,6 +359,7 @@ export default function App() {
     autosaveCurrentRun,
     currentNodeId,
     draftChoices,
+    equippedSkillIds,
     eventSnapshot,
     gold,
     hp,
@@ -341,10 +371,13 @@ export default function App() {
     pendingArtifactDraft,
     pendingChoice,
     pendingNextArea,
+    pendingSkillDraft,
     roomTitle,
     screen,
     selectedHeroId,
+    shopSkillId,
     shopStickers,
+    skillDraftIds,
     stageLabel,
     stats,
     stickers,
@@ -358,6 +391,10 @@ export default function App() {
   const hero = useMemo(
     () => HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0],
     [selectedHeroId]
+  );
+  const equippedSkills = useMemo(
+    () => resolveEquippedSkills(selectedHeroId, equippedSkillIds),
+    [equippedSkillIds, selectedHeroId]
   );
 
   const currentNode = useMemo(
@@ -406,6 +443,8 @@ export default function App() {
     sfx.nodeSelect();
     recordCompendium({ heroes: [chosenHero.id] });
 
+    const startSkillIds = chosenHero.abilities.map((a) => a.id);
+
     setIsPaused(false);
     setShowCompendium(false);
     setAreaNumber(1);
@@ -418,8 +457,12 @@ export default function App() {
     setGold(45);
     setStickers([]);
     setArtifacts([]);
+    setEquippedSkillIds(startSkillIds);
     setArtifactDraftChoices([]);
     setPendingArtifactDraft(false);
+    setSkillDraftIds([]);
+    setPendingSkillDraft(false);
+    setShopSkillId(null);
     setMapNodes(freshMap);
     setCurrentNodeId('n-0-0');
     setStats(INITIAL_STATS);
@@ -447,6 +490,7 @@ export default function App() {
       gold: 45,
       stickers: [],
       artifacts: [],
+      equippedSkillIds: startSkillIds,
       mapNodes: freshMap,
       currentNodeId: 'n-0-0',
       stats: INITIAL_STATS,
@@ -489,6 +533,11 @@ export default function App() {
         : savedRun.screen === 'AREA_CHOICE'
         ? getUnvisitedBranchAreas(restoredOrder)
         : [];
+    const restoredEquippedSkills = resolveEquippedSkills(
+      savedRun.selectedHeroId,
+      savedRun.equippedSkillIds
+    ).map((a) => a.id);
+
     setIsPaused(false);
     setShowCompendium(false);
     setSelectedHeroId(savedRun.selectedHeroId);
@@ -506,6 +555,7 @@ export default function App() {
     setGold(savedRun.gold);
     setStickers(savedRun.stickers);
     setArtifacts(savedRun.artifacts ?? []);
+    setEquippedSkillIds(restoredEquippedSkills);
     setMapNodes(savedRun.mapNodes);
     setCurrentNodeId(savedRun.currentNodeId);
     setStats(savedRun.stats);
@@ -514,7 +564,10 @@ export default function App() {
     setDraftChoices(savedRun.draftChoices);
     setArtifactDraftChoices(savedRun.artifactDraftChoices ?? []);
     setPendingArtifactDraft(Boolean(savedRun.pendingArtifactDraft));
+    setSkillDraftIds(savedRun.skillDraftIds ?? []);
+    setPendingSkillDraft(Boolean(savedRun.pendingSkillDraft));
     setShopStickers(savedRun.shopStickers);
+    setShopSkillId(savedRun.shopSkillId ?? null);
     setLastBattleGold(savedRun.lastBattleGold);
     setLastBattleHeal(savedRun.lastBattleHeal);
     setEventSnapshot(savedRun.eventSnapshot);
@@ -594,6 +647,7 @@ export default function App() {
           gold,
           stickers,
           artifacts,
+          equippedSkillIds,
           mapNodes: updatedNodes,
           currentNodeId: nodeId,
           stats,
@@ -603,7 +657,10 @@ export default function App() {
           artifactDraftChoices:
             artifactDraftChoices.length > 0 ? artifactDraftChoices : undefined,
           pendingArtifactDraft: pendingArtifactDraft || undefined,
+          skillDraftIds: skillDraftIds.length > 0 ? skillDraftIds : undefined,
+          pendingSkillDraft: pendingSkillDraft || undefined,
           shopStickers,
+          shopSkillId: shopSkillId ?? undefined,
           lastBattleGold,
           lastBattleHeal,
           lastBattleKind,
@@ -629,6 +686,8 @@ export default function App() {
           firstOneMoreUsedThisBattle: false,
           knockdownHealsUsedThisBattle: 0,
           firstAttackUsedThisBattle: false,
+          actionsThisTurn: 0,
+          heroRetaliate: 0,
           selectedEnemyUid: standing?.uid ?? enemies[0]?.uid ?? '',
         };
       };
@@ -638,19 +697,24 @@ export default function App() {
           stickers.map((s) => s.id),
           3
         );
+        const offeredSkill =
+          pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1)[0]?.id ?? null;
         const freshShopSnap: ShopSnapshot = {
           rested: false,
           boughtIds: [],
           tonicBought: false,
+          skillBought: false,
         };
         setRoomTitle(target.label);
         setShopStickers(nextShopStickers);
+        setShopSkillId(offeredSkill);
         shopSnapshotRef.current = freshShopSnap;
         setShopKey((k) => k + 1);
         setScreen('REST_SHOP');
         buildAndPersistImmediate({
           screen: 'REST_SHOP',
           shopStickers: nextShopStickers,
+          shopSkillId: offeredSkill ?? undefined,
           shopSnapshot: freshShopSnap,
         });
         return;
@@ -661,10 +725,15 @@ export default function App() {
 
         if (outcome === 'DECISION') {
           const ev = pickRandomDecisionEvent();
+          const needsSkill = ev.choices.some((c) => c.reward?.gainSkill);
+          const offeredSkillId = needsSkill
+            ? pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1)[0]?.id
+            : undefined;
           const snap: EventSnapshot = {
             nodeId,
             outcome: 'DECISION',
             eventId: ev.id,
+            offeredSkillId,
             resolved: false,
           };
           setRoomTitle(ev.title);
@@ -683,10 +752,13 @@ export default function App() {
             stickers.map((s) => s.id),
             3
           );
+          const offeredSkill =
+            pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1)[0]?.id ?? null;
           const freshShopSnap: ShopSnapshot = {
             rested: false,
             boughtIds: [],
             tonicBought: false,
+            skillBought: false,
           };
           const snap: EventSnapshot = {
             nodeId,
@@ -695,6 +767,7 @@ export default function App() {
           };
           setRoomTitle('Wandering Merchant');
           setShopStickers(nextShopStickers);
+          setShopSkillId(offeredSkill);
           setEventSnapshot(snap);
           shopSnapshotRef.current = freshShopSnap;
           setShopKey((k) => k + 1);
@@ -703,6 +776,7 @@ export default function App() {
             screen: 'REST_SHOP',
             roomTitle: 'Wandering Merchant',
             shopStickers: nextShopStickers,
+            shopSkillId: offeredSkill ?? undefined,
             shopSnapshot: freshShopSnap,
             eventSnapshot: snap,
           });
@@ -807,6 +881,7 @@ export default function App() {
       artifactDraftChoices,
       artifacts,
       draftChoices,
+      equippedSkillIds,
       gold,
       hero.maxEnergy,
       hp,
@@ -818,9 +893,12 @@ export default function App() {
       pendingArtifactDraft,
       pendingChoice,
       pendingNextArea,
+      pendingSkillDraft,
       recordCompendium,
       selectedHeroId,
+      shopSkillId,
       shopStickers,
+      skillDraftIds,
       stats,
       stickers,
       visitOrder,
@@ -929,6 +1007,20 @@ export default function App() {
         setArtifactDraftChoices([]);
       }
 
+      if (isBoss && hasMoreAreas) {
+        const offeredSkills = pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 3);
+        if (offeredSkills.length > 0) {
+          setPendingSkillDraft(true);
+          setSkillDraftIds(offeredSkills.map((s) => s.id));
+        } else {
+          setPendingSkillDraft(false);
+          setSkillDraftIds([]);
+        }
+      } else {
+        setPendingSkillDraft(false);
+        setSkillDraftIds([]);
+      }
+
       setLastBattleGold(totalGold);
       setLastBattleHeal(Math.max(0, healAmt));
       setDraftChoices(
@@ -944,8 +1036,10 @@ export default function App() {
       artifacts,
       currentNode?.type,
       currentTier.bonusGold,
+      equippedSkillIds,
       markCurrentNodeCleared,
       maxHp,
+      selectedHeroId,
       stickers,
       visitOrder,
     ]
@@ -970,6 +1064,18 @@ export default function App() {
     [recordCompendium]
   );
 
+  const replaceEquippedSkill = useCallback(
+    (replaceIndex: number, newSkill: Ability) => {
+      setEquippedSkillIds((prev) => {
+        const current = resolveEquippedSkills(selectedHeroId, prev).map((s) => s.id);
+        const safeIdx = Math.max(0, Math.min(2, replaceIndex));
+        current[safeIdx] = newSkill.id;
+        return current;
+      });
+    },
+    [selectedHeroId]
+  );
+
   const enterArea = useCallback(
     (targetAreaNumber: number) => {
       const nextArea = getArea(targetAreaNumber);
@@ -990,6 +1096,9 @@ export default function App() {
       setLastBattleKind(undefined);
       setPendingArtifactDraft(false);
       setArtifactDraftChoices([]);
+      setPendingSkillDraft(false);
+      setSkillDraftIds([]);
+      setShopSkillId(null);
       setScreen('MAP');
     },
     [visitOrder]
@@ -1008,14 +1117,23 @@ export default function App() {
     setScreen('MAP');
   }, [enterArea, pendingChoice, pendingNextArea]);
 
+  const advanceAfterArtifactDraft = useCallback(() => {
+    if (pendingSkillDraft && skillDraftIds.length > 0) {
+      setPendingSkillDraft(false);
+      setScreen('SKILL_DRAFT');
+      return;
+    }
+    advanceToNextAfterRewards();
+  }, [advanceToNextAfterRewards, pendingSkillDraft, skillDraftIds.length]);
+
   const advanceAfterDraft = useCallback(() => {
     if (pendingArtifactDraft && artifactDraftChoices.length > 0) {
       setPendingArtifactDraft(false);
       setScreen('ARTIFACT_DRAFT');
       return;
     }
-    advanceToNextAfterRewards();
-  }, [advanceToNextAfterRewards, artifactDraftChoices.length, pendingArtifactDraft]);
+    advanceAfterArtifactDraft();
+  }, [advanceAfterArtifactDraft, artifactDraftChoices.length, pendingArtifactDraft]);
 
   const handleChooseArea = useCallback(
     (chosenAreaNumber: number) => {
@@ -1052,15 +1170,33 @@ export default function App() {
       );
       setArtifactDraftChoices([]);
       setPendingArtifactDraft(false);
-      advanceToNextAfterRewards();
+      advanceAfterArtifactDraft();
     },
-    [advanceToNextAfterRewards, recordCompendium]
+    [advanceAfterArtifactDraft, recordCompendium]
   );
 
   const handleSkipArtifactDraft = useCallback(() => {
     sfx.nodeSelect();
     setArtifactDraftChoices([]);
     setPendingArtifactDraft(false);
+    advanceAfterArtifactDraft();
+  }, [advanceAfterArtifactDraft]);
+
+  const handleLearnBossSkill = useCallback(
+    (newSkill: Ability, replaceIndex: number) => {
+      sfx.coin();
+      replaceEquippedSkill(replaceIndex, newSkill);
+      setSkillDraftIds([]);
+      setPendingSkillDraft(false);
+      advanceToNextAfterRewards();
+    },
+    [advanceToNextAfterRewards, replaceEquippedSkill]
+  );
+
+  const handleSkipSkillDraft = useCallback(() => {
+    sfx.nodeSelect();
+    setSkillDraftIds([]);
+    setPendingSkillDraft(false);
     advanceToNextAfterRewards();
   }, [advanceToNextAfterRewards]);
 
@@ -1081,6 +1217,16 @@ export default function App() {
     [applySticker, artifacts, gold]
   );
 
+  const handleBuyShopSkill = useCallback(
+    (skill: Ability, replaceIndex: number, price: number) => {
+      if (gold < price) return;
+      sfx.coin();
+      setGold((g) => g - price);
+      replaceEquippedSkill(replaceIndex, skill);
+    },
+    [gold, replaceEquippedSkill]
+  );
+
   const handleBuyTonic = useCallback(() => {
     const tonicPrice = getDiscountedShopPrice(40, artifacts);
     if (gold < tonicPrice) return;
@@ -1093,6 +1239,7 @@ export default function App() {
     sfx.nodeSelect();
     shopSnapshotRef.current = undefined;
     setInitialShopSnapshot(undefined);
+    setShopSkillId(null);
     setEventSnapshot(undefined);
     markCurrentNodeCleared();
     setStats((prev) => ({ ...prev, roomsCleared: prev.roomsCleared + 1 }));
@@ -1171,6 +1318,7 @@ export default function App() {
         gold: result.gold,
         stickers: nextStickers,
         artifacts,
+        equippedSkillIds,
         mapNodes: updatedNodes,
         currentNodeId,
         stats: nextStats,
@@ -1180,7 +1328,10 @@ export default function App() {
         artifactDraftChoices:
           artifactDraftChoices.length > 0 ? artifactDraftChoices : undefined,
         pendingArtifactDraft: pendingArtifactDraft || undefined,
+        skillDraftIds: skillDraftIds.length > 0 ? skillDraftIds : undefined,
+        pendingSkillDraft: pendingSkillDraft || undefined,
         shopStickers,
+        shopSkillId: shopSkillId ?? undefined,
         lastBattleGold,
         lastBattleHeal,
         lastBattleKind,
@@ -1196,6 +1347,7 @@ export default function App() {
       artifacts,
       currentNodeId,
       draftChoices,
+      equippedSkillIds,
       eventSnapshot,
       gold,
       hp,
@@ -1207,10 +1359,128 @@ export default function App() {
       pendingArtifactDraft,
       pendingChoice,
       pendingNextArea,
+      pendingSkillDraft,
       recordCompendium,
       roomTitle,
       selectedHeroId,
+      shopSkillId,
       shopStickers,
+      skillDraftIds,
+      stageLabel,
+      stats,
+      stickers,
+      visitOrder,
+    ]
+  );
+
+  const handleConfirmEventSkillChoice = useCallback(
+    (choiceId: string, newSkill: Ability, replaceIndex: number) => {
+      if (!eventSnapshot || eventSnapshot.resolved) return;
+      const evDef = getDecisionEventById(eventSnapshot.eventId);
+      if (!evDef) return;
+      const choice = evDef.choices.find((c) => c.id === choiceId);
+      if (!choice) return;
+
+      const result = resolveEventChoice(
+        choice,
+        { hp, maxHp, gold, stickers },
+        STICKER_POOL
+      );
+      const nextEquippedIds = resolveEquippedSkills(
+        selectedHeroId,
+        equippedSkillIds
+      ).map((s) => s.id);
+      const safeIdx = Math.max(0, Math.min(2, replaceIndex));
+      nextEquippedIds[safeIdx] = newSkill.id;
+      const summary = [...result.summaryParts, `Learned ${newSkill.name}`].join(' · ');
+
+      sfx.coin();
+
+      const nextStats: RunStats = {
+        ...stats,
+        roomsCleared: stats.roomsCleared + 1,
+      };
+      const updatedNodes = mapNodes.map((n) =>
+        n.id === currentNodeId ? { ...n, cleared: true } : n
+      );
+      const resolvedSnap: EventSnapshot = {
+        ...eventSnapshot,
+        resolved: true,
+        chosenChoiceId: choice.id,
+        resultText: choice.resultText,
+        resultSummary: summary,
+      };
+
+      setHp(result.hp);
+      setMaxHp(result.maxHp);
+      setGold(result.gold);
+      setEquippedSkillIds(nextEquippedIds);
+      setStats(nextStats);
+      setMapNodes(updatedNodes);
+      setEventSnapshot(resolvedSnap);
+
+      const resolvedSave: SavedRun = {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        screen: 'EVENT',
+        selectedHeroId,
+        areaNumber,
+        visitOrder,
+        pendingNextArea: pendingNextArea ?? undefined,
+        pendingChoice: pendingChoice || undefined,
+        areaChoices: areaChoices.length > 0 ? areaChoices : undefined,
+        hp: result.hp,
+        maxHp: result.maxHp,
+        gold: result.gold,
+        stickers,
+        artifacts,
+        equippedSkillIds: nextEquippedIds,
+        mapNodes: updatedNodes,
+        currentNodeId,
+        stats: nextStats,
+        roomTitle,
+        stageLabel,
+        draftChoices,
+        artifactDraftChoices:
+          artifactDraftChoices.length > 0 ? artifactDraftChoices : undefined,
+        pendingArtifactDraft: pendingArtifactDraft || undefined,
+        skillDraftIds: skillDraftIds.length > 0 ? skillDraftIds : undefined,
+        pendingSkillDraft: pendingSkillDraft || undefined,
+        shopStickers,
+        shopSkillId: shopSkillId ?? undefined,
+        lastBattleGold,
+        lastBattleHeal,
+        lastBattleKind,
+        eventSnapshot: resolvedSnap,
+      };
+      persistSavedRun(resolvedSave);
+      setSavedRun(resolvedSave);
+    },
+    [
+      areaChoices,
+      areaNumber,
+      artifactDraftChoices,
+      artifacts,
+      currentNodeId,
+      draftChoices,
+      equippedSkillIds,
+      eventSnapshot,
+      gold,
+      hp,
+      lastBattleGold,
+      lastBattleHeal,
+      lastBattleKind,
+      mapNodes,
+      maxHp,
+      pendingArtifactDraft,
+      pendingChoice,
+      pendingNextArea,
+      pendingSkillDraft,
+      roomTitle,
+      selectedHeroId,
+      shopSkillId,
+      shopStickers,
+      skillDraftIds,
       stageLabel,
       stats,
       stickers,
@@ -1281,6 +1551,7 @@ export default function App() {
     screen === 'AREA_CHOICE' ||
     screen === 'VICTORY_DRAFT' ||
     screen === 'ARTIFACT_DRAFT' ||
+    screen === 'SKILL_DRAFT' ||
     screen === 'REST_SHOP' ||
     screen === 'EVENT' ||
     screen === 'RUN_VICTORY' ||
@@ -1402,6 +1673,7 @@ export default function App() {
         <BattleScreen
           key={battleKey}
           hero={hero}
+          equippedSkills={equippedSkills}
           hp={hp}
           maxHp={maxHp}
           gold={gold}
@@ -1438,6 +1710,8 @@ export default function App() {
           subheading={
             pendingArtifactDraft && artifactDraftChoices.length > 0
               ? 'Pick 1 passive sticker first, then choose a rule-changing artifact'
+              : pendingSkillDraft && skillDraftIds.length > 0
+              ? 'Pick 1 passive sticker first, then choose a new hero skill'
               : pendingChoice
               ? 'Pick 1 sticker, then choose between Canal Docks and Rooftop Gardens'
               : upcomingArea
@@ -1474,9 +1748,29 @@ export default function App() {
         />
       )}
 
+      {screen === 'SKILL_DRAFT' && (() => {
+        const offeredSkills = skillDraftIds
+          .map((id) => getSkillById(selectedHeroId, id) ?? findAnySkillById(id))
+          .filter((s): s is Ability => Boolean(s));
+        return (
+          <SkillDraft
+            hero={hero}
+            equippedSkills={equippedSkills}
+            choices={offeredSkills}
+            onLearnSkill={handleLearnBossSkill}
+            onSkip={handleSkipSkillDraft}
+          />
+        );
+      })()}
+
       {screen === 'EVENT' && eventSnapshot && (() => {
         const activeEventDef = getDecisionEventById(eventSnapshot.eventId);
         if (!activeEventDef) return null;
+        const offeredEventSkill = eventSnapshot.offeredSkillId
+          ? getSkillById(selectedHeroId, eventSnapshot.offeredSkillId) ??
+            findAnySkillById(eventSnapshot.offeredSkillId) ??
+            null
+          : null;
         return (
           <EventScreen
             eventDef={activeEventDef}
@@ -1485,7 +1779,10 @@ export default function App() {
             maxHp={maxHp}
             gold={gold}
             stickerCount={stickers.length}
+            offeredSkill={offeredEventSkill}
+            equippedSkills={equippedSkills}
             onChoose={handleEventChoice}
+            onConfirmSkillChoice={handleConfirmEventSkillChoice}
             onContinue={handleContinueAfterEvent}
           />
         );
@@ -1499,11 +1796,20 @@ export default function App() {
           maxHp={maxHp}
           gold={gold}
           shopStickers={shopStickers}
+          shopSkill={
+            shopSkillId
+              ? getSkillById(selectedHeroId, shopSkillId) ??
+                findAnySkillById(shopSkillId) ??
+                null
+              : null
+          }
+          equippedSkills={equippedSkills}
           artifacts={artifacts}
           initialSnapshot={initialShopSnapshot}
           onSnapshotChange={handleShopSnapshotChange}
           onRestHeal={handleRestHeal}
           onBuySticker={handleBuySticker}
+          onBuySkill={handleBuyShopSkill}
           onBuyTonic={handleBuyTonic}
           onLeave={handleLeaveShop}
         />

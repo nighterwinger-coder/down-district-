@@ -19,6 +19,7 @@ import { ELEMENT_META } from '../game/data';
 import { EnemyIntent } from '../game/types';
 import { ArtifactIcon } from './ArtifactBar';
 import { ElementIcon, EnemyIllustration, HeroPortrait, StickerIcon } from './CardArt';
+import { SkillBadgeRow } from './SkillReplaceModal';
 
 export type CompendiumTab = 'ENEMIES' | 'STICKERS' | 'ARTIFACTS' | 'SKILLS';
 
@@ -445,7 +446,6 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                   );
                 }
 
-                const elMeta = ELEMENT_META[ability.element];
                 return (
                   <div
                     key={ability.id}
@@ -468,41 +468,9 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                           </h3>
                         </div>
                       </div>
-
-                      <span className="shrink-0 border border-[#2a1f18] bg-[#e2ecf2] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#2c5e78] tabular-nums">
-                        {ability.cost} EP
-                      </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
-                      <span
-                        className="inline-flex items-center gap-1 border px-1.5 py-0.5"
-                        style={{
-                          backgroundColor: elMeta.bg,
-                          color: elMeta.color,
-                          borderColor: elMeta.border,
-                        }}
-                      >
-                        <ElementIcon
-                          element={ability.element}
-                          className="h-3 w-3"
-                        />
-                        {elMeta.label}
-                      </span>
-                      <span className="border border-[#c2ae8c] bg-[#f3ead5] px-1.5 py-0.5 font-mono text-[#2a1f18] tabular-nums">
-                        {ability.damage} Base Dmg
-                      </span>
-                      {ability.aoe && (
-                        <span className="border border-[#c2ae8c] bg-[#f3ead5] px-1.5 py-0.5 text-[#594638]">
-                          Hits All
-                        </span>
-                      )}
-                      {ability.bonusBlock && (
-                        <span className="border border-[#b4c4b2] bg-[#e2e9e2] px-1.5 py-0.5 font-mono text-[#2e5438] tabular-nums">
-                          +{ability.bonusBlock} Block
-                        </span>
-                      )}
-                    </div>
+                    <SkillBadgeRow ability={ability} />
 
                     <p className="text-xs font-medium leading-snug text-[#4d3c30]">
                       {ability.description}
