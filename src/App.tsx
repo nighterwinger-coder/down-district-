@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Volume2, VolumeX } from 'lucide-react';
 import { AreaChoice } from './components/AreaChoice';
+import { ArtifactDraft } from './components/ArtifactDraft';
 import { BattleScreen } from './components/BattleScreen';
 import { CharacterSelect } from './components/CharacterSelect';
+import { CompendiumModal } from './components/CompendiumModal';
 import { EndScreen } from './components/EndScreen';
 import { EventScreen } from './components/EventScreen';
 import { PauseMenu } from './components/PauseMenu';
@@ -18,6 +20,18 @@ import {
   getUnvisitedBranchAreas,
   TOTAL_AREAS_PER_RUN,
 } from './game/areas';
+import {
+  applyBattleStartArtifacts,
+  getArtifactById,
+  getDiscountedShopPrice,
+  pickRandomArtifacts,
+} from './game/artifacts';
+import {
+  CompendiumProgress,
+  loadCompendium,
+  persistCompendium,
+  unlockCompendiumItems,
+} from './game/compendium';
 import {
   buildEncounter,
   buildMiniBossEncounter,
@@ -35,6 +49,7 @@ import {
 import { clearSavedRun, loadSavedRun, persistSavedRun } from './game/save';
 import { sfx } from './game/sound';
 import {
+  ArtifactId,
   BattleSnapshot,
   DioramaMood,
   EnemyInstance,
@@ -66,6 +81,7 @@ function isPausableScreen(
     screen === 'MAP' ||
     screen === 'BATTLE' ||
     screen === 'VICTORY_DRAFT' ||
+    screen === 'ARTIFACT_DRAFT' ||
     screen === 'REST_SHOP' ||
     screen === 'EVENT' ||
     screen === 'AREA_CHOICE'
@@ -75,6 +91,10 @@ function isPausableScreen(
 export default function App() {
   const [screen, setScreen] = useState<ScreenState>('TITLE');
   const [isPaused, setIsPaused] = useState(false);
+  const [showCompendium, setShowCompendium] = useState(false);
+  const [compendium, setCompendium] = useState<CompendiumProgress>(() =>
+    loadCompendium()
+  );
   const [muted, setMuted] = useState(false);
   const [savedRun, setSavedRun] = useState<SavedRun | null>(() => loadSavedRun());
   const [bestWins, setBestWins] = useState<number>(() => {
@@ -97,6 +117,7 @@ export default function App() {
   const [maxHp, setMaxHp] = useState(HEROES[0].maxHp);
   const [gold, setGold] = useState(40);
   const [stickers, setStickers] = useState<UpgradeSticker[]>([]);
+  const [artifacts, setArtifacts] = useState<ArtifactId[]>([]);
   const [mapNodes, setMapNodes] = useState<MapNode[]>(() => generateAreaMap(1));
   const [currentNodeId, setCurrentNodeId] = useState<string>('n-0-0');
   const [stats, setStats] = useState<RunStats>(INITIAL_STATS);
@@ -123,6 +144,8 @@ export default function App() {
   const [lastBattleGold, setLastBattleGold] = useState(0);
   const [lastBattleHeal, setLastBattleHeal] = useState(0);
   const [draftChoices, setDraftChoices] = useState<UpgradeSticker[]>([]);
+  const [artifactDraftChoices, setArtifactDraftChoices] = useState<ArtifactId[]>([]);
+  const [pendingArtifactDraft, setPendingArtifactDraft] = useState<boolean>(false);
   const [shopStickers, setShopStickers] = useState<UpgradeSticker[]>([]);
   const [dioramaShake, setDioramaShake] = useState(false);
 
@@ -141,17 +164,21 @@ export default function App() {
     maxHp,
     gold,
     stickers,
+    artifacts,
     mapNodes,
     currentNodeId,
     stats,
     roomTitle,
     stageLabel,
     draftChoices,
+    artifactDraftChoices,
+    pendingArtifactDraft,
     shopStickers,
     lastBattleGold,
     lastBattleHeal,
     eventSnapshot,
     activeBattleKind,
+    lastBattleKind,
   });
 
   useEffect(() => {
@@ -167,22 +194,28 @@ export default function App() {
       maxHp,
       gold,
       stickers,
+      artifacts,
       mapNodes,
       currentNodeId,
       stats,
       roomTitle,
       stageLabel,
       draftChoices,
+      artifactDraftChoices,
+      pendingArtifactDraft,
       shopStickers,
       lastBattleGold,
       lastBattleHeal,
       eventSnapshot,
       activeBattleKind,
+      lastBattleKind,
     };
   }, [
     activeBattleKind,
     areaChoices,
     areaNumber,
+    artifactDraftChoices,
+    artifacts,
     currentNodeId,
     draftChoices,
     eventSnapshot,
@@ -190,8 +223,10 @@ export default function App() {
     hp,
     lastBattleGold,
     lastBattleHeal,
+    lastBattleKind,
     mapNodes,
     maxHp,
+    pendingArtifactDraft,
     pendingChoice,
     pendingNextArea,
     roomTitle,
@@ -232,12 +267,16 @@ export default function App() {
         maxHp: s.maxHp,
         gold: s.gold,
         stickers: s.stickers,
+        artifacts: s.artifacts,
         mapNodes: s.mapNodes,
         currentNodeId: s.currentNodeId,
         stats: s.stats,
         roomTitle: s.roomTitle,
         stageLabel: s.stageLabel,
         draftChoices: s.draftChoices,
+        artifactDraftChoices:
+          s.artifactDraftChoices.length > 0 ? s.artifactDraftChoices : undefined,
+        pendingArtifactDraft: s.pendingArtifactDraft || undefined,
         shopStickers: s.shopStickers,
         lastBattleGold: s.lastBattleGold,
         lastBattleHeal: s.lastBattleHeal,
@@ -245,6 +284,7 @@ export default function App() {
         shopSnapshot: activeShopSnap,
         eventSnapshot: s.eventSnapshot,
         activeBattleKind: s.screen === 'BATTLE' ? s.activeBattleKind : undefined,
+        lastBattleKind: s.lastBattleKind,
       };
 
       persistSavedRun(runToSave);
@@ -285,6 +325,8 @@ export default function App() {
     activeBattleKind,
     areaChoices,
     areaNumber,
+    artifactDraftChoices,
+    artifacts,
     autosaveCurrentRun,
     currentNodeId,
     draftChoices,
@@ -293,8 +335,10 @@ export default function App() {
     hp,
     lastBattleGold,
     lastBattleHeal,
+    lastBattleKind,
     mapNodes,
     maxHp,
+    pendingArtifactDraft,
     pendingChoice,
     pendingNextArea,
     roomTitle,
@@ -337,13 +381,33 @@ export default function App() {
     });
   }, []);
 
+  const recordCompendium = useCallback(
+    (patch: {
+      enemies?: string[];
+      stickers?: string[];
+      artifacts?: string[];
+      heroes?: string[];
+    }) => {
+      setCompendium((prev) => {
+        const next = unlockCompendiumItems(prev, patch);
+        if (next !== prev) {
+          persistCompendium(next);
+        }
+        return next;
+      });
+    },
+    []
+  );
+
   const startNewRun = useCallback(() => {
     const chosenHero = HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0];
     const startArea = getArea(1);
     const freshMap = generateAreaMap(1);
     sfx.nodeSelect();
+    recordCompendium({ heroes: [chosenHero.id] });
 
     setIsPaused(false);
+    setShowCompendium(false);
     setAreaNumber(1);
     setVisitOrder([1]);
     setPendingNextArea(null);
@@ -353,6 +417,9 @@ export default function App() {
     setMaxHp(chosenHero.maxHp);
     setGold(45);
     setStickers([]);
+    setArtifacts([]);
+    setArtifactDraftChoices([]);
+    setPendingArtifactDraft(false);
     setMapNodes(freshMap);
     setCurrentNodeId('n-0-0');
     setStats(INITIAL_STATS);
@@ -379,6 +446,7 @@ export default function App() {
       maxHp: chosenHero.maxHp,
       gold: 45,
       stickers: [],
+      artifacts: [],
       mapNodes: freshMap,
       currentNodeId: 'n-0-0',
       stats: INITIAL_STATS,
@@ -391,11 +459,20 @@ export default function App() {
     };
     persistSavedRun(freshSave);
     setSavedRun(freshSave);
-  }, [selectedHeroId]);
+  }, [recordCompendium, selectedHeroId]);
 
   const handleContinueRun = useCallback(() => {
     if (!savedRun) return;
     sfx.nodeSelect();
+    recordCompendium({
+      heroes: [savedRun.selectedHeroId],
+      stickers: savedRun.stickers.map((s) => s.id),
+      artifacts: savedRun.artifacts ?? [],
+      enemies:
+        savedRun.screen === 'BATTLE' && savedRun.battleSnapshot
+          ? savedRun.battleSnapshot.enemies.map((e) => e.id)
+          : undefined,
+    });
     const restoredArea =
       typeof savedRun.areaNumber === 'number' && savedRun.areaNumber >= 1
         ? savedRun.areaNumber
@@ -413,6 +490,7 @@ export default function App() {
         ? getUnvisitedBranchAreas(restoredOrder)
         : [];
     setIsPaused(false);
+    setShowCompendium(false);
     setSelectedHeroId(savedRun.selectedHeroId);
     setAreaNumber(restoredArea);
     setVisitOrder(restoredOrder);
@@ -427,18 +505,21 @@ export default function App() {
     setMaxHp(savedRun.maxHp);
     setGold(savedRun.gold);
     setStickers(savedRun.stickers);
+    setArtifacts(savedRun.artifacts ?? []);
     setMapNodes(savedRun.mapNodes);
     setCurrentNodeId(savedRun.currentNodeId);
     setStats(savedRun.stats);
     setRoomTitle(savedRun.roomTitle);
     setStageLabel(savedRun.stageLabel);
     setDraftChoices(savedRun.draftChoices);
+    setArtifactDraftChoices(savedRun.artifactDraftChoices ?? []);
+    setPendingArtifactDraft(Boolean(savedRun.pendingArtifactDraft));
     setShopStickers(savedRun.shopStickers);
     setLastBattleGold(savedRun.lastBattleGold);
     setLastBattleHeal(savedRun.lastBattleHeal);
     setEventSnapshot(savedRun.eventSnapshot);
     setActiveBattleKind(savedRun.activeBattleKind);
-    setLastBattleKind(undefined);
+    setLastBattleKind(savedRun.lastBattleKind);
 
     if (savedRun.screen === 'BATTLE' && savedRun.battleSnapshot) {
       setBattleEnemies(savedRun.battleSnapshot.enemies);
@@ -460,7 +541,7 @@ export default function App() {
     }
 
     setScreen(savedRun.screen);
-  }, [savedRun]);
+  }, [recordCompendium, savedRun]);
 
   const handleSaveAndQuit = useCallback(() => {
     if (!isPausableScreen(screen)) return;
@@ -512,15 +593,20 @@ export default function App() {
           maxHp,
           gold,
           stickers,
+          artifacts,
           mapNodes: updatedNodes,
           currentNodeId: nodeId,
           stats,
           roomTitle: target.label,
           stageLabel: nextStageLabel,
           draftChoices,
+          artifactDraftChoices:
+            artifactDraftChoices.length > 0 ? artifactDraftChoices : undefined,
+          pendingArtifactDraft: pendingArtifactDraft || undefined,
           shopStickers,
           lastBattleGold,
           lastBattleHeal,
+          lastBattleKind,
           ...overrides,
         };
         persistSavedRun(immediateSave);
@@ -529,6 +615,7 @@ export default function App() {
 
       const makeInitialBattleSnap = (enemies: EnemyInstance[]): BattleSnapshot => {
         const mods = sumStickerEffects(stickers);
+        const standing = enemies.find((e) => !e.defeated && !e.downed);
         return {
           enemies,
           heroHp: hp,
@@ -536,8 +623,13 @@ export default function App() {
           energy: hero.maxEnergy + mods.startEnergy,
           turn: 1,
           oneMoreActive: false,
+          freeActionsLeft: 0,
           allOutUsedThisTurn: false,
-          selectedEnemyUid: enemies[0]?.uid ?? '',
+          guardUsedThisTurn: false,
+          firstOneMoreUsedThisBattle: false,
+          knockdownHealsUsedThisBattle: 0,
+          firstAttackUsedThisBattle: false,
+          selectedEnemyUid: standing?.uid ?? enemies[0]?.uid ?? '',
         };
       };
 
@@ -619,17 +711,23 @@ export default function App() {
 
         if (outcome === 'MINI_BOSS') {
           const encounter = buildMiniBossEncounter(areaNumber, visitStep);
+          const preparedEnemies = applyBattleStartArtifacts(
+            encounter.enemies,
+            artifacts,
+            false
+          );
+          recordCompendium({ enemies: preparedEnemies.map((e) => e.id) });
           const title = `Mini Boss: ${encounter.title}`;
           const snap: EventSnapshot = {
             nodeId,
             outcome: 'MINI_BOSS',
             resolved: false,
           };
-          const initialSnap = makeInitialBattleSnap(encounter.enemies);
+          const initialSnap = makeInitialBattleSnap(preparedEnemies);
           setRoomTitle(title);
           setEventSnapshot(snap);
           setActiveBattleKind('MINI_BOSS');
-          setBattleEnemies(encounter.enemies);
+          setBattleEnemies(preparedEnemies);
           battleSnapshotRef.current = initialSnap;
           setBattleKey((k) => k + 1);
           setScreen('BATTLE');
@@ -645,17 +743,23 @@ export default function App() {
 
         // AMBUSH fight
         const encounter = buildEncounter('BATTLE', target.col, areaNumber, visitStep);
+        const preparedEnemies = applyBattleStartArtifacts(
+          encounter.enemies,
+          artifacts,
+          false
+        );
+        recordCompendium({ enemies: preparedEnemies.map((e) => e.id) });
         const title = `Ambush: ${encounter.title}`;
         const snap: EventSnapshot = {
           nodeId,
           outcome: 'AMBUSH',
           resolved: false,
         };
-        const initialSnap = makeInitialBattleSnap(encounter.enemies);
+        const initialSnap = makeInitialBattleSnap(preparedEnemies);
         setRoomTitle(title);
         setEventSnapshot(snap);
         setActiveBattleKind('AMBUSH');
-        setBattleEnemies(encounter.enemies);
+        setBattleEnemies(preparedEnemies);
         battleSnapshotRef.current = initialSnap;
         setBattleKey((k) => k + 1);
         setScreen('BATTLE');
@@ -677,10 +781,16 @@ export default function App() {
             ? 'ELITE'
             : 'NORMAL';
         const encounter = buildEncounter(target.type, target.col, areaNumber, visitStep);
-        const initialSnap = makeInitialBattleSnap(encounter.enemies);
+        const preparedEnemies = applyBattleStartArtifacts(
+          encounter.enemies,
+          artifacts,
+          battleKind === 'BOSS'
+        );
+        recordCompendium({ enemies: preparedEnemies.map((e) => e.id) });
+        const initialSnap = makeInitialBattleSnap(preparedEnemies);
         setRoomTitle(target.label);
         setActiveBattleKind(battleKind);
-        setBattleEnemies(encounter.enemies);
+        setBattleEnemies(preparedEnemies);
         battleSnapshotRef.current = initialSnap;
         setBattleKey((k) => k + 1);
         setScreen('BATTLE');
@@ -694,16 +804,21 @@ export default function App() {
     [
       areaChoices,
       areaNumber,
+      artifactDraftChoices,
+      artifacts,
       draftChoices,
       gold,
       hero.maxEnergy,
       hp,
       lastBattleGold,
       lastBattleHeal,
+      lastBattleKind,
       mapNodes,
       maxHp,
+      pendingArtifactDraft,
       pendingChoice,
       pendingNextArea,
+      recordCompendium,
       selectedHeroId,
       shopStickers,
       stats,
@@ -800,6 +915,20 @@ export default function App() {
         setPendingNextArea(null);
       }
 
+      if (!isBoss && (isElite || isMiniBoss)) {
+        const offeredArtifacts = pickRandomArtifacts(artifacts, 3);
+        if (offeredArtifacts.length > 0) {
+          setPendingArtifactDraft(true);
+          setArtifactDraftChoices(offeredArtifacts.map((a) => a.id));
+        } else {
+          setPendingArtifactDraft(false);
+          setArtifactDraftChoices([]);
+        }
+      } else {
+        setPendingArtifactDraft(false);
+        setArtifactDraftChoices([]);
+      }
+
       setLastBattleGold(totalGold);
       setLastBattleHeal(Math.max(0, healAmt));
       setDraftChoices(
@@ -810,7 +939,16 @@ export default function App() {
       );
       setScreen('VICTORY_DRAFT');
     },
-    [activeBattleKind, currentNode?.type, currentTier.bonusGold, markCurrentNodeCleared, maxHp, stickers, visitOrder]
+    [
+      activeBattleKind,
+      artifacts,
+      currentNode?.type,
+      currentTier.bonusGold,
+      markCurrentNodeCleared,
+      maxHp,
+      stickers,
+      visitOrder,
+    ]
   );
 
   const handleBattleDefeat = useCallback(() => {
@@ -820,13 +958,17 @@ export default function App() {
     setScreen('GAME_OVER');
   }, []);
 
-  const applySticker = useCallback((sticker: UpgradeSticker) => {
-    setStickers((prev) => [...prev, sticker]);
-    if (sticker.effect.maxHp) {
-      setMaxHp((m) => m + sticker.effect.maxHp!);
-      setHp((h) => h + sticker.effect.maxHp!);
-    }
-  }, []);
+  const applySticker = useCallback(
+    (sticker: UpgradeSticker) => {
+      recordCompendium({ stickers: [sticker.id] });
+      setStickers((prev) => [...prev, sticker]);
+      if (sticker.effect.maxHp) {
+        setMaxHp((m) => m + sticker.effect.maxHp!);
+        setHp((h) => h + sticker.effect.maxHp!);
+      }
+    },
+    [recordCompendium]
+  );
 
   const enterArea = useCallback(
     (targetAreaNumber: number) => {
@@ -846,12 +988,14 @@ export default function App() {
       setEventSnapshot(undefined);
       setActiveBattleKind(undefined);
       setLastBattleKind(undefined);
+      setPendingArtifactDraft(false);
+      setArtifactDraftChoices([]);
       setScreen('MAP');
     },
     [visitOrder]
   );
 
-  const advanceAfterDraft = useCallback(() => {
+  const advanceToNextAfterRewards = useCallback(() => {
     if (pendingChoice) {
       setPendingChoice(false);
       setScreen('AREA_CHOICE');
@@ -863,6 +1007,15 @@ export default function App() {
     }
     setScreen('MAP');
   }, [enterArea, pendingChoice, pendingNextArea]);
+
+  const advanceAfterDraft = useCallback(() => {
+    if (pendingArtifactDraft && artifactDraftChoices.length > 0) {
+      setPendingArtifactDraft(false);
+      setScreen('ARTIFACT_DRAFT');
+      return;
+    }
+    advanceToNextAfterRewards();
+  }, [advanceToNextAfterRewards, artifactDraftChoices.length, pendingArtifactDraft]);
 
   const handleChooseArea = useCallback(
     (chosenAreaNumber: number) => {
@@ -890,6 +1043,27 @@ export default function App() {
     advanceAfterDraft();
   }, [advanceAfterDraft]);
 
+  const handlePickArtifact = useCallback(
+    (artifactId: ArtifactId) => {
+      sfx.coin();
+      recordCompendium({ artifacts: [artifactId] });
+      setArtifacts((prev) =>
+        prev.includes(artifactId) ? prev : [...prev, artifactId]
+      );
+      setArtifactDraftChoices([]);
+      setPendingArtifactDraft(false);
+      advanceToNextAfterRewards();
+    },
+    [advanceToNextAfterRewards, recordCompendium]
+  );
+
+  const handleSkipArtifactDraft = useCallback(() => {
+    sfx.nodeSelect();
+    setArtifactDraftChoices([]);
+    setPendingArtifactDraft(false);
+    advanceToNextAfterRewards();
+  }, [advanceToNextAfterRewards]);
+
   const handleRestHeal = useCallback(() => {
     sfx.guard();
     const heal = Math.round(maxHp * 0.35);
@@ -898,20 +1072,22 @@ export default function App() {
 
   const handleBuySticker = useCallback(
     (sticker: UpgradeSticker) => {
-      if (gold < sticker.cost) return;
+      const price = getDiscountedShopPrice(sticker.cost, artifacts);
+      if (gold < price) return;
       sfx.coin();
-      setGold((g) => g - sticker.cost);
+      setGold((g) => g - price);
       applySticker(sticker);
     },
-    [applySticker, gold]
+    [applySticker, artifacts, gold]
   );
 
   const handleBuyTonic = useCallback(() => {
-    if (gold < 40) return;
+    const tonicPrice = getDiscountedShopPrice(40, artifacts);
+    if (gold < tonicPrice) return;
     sfx.guard();
-    setGold((g) => g - 40);
+    setGold((g) => g - tonicPrice);
     setHp((h) => Math.min(maxHp, h + Math.round(maxHp * 0.5)));
-  }, [gold, maxHp]);
+  }, [artifacts, gold, maxHp]);
 
   const handleLeaveShop = useCallback(() => {
     sfx.nodeSelect();
@@ -943,6 +1119,7 @@ export default function App() {
         nextStickers = nextStickers.filter((s) => s.id !== result.lostSticker!.id);
       }
       if (result.gainedSticker) {
+        recordCompendium({ stickers: [result.gainedSticker.id] });
         nextStickers = [...nextStickers, result.gainedSticker];
         sfx.coin();
       } else if (result.gold > gold) {
@@ -993,15 +1170,20 @@ export default function App() {
         maxHp: result.maxHp,
         gold: result.gold,
         stickers: nextStickers,
+        artifacts,
         mapNodes: updatedNodes,
         currentNodeId,
         stats: nextStats,
         roomTitle,
         stageLabel,
         draftChoices,
+        artifactDraftChoices:
+          artifactDraftChoices.length > 0 ? artifactDraftChoices : undefined,
+        pendingArtifactDraft: pendingArtifactDraft || undefined,
         shopStickers,
         lastBattleGold,
         lastBattleHeal,
+        lastBattleKind,
         eventSnapshot: resolvedSnap,
       };
       persistSavedRun(resolvedSave);
@@ -1010,6 +1192,8 @@ export default function App() {
     [
       areaChoices,
       areaNumber,
+      artifactDraftChoices,
+      artifacts,
       currentNodeId,
       draftChoices,
       eventSnapshot,
@@ -1017,10 +1201,13 @@ export default function App() {
       hp,
       lastBattleGold,
       lastBattleHeal,
+      lastBattleKind,
       mapNodes,
       maxHp,
+      pendingArtifactDraft,
       pendingChoice,
       pendingNextArea,
+      recordCompendium,
       roomTitle,
       selectedHeroId,
       shopStickers,
@@ -1037,9 +1224,18 @@ export default function App() {
     setScreen('MAP');
   }, []);
 
-  // Global keyboard shortcuts: Enter/Space on Title, Escape toggles Pause during run
+  // Global keyboard shortcuts: Enter/Space on Title, Escape toggles Pause or closes Compendium
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (showCompendium) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          sfx.cardClick();
+          setShowCompendium(false);
+        }
+        return;
+      }
+
       if (screen === 'TITLE' && (e.key === 'Enter' || e.key === ' ')) {
         e.preventDefault();
         if (savedRun) {
@@ -1059,7 +1255,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleContinueRun, savedRun, screen]);
+  }, [handleContinueRun, savedRun, screen, showCompendium]);
 
   // Determine atmospheric shadowbox mood
   const mood: DioramaMood = useMemo(() => {
@@ -1084,6 +1280,7 @@ export default function App() {
     screen === 'MAP' ||
     screen === 'AREA_CHOICE' ||
     screen === 'VICTORY_DRAFT' ||
+    screen === 'ARTIFACT_DRAFT' ||
     screen === 'REST_SHOP' ||
     screen === 'EVENT' ||
     screen === 'RUN_VICTORY' ||
@@ -1147,6 +1344,10 @@ export default function App() {
           bestWins={bestWins}
           savedRun={savedRun}
           onContinueRun={handleContinueRun}
+          onOpenCompendium={() => {
+            sfx.cardClick();
+            setShowCompendium(true);
+          }}
           onStart={() => {
             sfx.cardClick();
             setScreen('CHARACTER_SELECT');
@@ -1184,6 +1385,7 @@ export default function App() {
           nodes={mapNodes}
           currentNodeId={currentNodeId}
           stickers={stickers}
+          artifacts={artifacts}
           onEnterNode={handleEnterNode}
         />
       )}
@@ -1210,6 +1412,7 @@ export default function App() {
           initialSnapshot={initialBattleSnapshot}
           isPaused={isPaused}
           stickers={stickers}
+          artifacts={artifacts}
           mapNodes={mapNodes}
           currentNodeId={currentNodeId}
           onSnapshotChange={handleBattleSnapshotChange}
@@ -1233,7 +1436,9 @@ export default function App() {
               : 'Room Cleared!'
           }
           subheading={
-            pendingChoice
+            pendingArtifactDraft && artifactDraftChoices.length > 0
+              ? 'Pick 1 passive sticker first, then choose a rule-changing artifact'
+              : pendingChoice
               ? 'Pick 1 sticker, then choose between Canal Docks and Rooftop Gardens'
               : upcomingArea
               ? `Pick 1 sticker before entering the final area: ${upcomingArea.name}`
@@ -1246,6 +1451,26 @@ export default function App() {
           choices={draftChoices}
           onPickSticker={handlePickDraftSticker}
           onSkip={handleSkipDraft}
+        />
+      )}
+
+      {screen === 'ARTIFACT_DRAFT' && (
+        <ArtifactDraft
+          heading={
+            lastBattleKind === 'MINI_BOSS'
+              ? 'Mini Boss Relic!'
+              : 'Elite Relic Vault!'
+          }
+          subheading={
+            pendingChoice
+              ? 'Pick 1 artifact before choosing your next area'
+              : upcomingArea
+              ? `Pick 1 artifact before entering ${upcomingArea.name}`
+              : 'Choose 1 rule-changing artifact to carry for the rest of your run'
+          }
+          choices={artifactDraftChoices.map((id) => getArtifactById(id))}
+          onPickArtifact={handlePickArtifact}
+          onSkip={handleSkipArtifactDraft}
         />
       )}
 
@@ -1274,6 +1499,7 @@ export default function App() {
           maxHp={maxHp}
           gold={gold}
           shopStickers={shopStickers}
+          artifacts={artifacts}
           initialSnapshot={initialShopSnapshot}
           onSnapshotChange={handleShopSnapshotChange}
           onRestHeal={handleRestHeal}
@@ -1313,8 +1539,22 @@ export default function App() {
             sfx.cardClick();
             setIsPaused(false);
           }}
+          onOpenCompendium={() => {
+            sfx.cardClick();
+            setShowCompendium(true);
+          }}
           onSaveAndQuit={handleSaveAndQuit}
           onQuitWithoutSaving={handleQuitWithoutSaving}
+        />
+      )}
+
+      {showCompendium && (
+        <CompendiumModal
+          progress={compendium}
+          onClose={() => {
+            sfx.cardClick();
+            setShowCompendium(false);
+          }}
         />
       )}
     </ShadowboxDiorama>

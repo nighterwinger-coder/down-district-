@@ -11,7 +11,14 @@ import {
   Zap,
 } from 'lucide-react';
 import { AreaTheme } from '../game/areas';
-import { HeroDefinition, MapNode, NodeType, UpgradeSticker } from '../game/types';
+import {
+  ArtifactId,
+  HeroDefinition,
+  MapNode,
+  NodeType,
+  UpgradeSticker,
+} from '../game/types';
+import { ArtifactBar } from './ArtifactBar';
 import { HeroPortrait, StickerIcon } from './CardArt';
 
 interface WebMapProps {
@@ -28,6 +35,7 @@ interface WebMapProps {
   nodes: MapNode[];
   currentNodeId: string;
   stickers: UpgradeSticker[];
+  artifacts?: ArtifactId[];
   onEnterNode: (nodeId: string) => void;
 }
 
@@ -124,6 +132,7 @@ export const WebMap: React.FC<WebMapProps> = ({
   nodes,
   currentNodeId,
   stickers,
+  artifacts = [],
   onEnterNode,
 }) => {
   const currentNode = nodes.find((n) => n.id === currentNodeId);
@@ -343,31 +352,35 @@ export const WebMap: React.FC<WebMapProps> = ({
         </div>
       </div>
 
-      {/* Bottom Collected Passive Stickers Tray */}
-      <div className="paper-shadow-sm flex items-center gap-3 border-2 border-[#2a1f18] bg-[#efe3c8] px-3 py-1.5 overflow-x-auto">
-        <span className="shrink-0 text-[11px] font-extrabold tracking-wide text-[#594638]">
-          Stickers ({stickers.length}):
-        </span>
-        {stickers.length === 0 ? (
-          <span className="text-[11px] text-[#786352]">
-            Win battles or visit shops to collect passive upgrade stickers.
+      {/* Bottom Owned Artifacts & Passive Stickers Trays */}
+      <div className="flex flex-col gap-1.5">
+        <ArtifactBar artifactIds={artifacts} />
+
+        <div className="paper-shadow-sm flex items-center gap-3 border-2 border-[#2a1f18] bg-[#efe3c8] px-3 py-1.5 overflow-x-auto">
+          <span className="shrink-0 text-[11px] font-extrabold tracking-wide text-[#594638]">
+            Stickers ({stickers.length}):
           </span>
-        ) : (
-          <div className="flex items-center gap-2">
-            {stickers.map((s) => (
-              <div
-                key={s.id}
-                title={`${s.name}: ${s.summary}`}
-                className="flex shrink-0 items-center gap-1.5 border-[1.5px] border-[#2a1f18] bg-[#fbf4e4] px-2 py-0.5 text-[11px] font-bold text-[#2a1f18]"
-              >
-                <span style={{ color: s.tint }}>
-                  <StickerIcon icon={s.icon} className="h-3.5 w-3.5" />
-                </span>
-                <span className="whitespace-nowrap">{s.name}</span>
-              </div>
-            ))}
-          </div>
-        )}
+          {stickers.length === 0 ? (
+            <span className="text-[11px] text-[#786352]">
+              Win battles or visit shops to collect passive upgrade stickers.
+            </span>
+          ) : (
+            <div className="flex items-center gap-2">
+              {stickers.map((s) => (
+                <div
+                  key={s.id}
+                  title={`${s.name}: ${s.summary}`}
+                  className="flex shrink-0 items-center gap-1.5 border-[1.5px] border-[#2a1f18] bg-[#fbf4e4] px-2 py-0.5 text-[11px] font-bold text-[#2a1f18]"
+                >
+                  <span style={{ color: s.tint }}>
+                    <StickerIcon icon={s.icon} className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="whitespace-nowrap">{s.name}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

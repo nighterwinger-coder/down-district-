@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Coins, Coffee, Heart, Store } from 'lucide-react';
-import { ShopSnapshot, UpgradeSticker } from '../game/types';
+import { ArrowRight, Coins, Coffee, Heart, Stamp, Store } from 'lucide-react';
+import { getDiscountedShopPrice, hasArtifact } from '../game/artifacts';
+import { ArtifactId, ShopSnapshot, UpgradeSticker } from '../game/types';
 import { StickerIcon } from './CardArt';
 
 interface RestShopProps {
@@ -9,6 +10,7 @@ interface RestShopProps {
   maxHp: number;
   gold: number;
   shopStickers: UpgradeSticker[];
+  artifacts?: ArtifactId[];
   initialSnapshot?: ShopSnapshot;
   onSnapshotChange: (snapshot: ShopSnapshot) => void;
   onRestHeal: () => void;
@@ -25,6 +27,7 @@ export const RestShop: React.FC<RestShopProps> = ({
   maxHp,
   gold,
   shopStickers,
+  artifacts = [],
   initialSnapshot,
   onSnapshotChange,
   onRestHeal,
@@ -41,6 +44,8 @@ export const RestShop: React.FC<RestShopProps> = ({
   }, [boughtIds, onSnapshotChange, rested, tonicBought]);
 
   const healAmount = Math.round(maxHp * 0.35);
+  const hasDiscount = hasArtifact(artifacts, 'shop_discount');
+  const tonicPrice = getDiscountedShopPrice(TONIC_COST, artifacts);
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-between gap-3 sm:gap-4 px-3 pt-2 pb-4 sm:px-8 sm:py-6 overflow-y-auto">
@@ -102,14 +107,23 @@ export const RestShop: React.FC<RestShopProps> = ({
 
         {/* Sticker Shop Inventory */}
         <div className="paper-grain paper-shadow-lg md:col-span-3 flex flex-col gap-3 rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f4ebd6] p-5">
-          <h2 className="font-display text-lg font-extrabold text-[#2a1f18]">
-            Paper Merchant Stickers
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-extrabold text-[#2a1f18]">
+              Paper Merchant Stickers
+            </h2>
+            {hasDiscount && (
+              <span className="inline-flex items-center gap-1 border border-[#2a1f18] bg-[#f4cb58] px-2 py-0.5 text-[11px] font-extrabold text-[#2a1f18]">
+                <Stamp className="h-3 w-3" />
+                25% Off (Guild Stamp)
+              </span>
+            )}
+          </div>
 
           <div className="flex flex-col gap-2.5">
             {shopStickers.map((sticker) => {
               const sold = boughtIds.includes(sticker.id);
-              const canBuy = !sold && gold >= sticker.cost;
+              const price = getDiscountedShopPrice(sticker.cost, artifacts);
+              const canBuy = !sold && gold >= price;
               return (
                 <div
                   key={sticker.id}
@@ -138,9 +152,18 @@ export const RestShop: React.FC<RestShopProps> = ({
                       setBoughtIds((prev) => [...prev, sticker.id]);
                       onBuySticker(sticker);
                     }}
-                    className="cutout-btn min-h-[44px] min-w-[56px] shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                    className="cutout-btn min-h-[44px] min-w-[64px] shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
                   >
-                    {sold ? 'SOLD' : `${sticker.cost}g`}
+                    {sold ? (
+                      'SOLD'
+                    ) : hasDiscount && price < sticker.cost ? (
+                      <span>
+                        <span className="mr-1 line-through opacity-55">{sticker.cost}g</span>
+                        {price}g
+                      </span>
+                    ) : (
+                      `${price}g`
+                    )}
                   </button>
                 </div>
               );
@@ -163,14 +186,23 @@ export const RestShop: React.FC<RestShopProps> = ({
               </div>
               <button
                 type="button"
-                disabled={tonicBought || gold < TONIC_COST || hp >= maxHp}
+                disabled={tonicBought || gold < tonicPrice || hp >= maxHp}
                 onClick={() => {
                   setTonicBought(true);
                   onBuyTonic();
                 }}
-                className="cutout-btn min-h-[44px] min-w-[56px] shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3.5 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+                className="cutout-btn min-h-[44px] min-w-[64px] shrink-0 border-2 border-[#2a1f18] bg-[#f4cb58] px-3 py-1.5 font-mono text-xs font-extrabold text-[#2a1f18] tabular-nums cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
               >
-                {tonicBought ? 'USED' : `${TONIC_COST}g`}
+                {tonicBought ? (
+                  'USED'
+                ) : hasDiscount && tonicPrice < TONIC_COST ? (
+                  <span>
+                    <span className="mr-1 line-through opacity-55">{TONIC_COST}g</span>
+                    {tonicPrice}g
+                  </span>
+                ) : (
+                  `${tonicPrice}g`
+                )}
               </button>
             </div>
           </div>

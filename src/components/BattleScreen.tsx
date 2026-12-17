@@ -9,10 +9,12 @@ import {
   Skull,
   Swords,
 } from 'lucide-react';
+import { hasArtifact } from '../game/artifacts';
 import { ELEMENT_META, sumStickerEffects } from '../game/data';
 import { sfx } from '../game/sound';
 import {
   Ability,
+  ArtifactId,
   BattleSnapshot,
   DamagePopup,
   EnemyInstance,
@@ -20,6 +22,7 @@ import {
   MapNode,
   UpgradeSticker,
 } from '../game/types';
+import { ArtifactBar } from './ArtifactBar';
 import { ElementIcon, HeroPortrait } from './CardArt';
 import { EnemyCombatCard, HeroCombatCard } from './CombatCard';
 
@@ -35,6 +38,7 @@ interface BattleScreenProps {
   initialSnapshot?: BattleSnapshot;
   isPaused: boolean;
   stickers: UpgradeSticker[];
+  artifacts?: ArtifactId[];
   mapNodes: MapNode[];
   currentNodeId: string;
   onSnapshotChange: (snapshot: BattleSnapshot) => void;
@@ -59,6 +63,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   initialSnapshot,
   isPaused,
   stickers,
+  artifacts = [],
   mapNodes,
   currentNodeId,
   onSnapshotChange,
@@ -81,15 +86,32 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [energy, setEnergy] = useState<number>(initialSnapshot?.energy ?? turnMaxEnergy);
   const [turn, setTurn] = useState<number>(initialSnapshot?.turn ?? 1);
   const [phase, setPhase] = useState<'PLAYER' | 'ENEMY' | 'RESOLVING'>('PLAYER');
-  const [oneMoreActive, setOneMoreActive] = useState<boolean>(
-    initialSnapshot?.oneMoreActive ?? false
+  const [freeActionsLeft, setFreeActionsLeft] = useState<number>(
+    initialSnapshot?.freeActionsLeft ?? (initialSnapshot?.oneMoreActive ? 1 : 0)
   );
   const [allOutUsedThisTurn, setAllOutUsedThisTurn] = useState<boolean>(
     initialSnapshot?.allOutUsedThisTurn ?? false
   );
-  const [selectedEnemyUid, setSelectedEnemyUid] = useState<string>(
-    initialSnapshot?.selectedEnemyUid ?? initialEnemies[0]?.uid ?? ''
+  const [guardUsedThisTurn, setGuardUsedThisTurn] = useState<boolean>(
+    initialSnapshot?.guardUsedThisTurn ?? false
   );
+  const [firstOneMoreUsedThisBattle, setFirstOneMoreUsedThisBattle] = useState<boolean>(
+    initialSnapshot?.firstOneMoreUsedThisBattle ?? false
+  );
+  const [knockdownHealsUsedThisBattle, setKnockdownHealsUsedThisBattle] = useState<number>(
+    initialSnapshot?.knockdownHealsUsedThisBattle ?? 0
+  );
+  const [firstAttackUsedThisBattle, setFirstAttackUsedThisBattle] = useState<boolean>(
+    initialSnapshot?.firstAttackUsedThisBattle ?? false
+  );
+  const [selectedEnemyUid, setSelectedEnemyUid] = useState<string>(
+    initialSnapshot?.selectedEnemyUid ??
+      (initialEnemies.find((e) => !e.defeated && !e.downed)?.uid ??
+        initialEnemies[0]?.uid ??
+        '')
+  );
+
+  const oneMoreActive = freeActionsLeft > 0;
 
   // Sync live battle snapshot only while phase is PLAYER,
   // so quitting or refreshing during the enemy turn resumes just before End Turn.
@@ -101,18 +123,27 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       heroBlock,
       energy,
       turn,
-      oneMoreActive,
+      oneMoreActive: freeActionsLeft > 0,
+      freeActionsLeft,
       allOutUsedThisTurn,
+      guardUsedThisTurn,
+      firstOneMoreUsedThisBattle,
+      knockdownHealsUsedThisBattle,
+      firstAttackUsedThisBattle,
       selectedEnemyUid,
     });
   }, [
     allOutUsedThisTurn,
     enemies,
     energy,
+    firstAttackUsedThisBattle,
+    firstOneMoreUsedThisBattle,
+    freeActionsLeft,
+    guardUsedThisTurn,
     heroBlock,
     heroHp,
+    knockdownHealsUsedThisBattle,
     onSnapshotChange,
-    oneMoreActive,
     phase,
     selectedEnemyUid,
     turn,
@@ -140,6 +171,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const heroHpRef = useRef(heroHp);
   const heroBlockRef = useRef(heroBlock);
   const enemiesRef = useRef(enemies);
+  const freeActionsLeftRef = useRef(freeActionsLeft);
+  const firstOneMoreUsedRef = useRef(firstOneMoreUsedThisBattle);
+  const knockdownHealsRef = useRef(knockdownHealsUsedThisBattle);
+  const firstAttackUsedRef = useRef(firstAttackUsedThisBattle);
   const endingRef = useRef(false);
 
   useEffect(() => {
@@ -153,6 +188,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   useEffect(() => {
     enemiesRef.current = enemies;
   }, [enemies]);
+
+  useEffect(() => {
+    freeActionsLeftRef.current = freeActionsLeft;
+  }, [freeActionsLeft]);
+
+  useEffect(() => {
+    firstOneMoreUsedRef.current = firstOneMoreUsedThisBattle;
+  }, [firstOneMoreUsedThisBattle]);
+
+  useEffect(() => {
+    knockdownHealsRef.current = knockdownHealsUsedThisBattle;
+  }, [knockdownHealsUsedThisBattle]);
+
+  useEffect(() => {
+    firstAttackUsedRef.current = firstAttackUsedThisBattle;
+  }, [firstAttackUsedThisBattle]);
 
   const schedule = useCallback((fn: () => void, ms: number) => {
     const id = taskIdRef.current++;
@@ -303,7 +354,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       const currentLiving = enemiesRef.current.filter((e) => !e.defeated);
       if (currentLiving.length === 0) return;
 
-      const targets = ability.aoe
+      const forceAoe =
+        hasArtifact(artifacts, 'first_attack_aoe') && !firstAttackUsedRef.current;
+      const isAoeHit = Boolean(ability.aoe || forceAoe);
+      const targets = isAoeHit
         ? currentLiving
         : [
             currentLiving.find((e) => e.uid === selectedEnemyUid) ??
@@ -311,11 +365,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           ];
 
       setPhase('RESOLVING');
-      const consumedOneMore = oneMoreActive;
-      if (!consumedOneMore) {
-        setEnergy((prev) => Math.max(0, prev - ability.cost));
+      if (forceAoe) {
+        firstAttackUsedRef.current = true;
+        setFirstAttackUsedThisBattle(true);
+      }
+
+      if (freeActionsLeftRef.current > 0) {
+        const nextFree = Math.max(0, freeActionsLeftRef.current - 1);
+        freeActionsLeftRef.current = nextFree;
+        setFreeActionsLeft(nextFree);
       } else {
-        setOneMoreActive(false);
+        setEnergy((prev) => Math.max(0, prev - ability.cost));
       }
 
       if (ability.bonusBlock) {
@@ -330,6 +390,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       schedule(() => {
         let triggeredNewDown = false;
         let heavyHit = false;
+        let healsApplied = 0;
+        let healsUsedSoFar = knockdownHealsRef.current;
+        const hasKnockdownHeal = hasArtifact(artifacts, 'heal_on_knockdown');
         const baseDmg = computeAbilityDamage(ability);
         const weaknessMult = 1.5 + mods.weaknessMultBonus;
 
@@ -356,6 +419,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             nextDowned = true;
             heavyHit = true;
             onStatEvent('knockdown');
+            if (hasKnockdownHeal && healsUsedSoFar < 2) {
+              healsUsedSoFar += 1;
+              healsApplied += 1;
+            }
             if (!alreadyTriggeredOneMore) {
               triggeredNewDown = true;
               nextOneMoreTriggered = true;
@@ -364,6 +431,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             // Knocking out with a weakness strike also grants ONE MORE once per turn
             heavyHit = true;
             onStatEvent('knockdown');
+            if (hasKnockdownHeal && healsUsedSoFar < 2) {
+              healsUsedSoFar += 1;
+              healsApplied += 1;
+            }
             if (!alreadyTriggeredOneMore) {
               triggeredNewDown = true;
               nextOneMoreTriggered = true;
@@ -396,6 +467,18 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
         setEnemies(nextEnemies);
 
+        if (healsApplied > 0) {
+          const healTotal = healsApplied * 4;
+          const nextHeroHp = Math.min(maxHp, heroHpRef.current + healTotal);
+          const gained = nextHeroHp - heroHpRef.current;
+          heroHpRef.current = nextHeroHp;
+          knockdownHealsRef.current = healsUsedSoFar;
+          setHeroHp(nextHeroHp);
+          onUpdateHp(nextHeroHp);
+          setKnockdownHealsUsedThisBattle(healsUsedSoFar);
+          pushPopup('hero', gained > 0 ? `+${gained}` : '+0', 'heal', 'SALVE');
+        }
+
         if (heavyHit) {
           sfx.weakDown();
           onShakeDiorama();
@@ -406,24 +489,42 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         }
 
         if (triggeredNewDown) {
-          setOneMoreActive(true);
+          const useDoubleOneMore =
+            hasArtifact(artifacts, 'double_one_more') &&
+            !firstOneMoreUsedRef.current;
+          const granted = useDoubleOneMore ? 2 : 1;
+          if (useDoubleOneMore) {
+            firstOneMoreUsedRef.current = true;
+            setFirstOneMoreUsedThisBattle(true);
+          }
+          const updatedFree = Math.max(freeActionsLeftRef.current, granted);
+          freeActionsLeftRef.current = updatedFree;
+          setFreeActionsLeft(updatedFree);
           onStatEvent('onemore');
-          flashBanner('ONE MORE! FREE ACTION');
-          pushPopup('hero', 'ONE MORE!', 'one-more');
+          if (granted === 2) {
+            flashBanner('ONE MORE! 2 FREE ACTIONS');
+            pushPopup('hero', 'ONE MORE ×2!', 'one-more');
+          } else {
+            flashBanner('ONE MORE! FREE ACTION');
+            pushPopup('hero', 'ONE MORE!', 'one-more');
+          }
         }
 
         setPhase('PLAYER');
       }, 170);
     },
     [
+      artifacts,
       checkVictory,
       computeAbilityDamage,
       energy,
       flashBanner,
       isPaused,
+      maxHp,
       mods.weaknessMultBonus,
       onShakeDiorama,
       onStatEvent,
+      onUpdateHp,
       oneMoreActive,
       phase,
       pushPopup,
@@ -434,7 +535,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
   const handleGuard = useCallback(() => {
     if (isPaused || phase !== 'PLAYER' || endingRef.current) return;
-    const effectiveCost = oneMoreActive ? 0 : 1;
+    const firstGuardIsFree =
+      hasArtifact(artifacts, 'first_guard_free') && !guardUsedThisTurn;
+    const effectiveCost = firstGuardIsFree || oneMoreActive ? 0 : 1;
     if (energy < effectiveCost) return;
 
     const gainBlock = hero.guardBlock + mods.guardBlock;
@@ -442,19 +545,36 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     setHeroLastAnim('guard');
     setHeroGuardKey((k) => k + 1);
     setHeroBlock((prev) => prev + gainBlock);
-    if (oneMoreActive) {
-      setOneMoreActive(false);
+    setGuardUsedThisTurn(true);
+
+    if (firstGuardIsFree) {
+      // First Guard is free via artifact; do not consume One More
+    } else if (freeActionsLeftRef.current > 0) {
+      const nextFree = Math.max(0, freeActionsLeftRef.current - 1);
+      freeActionsLeftRef.current = nextFree;
+      setFreeActionsLeft(nextFree);
     } else {
       setEnergy((prev) => Math.max(0, prev - 1));
     }
     pushPopup('hero', `+${gainBlock}`, 'block');
-  }, [energy, hero.guardBlock, isPaused, mods.guardBlock, oneMoreActive, phase, pushPopup]);
+  }, [
+    artifacts,
+    energy,
+    guardUsedThisTurn,
+    hero.guardBlock,
+    isPaused,
+    mods.guardBlock,
+    oneMoreActive,
+    phase,
+    pushPopup,
+  ]);
 
   const handleAllOutAttack = useCallback(() => {
     if (isPaused || phase !== 'PLAYER' || !allLivingDowned || allOutUsedThisTurn || endingRef.current) return;
     setPhase('RESOLVING');
-    setEnergy(0);
-    setOneMoreActive(false);
+    setEnergy(hasArtifact(artifacts, 'all_out_keep_ep') ? 1 : 0);
+    freeActionsLeftRef.current = 0;
+    setFreeActionsLeft(0);
     setAllOutUsedThisTurn(true);
     sfx.allOut();
     onShakeDiorama();
@@ -496,6 +616,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   }, [
     allLivingDowned,
     allOutUsedThisTurn,
+    artifacts,
     checkVictory,
     flashBanner,
     isPaused,
@@ -510,7 +631,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const handleEndTurn = useCallback(() => {
     if (isPaused || phase !== 'PLAYER' || endingRef.current) return;
     setPhase('ENEMY');
-    setOneMoreActive(false);
+    freeActionsLeftRef.current = 0;
+    setFreeActionsLeft(0);
     flashBanner('ENEMY TURN');
 
     const actingIds = enemiesRef.current
@@ -619,17 +741,37 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     // Return control to Player
     schedule(() => {
       if (endingRef.current || heroHpRef.current <= 0) return;
+      const keptBlock = hasArtifact(artifacts, 'keep_half_block')
+        ? Math.floor(heroBlockRef.current / 2)
+        : 0;
+      heroBlockRef.current = keptBlock;
       setTurn((t) => t + 1);
-      setHeroBlock(0);
+      setHeroBlock(keptBlock);
+      if (keptBlock > 0) {
+        pushPopup('hero', `+${keptBlock} KEPT`, 'block');
+      }
       setEnergy(turnMaxEnergy);
       setAllOutUsedThisTurn(false);
+      setGuardUsedThisTurn(false);
+      freeActionsLeftRef.current = 0;
+      setFreeActionsLeft(0);
       setEnemies((prev) =>
         prev.map((e) => ({ ...e, oneMoreTriggeredThisTurn: false }))
       );
       setPhase('PLAYER');
       flashBanner('PLAYER TURN');
     }, delay + 140);
-  }, [flashBanner, isPaused, onDefeat, onUpdateHp, phase, pushPopup, schedule, turnMaxEnergy]);
+  }, [
+    artifacts,
+    flashBanner,
+    isPaused,
+    onDefeat,
+    onUpdateHp,
+    phase,
+    pushPopup,
+    schedule,
+    turnMaxEnergy,
+  ]);
 
   // Keyboard shortcuts: 1-3 abilities, 4 guard, E end turn, A all-out
   useEffect(() => {
@@ -693,71 +835,113 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
   const outOfEnergyAndActions =
     phase === 'PLAYER' && energy === 0 && !oneMoreActive;
-  const guardCost = oneMoreActive ? 0 : 1;
+  const firstGuardIsFree =
+    hasArtifact(artifacts, 'first_guard_free') && !guardUsedThisTurn;
+  const guardCost = firstGuardIsFree || oneMoreActive ? 0 : 1;
   const canGuard = !isPaused && phase === 'PLAYER' && energy >= guardCost;
+  const forceFirstAttackAoe =
+    hasArtifact(artifacts, 'first_attack_aoe') && !firstAttackUsedThisBattle;
+
+  const artifactStatusBadges = useMemo<Partial<Record<ArtifactId, string>>>(() => {
+    const badges: Partial<Record<ArtifactId, string>> = {};
+    if (hasArtifact(artifacts, 'first_guard_free')) {
+      badges.first_guard_free = guardUsedThisTurn ? 'Used turn' : '0 EP ready';
+    }
+    if (hasArtifact(artifacts, 'double_one_more')) {
+      badges.double_one_more = firstOneMoreUsedThisBattle ? 'Used' : '2 free ready';
+    }
+    if (hasArtifact(artifacts, 'heal_on_knockdown')) {
+      badges.heal_on_knockdown = `${Math.max(0, 2 - knockdownHealsUsedThisBattle)}/2 left`;
+    }
+    if (hasArtifact(artifacts, 'first_attack_aoe')) {
+      badges.first_attack_aoe = firstAttackUsedThisBattle ? 'Used' : 'All ready';
+    }
+    return badges;
+  }, [
+    artifacts,
+    firstAttackUsedThisBattle,
+    firstOneMoreUsedThisBattle,
+    guardUsedThisTurn,
+    knockdownHealsUsedThisBattle,
+  ]);
 
   return (
     <div className="relative flex h-full w-full flex-col justify-between px-2 py-2 sm:px-5 sm:py-3">
       {/* Top Perimeter HUD */}
-      <div className="relative z-30 flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-2">
-        {/* Top-left compact hero plaque */}
-        <div className="paper-shadow-md flex items-center gap-2 sm:gap-2.5 border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-2 py-1 sm:px-2.5 sm:py-1.5 shrink-0">
-          <div className="h-8 w-8 sm:h-11 sm:w-11 overflow-hidden rounded-[3px] border-2 border-[#2a1f18] bg-[#efe3ca] shrink-0">
-            <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
+      <div className="relative z-30 flex flex-col gap-1">
+        <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-2">
+          {/* Top-left compact hero plaque */}
+          <div className="paper-shadow-md flex items-center gap-2 sm:gap-2.5 border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-2 py-1 sm:px-2.5 sm:py-1.5 shrink-0">
+            <div className="h-8 w-8 sm:h-11 sm:w-11 overflow-hidden rounded-[3px] border-2 border-[#2a1f18] bg-[#efe3ca] shrink-0">
+              <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
+            </div>
+            <div className="leading-tight">
+              <div className="flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#2a1f18] font-mono tabular-nums">
+                <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#c94e42] text-[#2a1f18]" />
+                <span>
+                  {heroHp}/{maxHp}
+                </span>
+              </div>
+              <div className="mt-0.5 text-[10px] sm:text-[11px] font-bold text-[#2c5e78] font-mono tabular-nums">
+                EP {energy}/{turnMaxEnergy}
+                {freeActionsLeft > 1
+                  ? ` · FREE ×${freeActionsLeft}`
+                  : oneMoreActive
+                  ? ' · FREE'
+                  : ''}
+              </div>
+            </div>
           </div>
-          <div className="leading-tight">
-            <div className="flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#2a1f18] font-mono tabular-nums">
-              <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#c94e42] text-[#2a1f18]" />
-              <span>
-                {heroHp}/{maxHp}
+
+          {/* Reserved mobile slot so Pause + Mute never overlap the stage banner */}
+          <div className="h-9 w-[82px] shrink-0 sm:hidden" aria-hidden="true" />
+
+          {/* Top-center angled kraft-paper stage banner (full second line on phones, centered on desktop) */}
+          <div className="paper-shadow-md order-3 sm:order-none w-full sm:w-auto border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-7 py-1 sm:py-1.5 text-center">
+            <div className="font-display text-xs sm:text-lg font-extrabold tracking-tight text-[#2a1f18] leading-tight truncate sm:whitespace-nowrap">
+              {stageLabel} · {areaName} · {roomTitle}
+            </div>
+            <div className="mt-0.5 flex items-center justify-center gap-2.5 sm:gap-3 text-[10px] sm:text-[11px] font-bold tracking-wide font-mono tabular-nums">
+              <span
+                className={
+                  phase === 'ENEMY' ? 'text-[#9c2d17]' : 'text-[#2c5e78]'
+                }
+              >
+                {phase === 'ENEMY'
+                  ? 'TURN: ENEMY'
+                  : freeActionsLeft > 1
+                  ? `ONE MORE ×${freeActionsLeft}!`
+                  : oneMoreActive
+                  ? 'ONE MORE!'
+                  : `TURN ${turn}`}
+              </span>
+              <span aria-hidden="true" className="text-[#a89578]">|</span>
+              <span className="inline-flex items-center gap-1 text-[#825b19]">
+                <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#e5b95c]" />
+                {gold}g
+              </span>
+              <span aria-hidden="true" className="sm:hidden text-[#a89578]">|</span>
+              <span className="sm:hidden inline-flex items-center gap-1 text-[#4a392d]">
+                <Sparkles className="h-3 w-3 text-[#a8741e]" />
+                {stickers.length}
               </span>
             </div>
-            <div className="mt-0.5 text-[10px] sm:text-[11px] font-bold text-[#2c5e78] font-mono tabular-nums">
-              EP {energy}/{turnMaxEnergy}
-              {oneMoreActive ? ' · FREE' : ''}
-            </div>
+          </div>
+
+          {/* Top-right stickers counter (keeps spacing balanced with Pause & Mute buttons) */}
+          <div className="paper-shadow-sm hidden sm:flex items-center gap-1.5 border-2 border-[#2a1f18] bg-[#efe3c8] px-2.5 py-1.5 text-[11px] font-bold text-[#4a392d] mr-24">
+            <Sparkles className="h-3.5 w-3.5 text-[#a8741e]" />
+            <span className="font-mono tabular-nums">{stickers.length}</span>
+            <span>Stickers</span>
           </div>
         </div>
 
-        {/* Reserved mobile slot so Pause + Mute never overlap the stage banner */}
-        <div className="h-9 w-[82px] shrink-0 sm:hidden" aria-hidden="true" />
-
-        {/* Top-center angled kraft-paper stage banner (full second line on phones, centered on desktop) */}
-        <div className="paper-shadow-md order-3 sm:order-none w-full sm:w-auto border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-7 py-1 sm:py-1.5 text-center">
-          <div className="font-display text-xs sm:text-lg font-extrabold tracking-tight text-[#2a1f18] leading-tight truncate sm:whitespace-nowrap">
-            {stageLabel} · {areaName} · {roomTitle}
-          </div>
-          <div className="mt-0.5 flex items-center justify-center gap-2.5 sm:gap-3 text-[10px] sm:text-[11px] font-bold tracking-wide font-mono tabular-nums">
-            <span
-              className={
-                phase === 'ENEMY' ? 'text-[#9c2d17]' : 'text-[#2c5e78]'
-              }
-            >
-              {phase === 'ENEMY'
-                ? 'TURN: ENEMY'
-                : oneMoreActive
-                ? 'ONE MORE!'
-                : `TURN ${turn}`}
-            </span>
-            <span aria-hidden="true" className="text-[#a89578]">|</span>
-            <span className="inline-flex items-center gap-1 text-[#825b19]">
-              <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#e5b95c]" />
-              {gold}g
-            </span>
-            <span aria-hidden="true" className="sm:hidden text-[#a89578]">|</span>
-            <span className="sm:hidden inline-flex items-center gap-1 text-[#4a392d]">
-              <Sparkles className="h-3 w-3 text-[#a8741e]" />
-              {stickers.length}
-            </span>
-          </div>
-        </div>
-
-        {/* Top-right stickers counter (keeps spacing balanced with Pause & Mute buttons) */}
-        <div className="paper-shadow-sm hidden sm:flex items-center gap-1.5 border-2 border-[#2a1f18] bg-[#efe3c8] px-2.5 py-1.5 text-[11px] font-bold text-[#4a392d] mr-24">
-          <Sparkles className="h-3.5 w-3.5 text-[#a8741e]" />
-          <span className="font-mono tabular-nums">{stickers.length}</span>
-          <span>Stickers</span>
-        </div>
+        {/* Owned Artifacts Bar (tap for description popover) */}
+        <ArtifactBar
+          artifactIds={artifacts}
+          compact
+          statusBadges={artifactStatusBadges}
+        />
       </div>
 
       {/* Center Stage Banner Flash */}
@@ -834,7 +1018,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             const targetEnemy =
               enemies.find((e) => e.uid === selectedEnemyUid && !e.defeated) ??
               livingEnemies[0];
-            const hitsWeakness = ab.aoe
+            const isAoeAbility = Boolean(ab.aoe || forceFirstAttackAoe);
+            const hitsWeakness = isAoeAbility
               ? livingEnemies.some((e) => e.weakness === ab.element && !e.downed)
               : Boolean(targetEnemy && targetEnemy.weakness === ab.element && !targetEnemy.downed);
             const tilt =
@@ -880,7 +1065,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
                 <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#523f31] whitespace-nowrap">
                   {dmg} {meta.label}
-                  {ab.aoe ? ' · All' : ''}
+                  {forceFirstAttackAoe && !ab.aoe
+                    ? ' · All (1st)'
+                    : ab.aoe
+                    ? ' · All'
+                    : ''}
                   {ab.bonusBlock ? ` · +${ab.bonusBlock}B` : ''}
                 </div>
               </button>
@@ -896,8 +1085,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           >
             <div className="flex w-full items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold text-[#4a5d4e]">
               <span>[4]</span>
-              <span className={oneMoreActive ? 'text-[#9c2d17]' : 'text-[#2c5e78]'}>
-                {guardCost === 0 ? 'FREE' : '1 EP'}
+              <span className={guardCost === 0 ? 'text-[#9c2d17]' : 'text-[#2c5e78]'}>
+                {firstGuardIsFree ? '0 EP (1st)' : guardCost === 0 ? 'FREE' : '1 EP'}
               </span>
             </div>
             <div className="mt-0.5 flex items-center gap-1.5">

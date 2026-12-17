@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, Heart, LogOut, Play, Save, Sparkles } from 'lucide-react';
+import { BookOpen, Coins, Heart, LogOut, Play, Save, Sparkles } from 'lucide-react';
 import { HeroDefinition } from '../game/types';
 import { HeroPortrait } from './CardArt';
 
@@ -12,6 +12,7 @@ interface PauseMenuProps {
   gold: number;
   stickerCount: number;
   onResume: () => void;
+  onOpenCompendium: () => void;
   onSaveAndQuit: () => void;
   onQuitWithoutSaving: () => void;
 }
@@ -25,6 +26,7 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
   gold,
   stickerCount,
   onResume,
+  onOpenCompendium,
   onSaveAndQuit,
   onQuitWithoutSaving,
 }) => {
@@ -84,6 +86,15 @@ export const PauseMenu: React.FC<PauseMenuProps> = ({
           >
             <Play className="h-4 w-4 fill-[#2a1f18]" />
             <span>Resume</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenCompendium}
+            className="cutout-btn flex min-h-[44px] w-full items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#efe3c8] px-5 py-2.5 font-display text-base font-extrabold text-[#2a1f18] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>Compendium</span>
           </button>
 
           <button

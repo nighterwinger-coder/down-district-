@@ -1,4 +1,5 @@
-import { SavedRun } from './types';
+import { isArtifactId } from './artifacts';
+import { ArtifactId, SavedRun } from './types';
 
 const SAVED_RUN_KEY = 'shadowbox_district_saved_run';
 
@@ -31,14 +32,22 @@ export function loadSavedRun(): SavedRun | null {
       typeof parsed.eventSnapshot.outcome === 'string'
         ? parsed.eventSnapshot
         : undefined;
-    const activeBattleKind =
-      parsed.activeBattleKind === 'NORMAL' ||
-      parsed.activeBattleKind === 'ELITE' ||
-      parsed.activeBattleKind === 'BOSS' ||
-      parsed.activeBattleKind === 'AMBUSH' ||
-      parsed.activeBattleKind === 'MINI_BOSS'
-        ? parsed.activeBattleKind
+    const parseBattleKind = (kind: unknown): SavedRun['activeBattleKind'] =>
+      kind === 'NORMAL' ||
+      kind === 'ELITE' ||
+      kind === 'BOSS' ||
+      kind === 'AMBUSH' ||
+      kind === 'MINI_BOSS'
+        ? kind
         : undefined;
+    const activeBattleKind = parseBattleKind(parsed.activeBattleKind);
+    const lastBattleKind = parseBattleKind(parsed.lastBattleKind);
+    const artifacts: ArtifactId[] = Array.isArray(parsed.artifacts)
+      ? Array.from(new Set(parsed.artifacts.filter(isArtifactId)))
+      : [];
+    const artifactDraftChoices: ArtifactId[] = Array.isArray(parsed.artifactDraftChoices)
+      ? Array.from(new Set(parsed.artifactDraftChoices.filter(isArtifactId)))
+      : [];
     return {
       ...parsed,
       areaNumber,
@@ -47,6 +56,10 @@ export function loadSavedRun(): SavedRun | null {
       pendingChoice: Boolean(parsed.pendingChoice),
       eventSnapshot,
       activeBattleKind,
+      lastBattleKind,
+      artifacts,
+      artifactDraftChoices,
+      pendingArtifactDraft: Boolean(parsed.pendingArtifactDraft),
     };
   } catch {
     return null;

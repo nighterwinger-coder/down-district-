@@ -4,6 +4,7 @@ export type ScreenState =
   | 'MAP'
   | 'BATTLE'
   | 'VICTORY_DRAFT'
+  | 'ARTIFACT_DRAFT'
   | 'AREA_CHOICE'
   | 'REST_SHOP'
   | 'EVENT'
@@ -143,6 +144,24 @@ export interface UpgradeSticker {
   effect: StickerEffect;
 }
 
+export type ArtifactId =
+  | 'first_guard_free'
+  | 'double_one_more'
+  | 'all_out_keep_ep'
+  | 'keep_half_block'
+  | 'heal_on_knockdown'
+  | 'shop_discount'
+  | 'start_first_down'
+  | 'first_attack_aoe';
+
+export interface ArtifactDefinition {
+  id: ArtifactId;
+  name: string;
+  summary: string;
+  icon: 'pass' | 'watch' | 'fuse' | 'buckle' | 'salve' | 'stamp' | 'flashbulb' | 'chalk';
+  tint: string;
+}
+
 export interface DamagePopup {
   id: string;
   targetId: 'hero' | string; // 'hero' or enemy uid
@@ -168,7 +187,12 @@ export interface BattleSnapshot {
   energy: number;
   turn: number;
   oneMoreActive: boolean;
+  freeActionsLeft?: number;
   allOutUsedThisTurn?: boolean;
+  guardUsedThisTurn?: boolean;
+  firstOneMoreUsedThisBattle?: boolean;
+  knockdownHealsUsedThisBattle?: number;
+  firstAttackUsedThisBattle?: boolean;
   selectedEnemyUid: string;
 }
 
@@ -191,18 +215,28 @@ export interface EventSnapshot {
 export interface SavedRun {
   version: 1;
   savedAt: string;
-  screen: 'MAP' | 'BATTLE' | 'VICTORY_DRAFT' | 'AREA_CHOICE' | 'REST_SHOP' | 'EVENT';
+  screen:
+    | 'MAP'
+    | 'BATTLE'
+    | 'VICTORY_DRAFT'
+    | 'ARTIFACT_DRAFT'
+    | 'AREA_CHOICE'
+    | 'REST_SHOP'
+    | 'EVENT';
   selectedHeroId: HeroDefinition['id'];
   hp: number;
   maxHp: number;
   gold: number;
   stickers: UpgradeSticker[];
+  artifacts?: ArtifactId[];
   mapNodes: MapNode[];
   currentNodeId: string;
   stats: RunStats;
   roomTitle: string;
   stageLabel: string;
   draftChoices: UpgradeSticker[];
+  artifactDraftChoices?: ArtifactId[];
+  pendingArtifactDraft?: boolean;
   shopStickers: UpgradeSticker[];
   lastBattleGold: number;
   lastBattleHeal: number;
@@ -210,6 +244,7 @@ export interface SavedRun {
   shopSnapshot?: ShopSnapshot;
   eventSnapshot?: EventSnapshot;
   activeBattleKind?: 'NORMAL' | 'ELITE' | 'BOSS' | 'AMBUSH' | 'MINI_BOSS';
+  lastBattleKind?: 'NORMAL' | 'ELITE' | 'BOSS' | 'AMBUSH' | 'MINI_BOSS';
   areaNumber?: number;
   pendingNextArea?: number;
   pendingChoice?: boolean;

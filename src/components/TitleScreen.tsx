@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, RotateCcw } from 'lucide-react';
+import { BookOpen, Play, RotateCcw } from 'lucide-react';
 import { getArea, TOTAL_AREAS_PER_RUN } from '../game/areas';
 import { HEROES } from '../game/data';
 import { SavedRun } from '../game/types';
@@ -8,6 +8,7 @@ import { EnemyIllustration, HeroPortrait } from './CardArt';
 interface TitleScreenProps {
   onStart: () => void;
   onContinueRun: () => void;
+  onOpenCompendium: () => void;
   savedRun: SavedRun | null;
   bestWins: number;
 }
@@ -15,6 +16,7 @@ interface TitleScreenProps {
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
   onContinueRun,
+  onOpenCompendium,
   savedRun,
   bestWins,
 }) => {
@@ -133,28 +135,50 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               {savedHero.name} · Area {savedStep}/{TOTAL_AREAS_PER_RUN} ({savedArea?.name ?? 'District Alley'}) · HP {savedRun.battleSnapshot?.heroHp ?? savedRun.hp}/{savedRun.maxHp} · {savedRun.gold}g
             </div>
 
-            <button
-              type="button"
-              onClick={onStart}
-              className="cutout-btn inline-flex min-h-[44px] items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#e6d7ba] px-6 py-2 font-display text-base font-extrabold text-[#2a1f18] rotate-[0.6deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span className="whitespace-nowrap">NEW RUN</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={onStart}
+                className="cutout-btn inline-flex min-h-[44px] items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#e6d7ba] px-5 py-2 font-display text-base font-extrabold text-[#2a1f18] rotate-[0.6deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span className="whitespace-nowrap">NEW RUN</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenCompendium}
+                className="cutout-btn inline-flex min-h-[44px] items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#efe3c8] px-5 py-2 font-display text-base font-extrabold text-[#2a1f18] -rotate-[0.6deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span className="whitespace-nowrap">COMPENDIUM</span>
+              </button>
+            </div>
             <p className="max-w-full text-center text-[11px] font-semibold text-[#f5ebd4] drop-shadow-[0_2px_3px_rgba(14,10,6,0.9)] sm:whitespace-nowrap">
               Starting a new run overwrites your saved run
             </p>
           </>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={onStart}
-              className="cutout-btn group inline-flex min-h-[52px] items-center justify-center gap-3 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-8 sm:px-10 py-3.5 sm:py-4 font-display text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-1 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
-            >
-              <Play className="h-6 w-6 fill-[#2a1f18] transition-transform duration-150 group-hover:translate-x-0.5" />
-              <span className="whitespace-nowrap">START</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onStart}
+                className="cutout-btn group inline-flex min-h-[52px] items-center justify-center gap-3 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-8 sm:px-10 py-3.5 sm:py-4 font-display text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-1 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+              >
+                <Play className="h-6 w-6 fill-[#2a1f18] transition-transform duration-150 group-hover:translate-x-0.5" />
+                <span className="whitespace-nowrap">START</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenCompendium}
+                className="cutout-btn inline-flex min-h-[48px] items-center justify-center gap-2 border-[3px] border-[#2a1f18] bg-[#efe3c8] px-6 py-3 font-display text-lg font-extrabold text-[#2a1f18] rotate-[0.8deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+              >
+                <BookOpen className="h-5 w-5" />
+                <span className="whitespace-nowrap">COMPENDIUM</span>
+              </button>
+            </div>
 
             {/* Single flat control-hint line on wider screens, wraps cleanly on phones */}
             <p className="max-w-full text-center text-xs sm:text-sm font-medium text-[#f5ebd4] drop-shadow-[0_2px_3px_rgba(14,10,6,0.9)] sm:whitespace-nowrap">

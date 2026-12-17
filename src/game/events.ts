@@ -367,6 +367,11 @@ export function resolveEventChoice(
     const idx = Math.floor(rng() * state.stickers.length);
     lostSticker = state.stickers[idx] ?? state.stickers[0];
     summaryParts.push(`Lost ${lostSticker.name}`);
+    if (lostSticker.effect.maxHp) {
+      maxHp = Math.max(1, maxHp - lostSticker.effect.maxHp);
+      hp = Math.max(1, Math.min(maxHp, hp));
+      summaryParts.push(`-${lostSticker.effect.maxHp} Max HP`);
+    }
   }
 
   // Apply rewards
@@ -385,9 +390,7 @@ export function resolveEventChoice(
   }
 
   if (choice.reward?.gainRareSticker || choice.reward?.gainRandomSticker) {
-    const excludedIds = new Set(
-      state.stickers.filter((s) => s.id !== lostSticker?.id).map((s) => s.id)
-    );
+    const excludedIds = new Set(state.stickers.map((s) => s.id));
     const wantRare = Boolean(choice.reward.gainRareSticker);
     let candidates = stickerPool.filter(
       (s) => !excludedIds.has(s.id) && (!wantRare || s.rarity === 'RARE')
@@ -396,7 +399,12 @@ export function resolveEventChoice(
       candidates = stickerPool.filter((s) => !excludedIds.has(s.id));
     }
     if (candidates.length === 0) {
-      candidates = stickerPool.filter((s) => !wantRare || s.rarity === 'RARE');
+      candidates = stickerPool.filter(
+        (s) => s.id !== lostSticker?.id && (!wantRare || s.rarity === 'RARE')
+      );
+    }
+    if (candidates.length === 0) {
+      candidates = stickerPool.filter((s) => s.id !== lostSticker?.id);
     }
     if (candidates.length === 0) {
       candidates = stickerPool;
