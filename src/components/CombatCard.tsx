@@ -15,14 +15,14 @@ const FloatingPopups: React.FC<FloatingPopupsProps> = ({ popups }) => (
         return (
           <div
             key={p.id}
-            className="animate-damage-float pointer-events-none absolute top-4 z-40 flex flex-col items-center"
+            className="animate-damage-float pointer-events-none absolute top-2 z-40 flex flex-col items-center"
             style={{ left: `calc(50% + ${p.offsetX}px)` }}
           >
             {/* Spiky paper sunburst badge */}
-            <div className="relative flex flex-col items-center justify-center px-5 py-2.5">
+            <div className="relative flex flex-col items-center justify-center px-3.5 py-2">
               <svg
                 viewBox="0 0 160 110"
-                className="absolute inset-0 h-full w-full drop-shadow-[0_4px_0_rgba(42,31,24,0.45)]"
+                className="absolute inset-0 h-full w-full drop-shadow-[0_3px_0_rgba(42,31,24,0.45)]"
                 aria-hidden="true"
               >
                 <polygon
@@ -33,11 +33,11 @@ const FloatingPopups: React.FC<FloatingPopupsProps> = ({ popups }) => (
                   strokeLinejoin="round"
                 />
               </svg>
-              <span className="relative font-display text-2xl font-extrabold leading-none text-[#7c1d15] tabular-nums drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
+              <span className="relative font-display text-lg sm:text-xl font-extrabold leading-none text-[#7c1d15] tabular-nums drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
                 {p.text}
               </span>
               {p.subtext && (
-                <span className="relative mt-0.5 text-[10px] font-extrabold tracking-wider text-[#2a1f18]">
+                <span className="relative mt-0.5 text-[8px] sm:text-[9px] font-extrabold tracking-wider text-[#2a1f18]">
                   {p.subtext}
                 </span>
               )}
@@ -50,10 +50,10 @@ const FloatingPopups: React.FC<FloatingPopupsProps> = ({ popups }) => (
         return (
           <div
             key={p.id}
-            className="animate-ribbon-pop pointer-events-none absolute -top-10 z-50 whitespace-nowrap"
+            className="animate-ribbon-pop pointer-events-none absolute -top-8 z-50 whitespace-nowrap"
             style={{ left: `calc(50% + ${p.offsetX}px)` }}
           >
-            <div className="paper-shadow-md border-2 border-[#2a1f18] bg-[#f4cb58] px-4 py-1 text-sm font-extrabold tracking-wide text-[#2a1f18] -rotate-2">
+            <div className="paper-shadow-md border-2 border-[#2a1f18] bg-[#f4cb58] px-3 py-0.5 text-xs font-extrabold tracking-wide text-[#2a1f18] -rotate-2">
               {p.text}
             </div>
           </div>
@@ -70,11 +70,11 @@ const FloatingPopups: React.FC<FloatingPopupsProps> = ({ popups }) => (
       return (
         <div
           key={p.id}
-          className="animate-damage-float pointer-events-none absolute top-10 z-40"
+          className="animate-damage-float pointer-events-none absolute top-6 z-40"
           style={{ left: `calc(50% + ${p.offsetX}px)` }}
         >
           <div
-            className={`paper-shadow-sm border-2 px-3 py-1 font-mono text-lg font-bold tabular-nums leading-none ${colorMap[p.variant]}`}
+            className={`paper-shadow-sm border-2 px-2.5 py-0.5 font-mono text-sm sm:text-base font-bold tabular-nums leading-none ${colorMap[p.variant]}`}
           >
             {p.text}
           </div>
@@ -116,29 +116,34 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
   const hpPct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
 
   return (
-    <div className="relative flex flex-row-reverse sm:flex-col items-center gap-3 sm:gap-0">
-      {/* Turn indicator / HP & EP bar (beside card on phones, above card on desktop) */}
-      <div className="sm:mb-2 flex items-center gap-2">
-        <div className="flex flex-col items-start paper-shadow-sm bg-[#f5ecd7] border-2 border-[#2a1f18] px-2.5 py-1.5 sm:px-3 min-w-[132px] sm:min-w-[168px]">
-          <div className="flex w-full items-center justify-between gap-2 sm:gap-3 text-[11px] font-bold text-[#2a1f18]">
+    <div className="relative flex flex-row-reverse sm:flex-col items-center gap-2.5 sm:gap-0">
+      {/* Compact Hero HP & EP bar (beside card on phones, above card on desktop) */}
+      <div className="sm:mb-1.5 flex items-center">
+        <div className="flex flex-col items-start paper-shadow-sm bg-[#f5ecd7] border-[1.5px] sm:border-2 border-[#2a1f18] px-2 py-1 min-w-[112px] sm:w-[116px] md:w-[144px]">
+          <div className="flex w-full items-center justify-between gap-2 text-[9px] sm:text-[10px] font-bold text-[#2a1f18] leading-none">
             <span>HP</span>
             <span className="font-mono tabular-nums">
               {hp}/{maxHp}
             </span>
           </div>
-          <div className="mt-1 h-2 sm:h-2.5 w-full overflow-hidden border border-[#2a1f18] bg-[#40342b]">
+          <div className="mt-1 h-1.5 sm:h-2 w-full overflow-hidden border border-[#2a1f18] bg-[#40342b]">
             <div
               className="h-full bg-[#629659] transition-transform duration-200 origin-left"
               style={{ transform: `scaleX(${hpPct / 100})` }}
             />
           </div>
-          <div className="mt-1.5 flex w-full items-center justify-between gap-1.5">
-            <div className="flex items-center gap-1" aria-label={`Energy ${energy} of ${maxEnergy}`}>
-              <span className="mr-0.5 sm:mr-1 text-[10px] font-bold text-[#594638]">EP</span>
+          <div className="mt-1 flex w-full items-center justify-between gap-1">
+            <div
+              className="flex items-center gap-0.5 sm:gap-1"
+              aria-label={`Energy ${energy} of ${maxEnergy}`}
+            >
+              <span className="mr-0.5 text-[8px] sm:text-[9px] font-bold text-[#594638]">
+                EP
+              </span>
               {Array.from({ length: Math.max(maxEnergy, energy) }).map((_, i) => (
                 <span
                   key={i}
-                  className={`h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full border-[1.5px] border-[#2a1f18] transition-colors ${
+                  className={`h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full border border-[#2a1f18] transition-colors ${
                     i < energy
                       ? oneMoreActive
                         ? 'bg-[#f4cb58]'
@@ -149,8 +154,8 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
               ))}
             </div>
             {block > 0 && (
-              <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-bold text-[#2c4f69] tabular-nums">
-                <Shield className="h-3.5 w-3.5 fill-[#d3e2ec]" />
+              <span className="inline-flex items-center gap-0.5 font-mono text-[9px] sm:text-[10px] font-bold text-[#2c4f69] tabular-nums leading-none">
+                <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3 fill-[#d3e2ec]" />
                 {block}
               </span>
             )}
@@ -158,13 +163,19 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
         </div>
       </div>
 
-      {/* Floating tarot hero card */}
+      {/* Upright grounded tarot hero card */}
       <div
         key={`hero-${lastAnim}-${lungeKey}-${hitKey}-${guardKey}`}
         className="relative"
       >
+        {/* Soft oval shadow directly beneath bottom edge */}
         <div
-          className={`relative ${
+          aria-hidden="true"
+          className="card-ground-shadow pointer-events-none absolute left-1/2 -bottom-1.5 sm:-bottom-2 -translate-x-1/2 z-0 h-2.5 sm:h-3.5 w-[110%] opacity-85"
+        />
+
+        <div
+          className={`relative z-10 ${
             lastAnim === 'lunge'
               ? 'animate-lunge-hero'
               : lastAnim === 'hit'
@@ -175,31 +186,34 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
           }`}
         >
           <div
-            className={`animate-float-hero card-paper-hero paper-shadow-lg relative w-[104px] sm:w-[196px] md:w-[212px] aspect-[3/3.8] sm:aspect-[3/4.1] rounded-[6px] border-[2.5px] sm:border-[3px] border-[#2a1f18] p-1.5 sm:p-2.5 ${
-              oneMoreActive ? 'ring-4 ring-[#f4cb58]' : ''
+            className={`card-paper-hero paper-shadow-lg relative h-[clamp(78px,12.6dvh,104px)] sm:h-[clamp(138px,24dvh,188px)] w-auto aspect-[3/4] rounded-[5px] sm:rounded-[6px] border-[2px] sm:border-[2.5px] border-[#2a1f18] p-1 sm:p-1.5 ${
+              oneMoreActive ? 'ring-3 sm:ring-4 ring-[#f4cb58]' : ''
             }`}
           >
             {/* Double tarot inner border */}
-            <div className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94] ${hero.id === 'mina' ? 'bg-[#f4ebd3]' : 'bg-[#efe3ca]'}`}>
+            <div
+              className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94] ${
+                hero.id === 'mina' ? 'bg-[#f4ebd3]' : 'bg-[#efe3ca]'
+              }`}
+            >
               <div className="relative flex-1 overflow-hidden">
                 <HeroPortrait
                   heroId={hero.id}
                   fit={hero.id === 'mina' ? 'contain' : 'cover'}
                   className="h-full w-full"
                 />
-                {/* Subtle corner star emblems */}
-                <span className="absolute left-1 top-1 sm:left-1.5 sm:top-1.5 text-[9px] sm:text-[11px] font-bold text-[#3f6a86]">
+                <span className="absolute left-1 top-0.5 text-[7px] sm:text-[9px] font-bold text-[#3f6a86]">
                   ✦
                 </span>
-                <span className="absolute right-1 top-1 sm:right-1.5 sm:top-1.5 text-[9px] sm:text-[11px] font-bold text-[#3f6a86]">
+                <span className="absolute right-1 top-0.5 text-[7px] sm:text-[9px] font-bold text-[#3f6a86]">
                   ✦
                 </span>
               </div>
-              <div className="border-t-[1.5px] border-[#597d94] bg-[#f7eed8] px-1 sm:px-2 py-0.5 sm:py-1 text-center">
-                <div className="font-display text-[10px] sm:text-sm font-bold leading-tight text-[#2a1f18] truncate">
+              <div className="border-t-[1.5px] border-[#597d94] bg-[#f7eed8] px-1 py-0.5 text-center">
+                <div className="font-display text-[8.5px] sm:text-xs font-bold leading-tight text-[#2a1f18] truncate">
                   {hero.name}
                 </div>
-                <div className="hidden sm:block text-[10px] font-medium text-[#594638] leading-tight">
+                <div className="hidden sm:block text-[8.5px] font-medium text-[#594638] leading-tight truncate">
                   {hero.title}
                 </div>
               </div>
@@ -207,26 +221,20 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
 
             {/* Active ONE MORE ribbon on hero card */}
             {oneMoreActive && (
-              <div className="paper-shadow-sm absolute -right-3 sm:-right-5 top-2 sm:top-5 z-30 border-2 border-[#2a1f18] bg-[#f4cb58] px-1.5 sm:px-2.5 py-0.5 text-[9px] sm:text-[11px] font-extrabold tracking-wide text-[#2a1f18] rotate-6 whitespace-nowrap">
+              <div className="paper-shadow-sm absolute -right-2 sm:-right-3 -top-1.5 sm:top-2 z-30 border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#f4cb58] px-1 sm:px-2 py-0.5 text-[7.5px] sm:text-[9px] font-extrabold tracking-wide text-[#2a1f18] rotate-6 whitespace-nowrap">
                 ONE MORE!
               </div>
             )}
 
             {/* Shield overlay crest when defending */}
             {block > 0 && (
-              <div className="paper-shadow-sm absolute -left-2.5 sm:-left-4 bottom-5 sm:bottom-8 z-30 flex items-center gap-0.5 sm:gap-1 border-2 border-[#2a1f18] bg-[#3f6a86] px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-bold text-[#f7f2e4] font-mono tabular-nums -rotate-6">
-                <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+              <div className="paper-shadow-sm absolute -left-2 sm:-left-3 bottom-3 sm:bottom-5 z-30 flex items-center gap-0.5 border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#3f6a86] px-1 sm:px-1.5 py-0.5 text-[8.5px] sm:text-[10px] font-bold text-[#f7f2e4] font-mono tabular-nums -rotate-6">
+                <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                 {block}
               </div>
             )}
           </div>
         </div>
-
-        {/* Soft ground shadow beneath floating hero card */}
-        <div
-          aria-hidden="true"
-          className="card-ground-shadow animate-shadow-hero pointer-events-none mx-auto mt-1 sm:mt-2.5 h-2.5 sm:h-4 w-[78%] sm:w-[82%]"
-        />
       </div>
 
       <FloatingPopups popups={popups} />
@@ -234,22 +242,90 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
   );
 };
 
+function getDepthVars(index: number, total: number): {
+  mobY: string;
+  mobScale: string;
+  deskY: string;
+  deskScale: string;
+  zIndex: number;
+} {
+  if (total <= 1) {
+    return {
+      mobY: '0px',
+      mobScale: '1',
+      deskY: '-16px',
+      deskScale: '0.96',
+      zIndex: 4,
+    };
+  }
+  if (total === 2) {
+    return index === 0
+      ? { mobY: '0px', mobScale: '1', deskY: '0px', deskScale: '1', zIndex: 5 }
+      : {
+          mobY: '-10px',
+          mobScale: '0.92',
+          deskY: '-34px',
+          deskScale: '0.90',
+          zIndex: 3,
+        };
+  }
+  if (total === 3) {
+    const slots = [
+      { mobY: '-2px', mobScale: '0.91', deskY: '0px', deskScale: '1', zIndex: 6 },
+      {
+        mobY: '-8px',
+        mobScale: '0.89',
+        deskY: '-40px',
+        deskScale: '0.88',
+        zIndex: 3,
+      },
+      { mobY: '0px', mobScale: '1', deskY: '-18px', deskScale: '0.95', zIndex: 5 },
+    ];
+    return slots[index % slots.length];
+  }
+
+  // 4+ enemies: alternating foreground/background stagger
+  const slots = [
+    { mobY: '-2px', mobScale: '0.92', deskY: '0px', deskScale: '1', zIndex: 6 },
+    {
+      mobY: '-8px',
+      mobScale: '0.89',
+      deskY: '-42px',
+      deskScale: '0.87',
+      zIndex: 3,
+    },
+    { mobY: '0px', mobScale: '1', deskY: '-16px', deskScale: '0.95', zIndex: 5 },
+    {
+      mobY: '-4px',
+      mobScale: '0.96',
+      deskY: '-48px',
+      deskScale: '0.85',
+      zIndex: 2,
+    },
+  ];
+  return slots[index % slots.length];
+}
+
 interface EnemyCombatCardProps {
   enemy: EnemyInstance;
   index: number;
+  totalEnemies: number;
   selected: boolean;
   canTarget: boolean;
   onSelect: () => void;
   popups: DamagePopup[];
+  className?: string;
 }
 
 export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
   enemy,
   index,
+  totalEnemies,
   selected,
   canTarget,
   onSelect,
   popups,
+  className = '',
 }) => {
   const hpPct = Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100));
   const intent = enemy.intents[enemy.intentIndex % enemy.intents.length];
@@ -264,27 +340,50 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
   const intentNumber = hasDamage ? damageText : `+${intent.block ?? 0}`;
 
   const isBoss = enemy.tier === 'BOSS';
+  const depth = getDepthVars(index, totalEnemies);
 
   return (
     <div
-      className={`relative flex flex-col items-center transition-opacity duration-200 ${
+      style={
+        {
+          '--mob-y': depth.mobY,
+          '--mob-scale': depth.mobScale,
+          '--desk-y': depth.deskY,
+          '--desk-scale': depth.deskScale,
+          zIndex: selected ? 15 : depth.zIndex,
+        } as React.CSSProperties
+      }
+      className={`enemy-depth-slot relative flex flex-col items-center transition-opacity duration-200 ${
         enemy.defeated ? 'pointer-events-none animate-card-defeat' : ''
-      }`}
+      } ${className}`}
     >
-      {/* Enemy HP Bar */}
+      {/* Target selection chevron above HP bar */}
+      {selected && !enemy.defeated && (
+        <div className="pointer-events-none absolute -top-4 sm:-top-5 left-1/2 z-30 -translate-x-1/2">
+          <div className="paper-shadow-sm border-[1.5px] border-[#2a1f18] bg-[#f4cb58] px-1 sm:px-1.5 py-[1px] text-[7px] sm:text-[8.5px] font-extrabold text-[#2a1f18] whitespace-nowrap leading-none">
+            TARGET ▼
+          </div>
+        </div>
+      )}
+
+      {/* Scaled Enemy HP Bar */}
       <div className="mb-1.5 sm:mb-2 flex flex-col items-center w-full">
         <div
-          className={`paper-shadow-sm border-2 border-[#2a1f18] bg-[#f4ece0] px-1.5 sm:px-2.5 py-0.5 sm:py-1 ${
-            isBoss ? 'w-[106px] sm:w-auto sm:min-w-[178px]' : 'w-[92px] sm:w-auto sm:min-w-[138px]'
+          className={`paper-shadow-sm border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#f4ece0] px-1.5 py-0.5 ${
+            isBoss
+              ? 'w-[86px] sm:w-[114px] md:w-[144px]'
+              : 'w-[76px] sm:w-[102px] md:w-[128px]'
           }`}
         >
-          <div className="flex items-center justify-between gap-1 sm:gap-2 text-[9px] sm:text-[11px] font-bold text-[#2a1f18]">
-            <span className="truncate max-w-[54px] sm:max-w-[100px]">{enemy.name}</span>
-            <span className="font-mono tabular-nums text-[8px] sm:text-[10px] shrink-0">
+          <div className="flex items-center justify-between gap-1 text-[7.5px] sm:text-[9.5px] font-bold text-[#2a1f18] leading-tight">
+            <span className="truncate max-w-[44px] sm:max-w-[78px]">
+              {enemy.name}
+            </span>
+            <span className="font-mono tabular-nums text-[7px] sm:text-[9px] shrink-0">
               {enemy.hp}/{enemy.maxHp}
             </span>
           </div>
-          <div className="mt-0.5 sm:mt-1 h-1.5 sm:h-2 w-full overflow-hidden border border-[#2a1f18] bg-[#3f343c]">
+          <div className="mt-0.5 h-1 sm:h-1.5 w-full overflow-hidden border border-[#2a1f18] bg-[#3f343c]">
             <div
               className="h-full bg-[#b83b32] transition-transform duration-200 origin-left"
               style={{ transform: `scaleX(${hpPct / 100})` }}
@@ -293,29 +392,32 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
         </div>
       </div>
 
-      {/* Clickable Enemy Card Container */}
+      {/* Clickable Upright Enemy Card Container */}
       <button
         type="button"
         onClick={onSelect}
         disabled={!canTarget || enemy.defeated}
         aria-label={`Target ${enemy.name}, ${enemy.hp} HP, weak to ${enemy.weakness}`}
-        className={`group relative text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] rounded-[6px] ${
+        className={`group relative text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] rounded-[5px] sm:rounded-[6px] ${
           canTarget && !enemy.defeated ? 'cursor-pointer' : 'cursor-default'
         }`}
       >
-        {/* Target selection chevron */}
-        {selected && !enemy.defeated && (
-          <div className="pointer-events-none absolute -top-6 sm:-top-9 left-1/2 z-30 -translate-x-1/2">
-            <div className="paper-shadow-sm border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#f4cb58] px-1.5 sm:px-2 py-[1px] sm:py-0.5 text-[8px] sm:text-[10px] font-extrabold text-[#2a1f18] whitespace-nowrap">
-              TARGET ▼
-            </div>
-          </div>
-        )}
+        {/* Soft oval shadow directly beneath card's bottom edge */}
+        <div
+          aria-hidden="true"
+          className={`card-ground-shadow pointer-events-none absolute left-1/2 -bottom-1.5 sm:-bottom-2 -translate-x-1/2 z-0 h-2 sm:h-3 transition-all duration-300 ${
+            enemy.defeated
+              ? 'w-[40%] opacity-0'
+              : enemy.downed
+              ? 'w-[116%] opacity-75 scale-y-110'
+              : 'w-[108%] opacity-85'
+          }`}
+        />
 
         {/* Outer animation wrapper for lunge / shake */}
         <div
           key={`en-${enemy.lastAnim ?? 'idle'}-${enemy.lungeAnimKey}-${enemy.hitAnimKey}-${enemy.guardAnimKey}`}
-          className={`${
+          className={`relative z-10 ${
             enemy.lastAnim === 'lunge'
               ? 'animate-lunge-enemy'
               : enemy.lastAnim === 'hit'
@@ -325,20 +427,18 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
               : ''
           }`}
         >
-          {/* Card body with idle float OR knocked-down flat tilt */}
+          {/* Upright card body (no floating/bobbing) */}
           <div
-            className={`card-paper-enemy paper-shadow-lg relative rounded-[6px] border-[2.5px] sm:border-[3px] p-1 sm:p-2 transition-all duration-150 ${
+            className={`card-paper-enemy paper-shadow-lg relative w-auto aspect-[3/4] rounded-[5px] sm:rounded-[6px] border-[2px] sm:border-[2.5px] p-1 sm:p-1.5 transition-all duration-150 ${
               isBoss
-                ? 'w-[106px] sm:w-[196px] md:w-[214px] aspect-[3/3.7] sm:aspect-[3/4.05]'
-                : 'w-[92px] sm:w-[162px] md:w-[176px] aspect-[3/3.7] sm:aspect-[3/4.05]'
+                ? 'h-[clamp(78px,12.4dvh,102px)] sm:h-[clamp(138px,24dvh,188px)]'
+                : 'h-[clamp(70px,11.2dvh,92px)] sm:h-[clamp(124px,22dvh,172px)]'
             } ${
               enemy.downed
                 ? 'card-down-state border-[#594638]'
                 : selected
-                ? 'border-[#e3a73b] ring-2 sm:ring-4 ring-[#f4cb58]/60 ' +
-                  (index % 2 === 0 ? 'animate-float-enemy' : 'animate-float-enemy-alt')
-                : 'border-[#2a1f18] hover:border-[#d99d3b] ' +
-                  (index % 2 === 0 ? 'animate-float-enemy' : 'animate-float-enemy-alt')
+                ? 'border-[#e3a73b] ring-2 sm:ring-3 ring-[#f4cb58]/70'
+                : 'border-[#2a1f18] hover:border-[#d99d3b]'
             }`}
           >
             {/* Inner decorative tarot frame */}
@@ -349,26 +449,32 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             >
               <div
                 className={`relative flex-1 flex items-center justify-center overflow-hidden ${
-                  enemy.artId === 'alley_imp' ? 'p-0' : 'p-0.5 sm:p-1'
+                  enemy.artId === 'alley_imp' ? 'p-0' : 'p-0.5'
                 }`}
               >
-                <EnemyIllustration artId={enemy.artId} className="h-full w-full object-contain" />
+                <EnemyIllustration
+                  artId={enemy.artId}
+                  className="h-full w-full object-contain"
+                />
                 {enemy.defeated && (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#1e1522]/45">
-                    <Skull className="h-8 w-8 sm:h-12 sm:w-12 text-[#f3e9d4]" />
+                    <Skull className="h-6 w-6 sm:h-9 sm:w-9 text-[#f3e9d4]" />
                   </div>
                 )}
               </div>
 
               {/* Weakness strip anchored at bottom of card */}
               <div
-                className="flex items-center justify-center gap-0.5 sm:gap-1 border-t-[1.5px] border-[#2a1f18] px-0.5 sm:px-1.5 py-0.5 sm:py-1 text-[8px] sm:text-[10px] md:text-[11px] font-extrabold tracking-tight sm:tracking-wide whitespace-nowrap"
+                className="flex items-center justify-center gap-0.5 border-t-[1.5px] border-[#2a1f18] px-0.5 sm:px-1 py-0.5 text-[7px] sm:text-[9px] font-extrabold tracking-tight whitespace-nowrap leading-none"
                 style={{
                   backgroundColor: weakMeta.bg,
                   color: weakMeta.color,
                 }}
               >
-                <ElementIcon element={enemy.weakness} className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <ElementIcon
+                  element={enemy.weakness}
+                  className="h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0"
+                />
                 <span>
                   <span className="hidden sm:inline">WEAK: </span>
                   {weakMeta.label}
@@ -376,10 +482,10 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
               </div>
             </div>
 
-            {/* Intent Pennant badge at top-left (only when standing) */}
+            {/* Scaled Intent Pennant badge at top-left (only when standing) */}
             {!enemy.downed && !enemy.defeated && (
               <div
-                className={`paper-shadow-sm absolute -left-2 -top-2 sm:-left-3 sm:-top-3 z-20 flex flex-col items-center border-[1.5px] sm:border-2 border-[#2a1f18] px-1 sm:px-2 py-0.5 sm:py-1 leading-none ${
+                className={`paper-shadow-sm absolute -left-1.5 -top-1.5 sm:-left-2 sm:-top-2 z-20 flex flex-col items-center border-[1.5px] border-[#2a1f18] px-1 sm:px-1.5 py-0.5 leading-none ${
                   intent.kind === 'DEFEND_BUFF'
                     ? 'bg-[#3f6a86] text-[#f5f0e2]'
                     : intent.kind === 'HEAVY'
@@ -388,18 +494,19 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
                 }`}
               >
                 {hasBlock && hasDamage ? (
-                  <div className="flex flex-col items-center gap-0.5 font-mono text-[9px] sm:text-xs font-extrabold tabular-nums">
-                    <span className="flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
-                      <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />+{intent.block}
+                  <div className="flex flex-col items-center gap-0.5 font-mono text-[8px] sm:text-[10px] font-extrabold tabular-nums">
+                    <span className="flex items-center gap-0.5 whitespace-nowrap">
+                      <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0" />
+                      +{intent.block}
                     </span>
-                    <span className="flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
-                      <Sword className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
+                    <span className="flex items-center gap-0.5 whitespace-nowrap">
+                      <Sword className="h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0" />
                       {damageText}
                     </span>
                   </div>
                 ) : (
                   <>
-                    <span className="flex items-center gap-0.5 sm:gap-1 text-[7px] sm:text-[9px] font-bold tracking-wider uppercase">
+                    <span className="flex items-center gap-0.5 text-[6.5px] sm:text-[7.5px] font-bold tracking-wider uppercase">
                       {hasBlock ? (
                         <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
                       ) : (
@@ -407,7 +514,7 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
                       )}
                       {hasBlock ? 'GUARD' : 'ATK'}
                     </span>
-                    <span className="mt-0.5 font-mono text-[11px] sm:text-sm font-extrabold tabular-nums">
+                    <span className="mt-0.5 font-mono text-[9.5px] sm:text-xs font-extrabold tabular-nums">
                       {intentNumber}
                     </span>
                   </>
@@ -417,8 +524,8 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
 
             {/* Enemy block badge */}
             {enemy.block > 0 && !enemy.defeated && (
-              <div className="paper-shadow-sm absolute -right-1.5 -top-2 sm:-right-2.5 sm:-top-2.5 z-20 flex items-center gap-0.5 border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#3f6a86] px-1 sm:px-1.5 py-0.5 font-mono text-[9px] sm:text-[11px] font-bold text-[#f7f2e4] tabular-nums">
-                <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+              <div className="paper-shadow-sm absolute -right-1.5 -top-1.5 z-20 flex items-center gap-0.5 border-[1.5px] border-[#2a1f18] bg-[#3f6a86] px-1 py-0.5 font-mono text-[8px] sm:text-[10px] font-bold text-[#f7f2e4] tabular-nums leading-none">
+                <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
                 {enemy.block}
               </div>
             )}
@@ -426,8 +533,10 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             {/* Tier ribbon for Elite / Boss */}
             {enemy.tier !== 'NORMAL' && (
               <div
-                className={`paper-shadow-sm absolute -right-1 sm:-right-2 bottom-6 sm:bottom-9 z-20 border-[1.5px] sm:border-2 border-[#2a1f18] px-1 sm:px-1.5 py-0.5 text-[7px] sm:text-[9px] font-extrabold tracking-wider ${
-                  isBoss ? 'bg-[#d99b38] text-[#2a1f18]' : 'bg-[#6b4275] text-[#f7edf9]'
+                className={`paper-shadow-sm absolute -right-1 bottom-4 sm:bottom-6 z-20 border-[1.5px] border-[#2a1f18] px-1 py-0.5 text-[6.5px] sm:text-[8px] font-extrabold tracking-wider leading-none ${
+                  isBoss
+                    ? 'bg-[#d99b38] text-[#2a1f18]'
+                    : 'bg-[#6b4275] text-[#f7edf9]'
                 }`}
               >
                 {enemy.tier}
@@ -440,32 +549,19 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
         {enemy.downed && !enemy.defeated && (
           <>
             <div className="pointer-events-none absolute -top-2 left-1/2 z-30 -translate-x-1/2">
-              <div className="animate-dizzy-orbit relative h-9 w-9 sm:h-12 sm:w-12">
-                <Star className="absolute left-0 top-1 h-3 w-3 sm:h-4 sm:w-4 fill-[#f5c84c] text-[#2a1f18]" />
-                <Star className="absolute right-0 top-2 h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 fill-[#f5e396] text-[#2a1f18]" />
-                <Star className="absolute bottom-0 left-3 h-2.5 w-2.5 sm:h-3.5 sm:w-3.5 fill-[#f5c84c] text-[#2a1f18]" />
+              <div className="animate-dizzy-orbit relative h-7 w-7 sm:h-9 sm:w-9">
+                <Star className="absolute left-0 top-1 h-2.5 w-2.5 sm:h-3 sm:w-3 fill-[#f5c84c] text-[#2a1f18]" />
+                <Star className="absolute right-0 top-1.5 h-2 w-2 sm:h-2.5 sm:w-2.5 fill-[#f5e396] text-[#2a1f18]" />
+                <Star className="absolute bottom-0 left-2.5 h-2 w-2 sm:h-2.5 sm:w-2.5 fill-[#f5c84c] text-[#2a1f18]" />
               </div>
             </div>
             <div className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 -rotate-6">
-              <div className="paper-shadow-md border-2 border-[#2a1f18] bg-[#f4cb58] px-2 sm:px-3 py-0.5 sm:py-1 font-display text-xs sm:text-base font-extrabold tracking-wide text-[#2a1f18] whitespace-nowrap">
+              <div className="paper-shadow-md border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#f4cb58] px-1.5 sm:px-2.5 py-0.5 font-display text-[10px] sm:text-sm font-extrabold tracking-wide text-[#2a1f18] whitespace-nowrap">
                 DOWN!
               </div>
             </div>
           </>
         )}
-        {/* Soft ground shadow beneath floating enemy card */}
-        <div
-          aria-hidden="true"
-          className={`card-ground-shadow pointer-events-none mx-auto mt-1 sm:mt-2.5 h-2.5 sm:h-4 transition-all duration-300 ${
-            enemy.defeated
-              ? 'w-[40%] opacity-0'
-              : enemy.downed
-              ? 'w-[96%] opacity-70 scale-y-110'
-              : index % 2 === 0
-              ? 'w-[80%] animate-shadow-enemy'
-              : 'w-[80%] animate-shadow-enemy-alt'
-          }`}
-        />
       </button>
 
       <FloatingPopups popups={popups} />

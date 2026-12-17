@@ -353,7 +353,7 @@ export const WebMap: React.FC<WebMapProps> = ({
       </div>
 
       {/* Bottom Owned Artifacts & Passive Stickers Trays */}
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5 min-w-0">
         <ArtifactBar artifactIds={artifacts} />
 
         <div className="paper-shadow-sm flex items-center gap-3 border-2 border-[#2a1f18] bg-[#efe3c8] px-3 py-1.5 overflow-x-auto">

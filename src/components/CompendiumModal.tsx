@@ -116,9 +116,9 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="District Compendium"
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1b120d]/75 p-2 sm:p-5"
+      className="absolute inset-0 z-[70] flex items-center justify-center bg-[#1b120d]/75 p-2 sm:p-4"
     >
-      <div className="paper-grain paper-shadow-lg relative flex max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)] w-full max-w-[940px] flex-col overflow-hidden rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f3e9d4]">
+      <div className="paper-grain paper-shadow-lg relative flex max-h-full w-full max-w-[940px] flex-col overflow-hidden rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f3e9d4]">
         {/* Header */}
         <div className="flex items-center justify-between gap-2 border-b-[2.5px] border-[#2a1f18] bg-[#e9dcc2] px-3 py-2.5 sm:px-5 sm:py-3">
           <div className="flex items-center gap-2.5 min-w-0">

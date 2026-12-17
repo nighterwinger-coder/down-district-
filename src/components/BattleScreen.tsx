@@ -497,16 +497,29 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             firstOneMoreUsedRef.current = true;
             setFirstOneMoreUsedThisBattle(true);
           }
-          const updatedFree = Math.max(freeActionsLeftRef.current, granted);
+          const previousFree = freeActionsLeftRef.current;
+          const updatedFree = previousFree + granted;
           freeActionsLeftRef.current = updatedFree;
           setFreeActionsLeft(updatedFree);
           onStatEvent('onemore');
           if (granted === 2) {
-            flashBanner('ONE MORE! 2 FREE ACTIONS');
+            flashBanner(
+              previousFree > 0
+                ? 'ONE MORE! +2 FREE ACTIONS'
+                : 'ONE MORE! 2 FREE ACTIONS'
+            );
             pushPopup('hero', 'ONE MORE ×2!', 'one-more');
           } else {
-            flashBanner('ONE MORE! FREE ACTION');
-            pushPopup('hero', 'ONE MORE!', 'one-more');
+            flashBanner(
+              previousFree > 0
+                ? 'ONE MORE! +1 FREE ACTION'
+                : 'ONE MORE! FREE ACTION'
+            );
+            pushPopup(
+              'hero',
+              previousFree > 0 ? 'ONE MORE +1!' : 'ONE MORE!',
+              'one-more'
+            );
           }
         }
 
@@ -850,8 +863,22 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     if (hasArtifact(artifacts, 'double_one_more')) {
       badges.double_one_more = firstOneMoreUsedThisBattle ? 'Used' : '2 free ready';
     }
+    if (hasArtifact(artifacts, 'all_out_keep_ep')) {
+      badges.all_out_keep_ep = 'Active (keeps 1 EP)';
+    }
+    if (hasArtifact(artifacts, 'keep_half_block')) {
+      badges.keep_half_block = 'Active (keeps 50% Block)';
+    }
     if (hasArtifact(artifacts, 'heal_on_knockdown')) {
       badges.heal_on_knockdown = `${Math.max(0, 2 - knockdownHealsUsedThisBattle)}/2 left`;
+    }
+    if (hasArtifact(artifacts, 'shop_discount')) {
+      badges.shop_discount = 'Active (25% off shops)';
+    }
+    if (hasArtifact(artifacts, 'start_first_down')) {
+      badges.start_first_down = enemies.some((e) => e.tier === 'BOSS')
+        ? 'Inactive on Bosses'
+        : 'Triggered at start';
     }
     if (hasArtifact(artifacts, 'first_attack_aoe')) {
       badges.first_attack_aoe = firstAttackUsedThisBattle ? 'Used' : 'All ready';
@@ -859,6 +886,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     return badges;
   }, [
     artifacts,
+    enemies,
     firstAttackUsedThisBattle,
     firstOneMoreUsedThisBattle,
     guardUsedThisTurn,
@@ -868,7 +896,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   return (
     <div className="relative flex h-full w-full flex-col justify-between px-2 py-2 sm:px-5 sm:py-3">
       {/* Top Perimeter HUD */}
-      <div className="relative z-30 flex flex-col gap-1">
+      <div className="relative z-30 flex flex-col gap-1 min-w-0">
         <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-2">
           {/* Top-left compact hero plaque */}
           <div className="paper-shadow-md flex items-center gap-2 sm:gap-2.5 border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-2 py-1 sm:px-2.5 sm:py-1.5 shrink-0">
@@ -953,10 +981,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         </div>
       )}
 
-      {/* Main Battle Field: Enemies row above Hero on phones; Hero left, Enemies right on desktop */}
-      <div className="relative z-10 flex flex-1 flex-col-reverse sm:flex-row items-center justify-center sm:justify-around gap-3 sm:gap-8 px-1 sm:px-6 md:px-12 pb-1 min-h-0">
-        {/* Player Hero Card (bottom on mobile, left on desktop) */}
-        <div className="flex shrink-0 items-center justify-center">
+      {/* Main Battle Field: Enemies 2x2 grid above Hero on phones; Hero left, 1-row Enemies right on desktop, grounded above action deck */}
+      <div className="relative z-10 flex flex-1 flex-col-reverse sm:flex-row items-center justify-start sm:items-end sm:justify-between gap-2.5 sm:gap-3 md:gap-6 px-1 sm:px-3 md:px-10 lg:px-14 pb-2 sm:pb-4 md:pb-5 min-h-0">
+        {/* Player Hero Card (bottom on mobile, grounded left on desktop) */}
+        <div className="flex shrink-0 items-end justify-center">
           <HeroCombatCard
             hero={hero}
             hp={heroHp}
@@ -973,15 +1001,25 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           />
         </div>
 
-        {/* 1–3 Shadow Monster Cards (single row above hero on mobile, right side on desktop) */}
-        <div className="flex w-full sm:w-auto flex-nowrap items-end sm:items-center justify-center gap-2 sm:gap-5 md:gap-7">
+        {/* Up to 4 Shadow Monster Cards (2x2 grid above hero on phones, 1 row on desktop) */}
+        <div
+          className={`grid items-end justify-items-center gap-x-4 gap-y-2 sm:flex sm:w-auto sm:flex-nowrap sm:items-end sm:justify-end sm:gap-2 md:gap-4 lg:gap-6 ${
+            enemies.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'
+          }`}
+        >
           {enemies.map((enemy, idx) => (
             <EnemyCombatCard
               key={enemy.uid}
               enemy={enemy}
               index={idx}
+              totalEnemies={enemies.length}
               selected={enemy.uid === selectedEnemyUid}
               canTarget={!isPaused && phase === 'PLAYER'}
+              className={
+                enemies.length === 3 && idx === 2
+                  ? 'col-span-2 justify-self-center sm:col-span-1'
+                  : ''
+              }
               onSelect={() => {
                 if (isPaused || phase !== 'PLAYER') return;
                 sfx.cardClick();

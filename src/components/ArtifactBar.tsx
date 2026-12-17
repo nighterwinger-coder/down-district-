@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Clock,
   Flame,
-  Gem,
   Heart,
   Shield,
   Stamp,
@@ -42,14 +41,12 @@ interface ArtifactBarProps {
   artifactIds: ArtifactId[];
   compact?: boolean;
   statusBadges?: Partial<Record<ArtifactId, string>>;
-  emptyLabel?: string;
 }
 
 export const ArtifactBar: React.FC<ArtifactBarProps> = ({
   artifactIds,
   compact = false,
   statusBadges,
-  emptyLabel = 'Defeat Elites or Mini Bosses to claim rule-changing artifacts.',
 }) => {
   const [selectedId, setSelectedId] = useState<ArtifactId | null>(null);
 
@@ -57,68 +54,50 @@ export const ArtifactBar: React.FC<ArtifactBarProps> = ({
     selectedId && artifactIds.includes(selectedId) ? selectedId : null;
   const activeArtifact = activeId ? getArtifactById(activeId) : null;
 
-  if (compact && artifactIds.length === 0) {
+  if (artifactIds.length === 0) {
     return null;
   }
 
   return (
-    <div
-      className={`relative ${
-        compact
-          ? 'z-30 flex items-center gap-1.5 flex-wrap'
-          : 'paper-shadow-sm flex flex-wrap items-center gap-2 border-2 border-[#2a1f18] bg-[#e9dec4] px-3 py-1.5'
-      }`}
-    >
-      <span
-        className={`inline-flex shrink-0 items-center gap-1 font-extrabold tracking-wide text-[#4f3b28] ${
-          compact ? 'text-[10px] bg-[#efe3c8]/95 border border-[#2a1f18] px-1.5 py-0.5' : 'text-[11px]'
+    <div className={`relative w-full min-w-0 ${compact ? 'z-30' : 'z-30'}`}>
+      <div
+        role="list"
+        aria-label="Owned artifacts"
+        className={`flex flex-nowrap items-center gap-1.5 overflow-x-auto max-w-full ${
+          compact
+            ? 'py-0.5'
+            : 'paper-shadow-sm border-2 border-[#2a1f18] bg-[#e9dec4] px-2.5 py-1.5'
         }`}
       >
-        <Gem className="h-3 w-3 text-[#b8861e]" />
-        <span>
-          {compact ? `Artifacts (${artifactIds.length})` : `Artifacts (${artifactIds.length}):`}
-        </span>
-      </span>
-
-      {artifactIds.length === 0 ? (
-        <span className="text-[11px] text-[#786352]">{emptyLabel}</span>
-      ) : (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {artifactIds.map((id) => {
-            const art = getArtifactById(id);
-            const isSelected = activeId === id;
-            const status = statusBadges?.[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setSelectedId((cur) => (cur === id ? null : id))}
-                className={`flex shrink-0 items-center gap-1.5 border-[1.5px] px-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
-                  compact ? 'min-h-[28px] py-0.5 text-[10px]' : 'min-h-[30px] py-0.5 text-[11px]'
-                } ${
-                  isSelected
-                    ? 'border-[#b83b32] bg-[#fae3a8] ring-2 ring-[#f4cb58] text-[#2a1f18]'
-                    : 'border-[#2a1f18] bg-[#fbf4e4] hover:bg-[#f7ebd1] text-[#2a1f18]'
-                } font-bold`}
-              >
-                <span
-                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-[#2a1f18] text-[#fbf4e4]"
-                  style={{ backgroundColor: art.tint }}
-                >
-                  <ArtifactIcon icon={art.icon} className="h-2.5 w-2.5" />
-                </span>
-                <span className="whitespace-nowrap">{art.name}</span>
-                {status && (
-                  <span className="rounded-[2px] border border-[#2a1f18]/30 bg-[#e6d7b8] px-1 text-[9px] font-mono text-[#4f3a29] whitespace-nowrap">
-                    {status}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
+        {artifactIds.map((id) => {
+          const art = getArtifactById(id);
+          const isSelected = activeId === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="listitem"
+              aria-label={art.name}
+              aria-pressed={isSelected}
+              title={art.name}
+              onClick={() => setSelectedId((cur) => (cur === id ? null : id))}
+              className={`relative flex shrink-0 items-center justify-center rounded-full border-2 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
+                compact ? 'h-7 w-7 sm:h-8 sm:w-8' : 'h-8 w-8'
+              } ${
+                isSelected
+                  ? 'border-[#2a1f18] ring-2 ring-[#f4cb58] scale-105'
+                  : 'border-[#2a1f18] hover:scale-105'
+              }`}
+              style={{ backgroundColor: art.tint }}
+            >
+              <ArtifactIcon
+                icon={art.icon}
+                className={`${compact ? 'h-3.5 w-3.5 sm:h-4 sm:w-4' : 'h-4 w-4'} text-[#fbf4e4]`}
+              />
+            </button>
+          );
+        })}
+      </div>
 
       {activeArtifact && (
         <div
@@ -157,11 +136,9 @@ export const ArtifactBar: React.FC<ArtifactBarProps> = ({
           <p className="mt-2 text-xs font-medium leading-snug text-[#4d3c30]">
             {activeArtifact.summary}
           </p>
-          {statusBadges?.[activeArtifact.id] && (
-            <div className="mt-2 inline-block border border-[#2a1f18] bg-[#f4ebd6] px-2 py-0.5 text-[10px] font-mono font-bold text-[#4a392d]">
-              Status: {statusBadges[activeArtifact.id]}
-            </div>
-          )}
+          <div className="mt-2 inline-block border border-[#2a1f18] bg-[#f4ebd6] px-2 py-0.5 text-[10px] font-mono font-bold text-[#4a392d]">
+            Status: {statusBadges?.[activeArtifact.id] ?? 'Active'}
+          </div>
         </div>
       )}
     </div>
