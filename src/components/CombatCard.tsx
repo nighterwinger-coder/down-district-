@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, Skull, Star, Sword } from 'lucide-react';
+import { Anchor, Shield, Skull, Star, Sword } from 'lucide-react';
 import { ELEMENT_META } from '../game/data';
 import { DamagePopup, EnemyInstance, HeroDefinition } from '../game/types';
 import { ElementIcon, EnemyIllustration, HeroPortrait } from './CardArt';
@@ -405,7 +405,9 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
         type="button"
         onClick={onSelect}
         disabled={!canTarget || enemy.defeated}
-        aria-label={`Target ${enemy.name}, ${enemy.hp} HP, weak to ${enemy.weakness}`}
+        aria-label={`Target ${enemy.name}, ${enemy.hp} HP, weak to ${enemy.weakness}${
+          enemy.steady ? ', steady' : ''
+        }`}
         className={`group relative text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] rounded-[5px] sm:rounded-[6px] ${
           canTarget && !enemy.defeated ? 'cursor-pointer' : 'cursor-default'
         }`}
@@ -548,6 +550,17 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
                 }`}
               >
                 {enemy.tier}
+              </div>
+            )}
+
+            {/* Steady badge during post-knockdown immunity turn */}
+            {enemy.steady && !enemy.downed && !enemy.defeated && (
+              <div
+                title="Steady: takes weakness damage, but cannot be knocked down or trigger One More this turn."
+                className="paper-shadow-sm absolute -left-1 bottom-4 sm:bottom-6 z-20 flex items-center gap-0.5 border-[1.5px] border-[#2a1f18] bg-[#dce5ec] px-1 py-0.5 text-[6.5px] sm:text-[8px] font-extrabold tracking-wider uppercase text-[#20384a] leading-none whitespace-nowrap"
+              >
+                <Anchor className="h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0" />
+                <span>STEADY</span>
               </div>
             )}
           </div>

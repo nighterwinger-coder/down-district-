@@ -465,8 +465,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               : enemy.weakness;
           const hitsWeakness = hitElements.includes(effectiveWeakness);
           const wasDowned = enemy.downed;
+          const wasSteady = Boolean(enemy.steady);
           const mult = hitsWeakness ? weaknessMult : wasDowned ? 1.25 : 1;
           const rawDmg = Math.round(precomputedBaseDmg * mult);
+          const dealsDamage = rawDmg > 0;
 
           const absorbed = Math.min(enemy.block, rawDmg);
           const hpDmg = Math.max(0, rawDmg - absorbed);
@@ -479,7 +481,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const alreadyTriggeredOneMore = Boolean(enemy.oneMoreTriggeredThisTurn);
           let nextOneMoreTriggered = alreadyTriggeredOneMore;
           let nextDowned = enemy.downed;
-          if (hitsWeakness && !wasDowned && !isDefeated) {
+          const canTriggerKnockdown =
+            hitsWeakness && dealsDamage && !wasDowned && !wasSteady;
+
+          if (canTriggerKnockdown && !isDefeated) {
             nextDowned = true;
             heavyHit = true;
             onStatEvent('knockdown');
@@ -491,8 +496,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               triggeredNewDown = true;
               nextOneMoreTriggered = true;
             }
-          } else if (hitsWeakness && isDefeated && !wasDowned) {
-            // Knocking out with a weakness strike also grants ONE MORE once per turn
+          } else if (canTriggerKnockdown && isDefeated) {
+            // Knocking out with a weakness strike also grants ONE MORE once per turn (unless Steady or 0 damage)
             heavyHit = true;
             onStatEvent('knockdown');
             if (hasKnockdownHeal && healsUsedSoFar < 2) {
@@ -510,19 +515,31 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             schedule(() => sfx.enemyDefeat(), 80);
           }
 
+          const popupSubtext = !dealsDamage
+            ? undefined
+            : hitsWeakness
+            ? wasSteady
+              ? isDefeated
+                ? 'CRITICAL!'
+                : 'WEAK! STEADY'
+              : wasDowned
+              ? isDefeated
+                ? 'CRITICAL!'
+                : 'DOWN HIT'
+              : isDefeated
+              ? 'CRITICAL!'
+              : 'WEAK! DOWN!'
+            : wasDowned
+            ? 'DOWN HIT'
+            : ability.setWeakness && !isDefeated
+            ? `WEAK→${ELEMENT_META[ability.setWeakness].label}`
+            : undefined;
+
           pushPopup(
             enemy.uid,
             `-${hpDmg}`,
-            hitsWeakness ? 'weak' : 'damage',
-            hitsWeakness
-              ? isDefeated
-                ? 'CRITICAL!'
-                : 'WEAK! DOWN!'
-              : wasDowned
-              ? 'DOWN HIT'
-              : ability.setWeakness && !isDefeated
-              ? `WEAK→${ELEMENT_META[ability.setWeakness].label}`
-              : undefined
+            hitsWeakness && dealsDamage ? 'weak' : 'damage',
+            popupSubtext
           );
 
           return {
@@ -725,6 +742,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     setPhase('ENEMY');
     freeActionsLeftRef.current = 0;
     setFreeActionsLeft(0);
+    // Steady expires when that player turn ends
+    const clearedSteady = enemiesRef.current.map((e) =>
+      e.steady ? { ...e, steady: false } : e
+    );
+    enemiesRef.current = clearedSteady;
+    setEnemies(clearedSteady);
     flashBanner('ENEMY TURN');
 
     const actingIds = enemiesRef.current
@@ -739,15 +762,16 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         const enemy = enemiesRef.current.find((e) => e.uid === uid && !e.defeated);
         if (!enemy) return;
 
-        // Downed enemy skips attack and recovers
+        // Downed enemy skips attack, recovers, and becomes Steady for the next player turn
         if (enemy.downed) {
-          pushPopup(enemy.uid, 'RECOVER', 'energy');
+          pushPopup(enemy.uid, 'RECOVER', 'energy', 'STEADY');
           setEnemies((prev) =>
             prev.map((e) =>
               e.uid === uid
                 ? {
                     ...e,
                     downed: false,
+                    steady: true,
                     intentIndex: (e.intentIndex + 1) % e.intents.length,
                   }
                 : e
@@ -1182,7 +1206,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               ? [ab.element, ab.secondaryElement]
               : [ab.element];
             const checkWeak = (enemy: EnemyInstance) => {
-              if (enemy.downed) return false;
+              if (enemy.downed || dmg <= 0) return false;
               const effWeak =
                 ab.setWeakness && ab.setWeaknessBeforeHit
                   ? ab.setWeakness

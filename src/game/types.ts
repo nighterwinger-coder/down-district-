@@ -98,6 +98,7 @@ export interface EnemyInstance extends EnemyTemplate {
   guardAnimKey: number;
   lastAnim?: 'lunge' | 'hit' | 'guard';
   oneMoreTriggeredThisTurn?: boolean;
+  steady?: boolean;
 }
 
 export interface MapNode {

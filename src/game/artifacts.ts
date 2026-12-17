@@ -117,6 +117,8 @@ export function applyBattleStartArtifacts(
     return enemies;
   }
   return enemies.map((enemy, idx) =>
-    idx === 0 && !enemy.defeated ? { ...enemy, downed: true } : enemy
+    idx === 0 && !enemy.defeated && !enemy.steady
+      ? { ...enemy, downed: true }
+      : enemy
   );
 }

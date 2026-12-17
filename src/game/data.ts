@@ -677,6 +677,7 @@ function instantiateEnemy(
     lungeAnimKey: 0,
     guardAnimKey: 0,
     oneMoreTriggeredThisTurn: false,
+    steady: false,
   };
 }
 
