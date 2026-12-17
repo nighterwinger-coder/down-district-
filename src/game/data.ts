@@ -653,15 +653,27 @@ function instantiateEnemy(
   templateId: string,
   hpScale = 1,
   damageMult = 1,
-  goldMult = 1
+  goldMult = 1,
+  statRatio = 1,
+  goldRatio = 1
 ): EnemyInstance {
   const tpl = ENEMY_TEMPLATES[templateId];
-  const scaledHp = Math.round(tpl.maxHp * hpScale);
-  const scaledGold = Math.round(tpl.goldValue * goldMult);
-  const scaledIntents = tpl.intents.map((intent) => ({
-    ...intent,
-    damage: intent.damage !== undefined ? Math.round(intent.damage * damageMult) : undefined,
-  }));
+  const usualHp = Math.round(tpl.maxHp * hpScale);
+  const scaledHp =
+    statRatio === 1 ? usualHp : Math.max(1, Math.round(usualHp * statRatio));
+  const scaledGold = Math.max(
+    1,
+    Math.round(tpl.goldValue * goldMult * goldRatio)
+  );
+  const scaledIntents = tpl.intents.map((intent) => {
+    if (intent.damage === undefined) return { ...intent };
+    const usualDamage = Math.round(intent.damage * damageMult);
+    const finalDamage =
+      statRatio === 1
+        ? usualDamage
+        : Math.max(1, Math.round(usualDamage * statRatio));
+    return { ...intent, damage: finalDamage };
+  });
   return {
     ...tpl,
     maxHp: scaledHp,
@@ -681,11 +693,58 @@ function instantiateEnemy(
   };
 }
 
+function pickFourEnemyIds(areaNumber: number): string[] {
+  const area = getArea(areaNumber);
+  const candidateSet = new Set<string>();
+  for (const entry of [...area.enemyPools.normalEarly, ...area.enemyPools.normalMid]) {
+    for (const id of entry.ids) {
+      if (ENEMY_TEMPLATES[id]?.tier === 'NORMAL') {
+        candidateSet.add(id);
+      }
+    }
+  }
+  const poolIds = Array.from(candidateSet);
+  const validLineups: string[][] = [];
+
+  const backtrack = (current: string[], weaknessCounts: Record<string, number>) => {
+    if (current.length === 4) {
+      validLineups.push([...current]);
+      return;
+    }
+    for (const id of poolIds) {
+      if (current.length > 0 && current[current.length - 1] === id) continue;
+      const weakness = ENEMY_TEMPLATES[id].weakness;
+      if ((weaknessCounts[weakness] ?? 0) >= 2) continue;
+      weaknessCounts[weakness] = (weaknessCounts[weakness] ?? 0) + 1;
+      current.push(id);
+      backtrack(current, weaknessCounts);
+      current.pop();
+      weaknessCounts[weakness] -= 1;
+    }
+  };
+
+  backtrack([], {});
+  if (validLineups.length > 0) {
+    // Prefer lineups that include more distinct enemy types when available
+    const maxDistinct = validLineups.reduce(
+      (best, arr) => Math.max(best, new Set(arr).size),
+      0
+    );
+    const richLineups = validLineups.filter(
+      (arr) => new Set(arr).size === maxDistinct
+    );
+    const pickPool = richLineups.length > 0 ? richLineups : validLineups;
+    return pickPool[Math.floor(Math.random() * pickPool.length)];
+  }
+  return poolIds.slice(0, 4);
+}
+
 export function buildEncounter(
   nodeType: 'BATTLE' | 'ELITE' | 'BOSS',
   col: number,
   areaNumber = 1,
-  visitStep = 1
+  visitStep = 1,
+  fourEnemyFight = false
 ): { title: string; enemies: EnemyInstance[] } {
   const area = getArea(areaNumber);
   const tier = getTierForVisitStep(visitStep);
@@ -718,6 +777,28 @@ export function buildEncounter(
           (chosen.hpScales?.[i] ?? 1) * hpMultiplier,
           damageMultiplier,
           goldMultiplier
+        )
+      ),
+    };
+  }
+
+  if (fourEnemyFight && visitStep >= 2 && area.number !== 1) {
+    const poolChoices = col <= 1 ? enemyPools.normalEarly : enemyPools.normalMid;
+    const refPool = poolChoices[Math.floor(Math.random() * poolChoices.length)];
+    const colScale = col >= 3 ? 1.08 : col <= 1 ? 0.95 : 1;
+    const lineupIds = pickFourEnemyIds(area.number);
+    // Keep total fight gold about the same as a typical 2-3 enemy normal fight (~2.25x single enemy)
+    const goldRatio = 0.56;
+    return {
+      title: refPool.title,
+      enemies: lineupIds.map((id) =>
+        instantiateEnemy(
+          id,
+          colScale * hpMultiplier,
+          damageMultiplier,
+          goldMultiplier,
+          0.6,
+          goldRatio
         )
       ),
     };

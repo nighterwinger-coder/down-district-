@@ -261,7 +261,7 @@ export function getUnvisitedBranchAreas(visitOrder: number[]): number[] {
   return BRANCH_AREA_NUMBERS.filter((num) => !visitOrder.includes(num));
 }
 
-export function generateAreaMap(areaNumber = 1): MapNode[] {
+export function generateAreaMap(areaNumber = 1, visitStep = 1): MapNode[] {
   const area = getArea(areaNumber);
   const L = area.nodeLabels;
   const midSwap = Math.random() > 0.5;
@@ -424,6 +424,23 @@ export function generateAreaMap(areaNumber = 1): MapNode[] {
   }
   for (const chosen of eligible.slice(0, 2)) {
     chosen.type = 'EVENT';
+  }
+
+  // In areas visited 2nd or 3rd, 30% of normal fights have 4 enemies (at least 1 per map)
+  if (visitStep >= 2 && area.number !== 1) {
+    const battleNodes = nodes.filter((node) => node.type === 'BATTLE');
+    let hasFourEnemy = false;
+    for (const battleNode of battleNodes) {
+      if (Math.random() < 0.3) {
+        battleNode.fourEnemyFight = true;
+        hasFourEnemy = true;
+      }
+    }
+    if (!hasFourEnemy && battleNodes.length > 0) {
+      const guaranteed =
+        battleNodes[Math.floor(Math.random() * battleNodes.length)];
+      guaranteed.fourEnemyFight = true;
+    }
   }
 
   return nodes;

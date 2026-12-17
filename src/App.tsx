@@ -128,7 +128,7 @@ export default function App() {
   const [equippedSkillIds, setEquippedSkillIds] = useState<string[]>(() =>
     HEROES[0].abilities.map((a) => a.id)
   );
-  const [mapNodes, setMapNodes] = useState<MapNode[]>(() => generateAreaMap(1));
+  const [mapNodes, setMapNodes] = useState<MapNode[]>(() => generateAreaMap(1, 1));
   const [currentNodeId, setCurrentNodeId] = useState<string>('n-0-0');
   const [stats, setStats] = useState<RunStats>(INITIAL_STATS);
 
@@ -439,7 +439,7 @@ export default function App() {
   const startNewRun = useCallback(() => {
     const chosenHero = HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0];
     const startArea = getArea(1);
-    const freshMap = generateAreaMap(1);
+    const freshMap = generateAreaMap(1, 1);
     sfx.nodeSelect();
     recordCompendium({ heroes: [chosenHero.id] });
 
@@ -681,6 +681,7 @@ export default function App() {
           turn: 1,
           oneMoreActive: false,
           freeActionsLeft: 0,
+          oneMoresThisTurn: 0,
           allOutUsedThisTurn: false,
           guardUsedThisTurn: false,
           firstOneMoreUsedThisBattle: false,
@@ -816,7 +817,15 @@ export default function App() {
         }
 
         // AMBUSH fight
-        const encounter = buildEncounter('BATTLE', target.col, areaNumber, visitStep);
+        const isFourEnemyAmbush =
+          visitStep >= 2 && areaNumber !== 1 && Math.random() < 0.3;
+        const encounter = buildEncounter(
+          'BATTLE',
+          target.col,
+          areaNumber,
+          visitStep,
+          isFourEnemyAmbush
+        );
         const preparedEnemies = applyBattleStartArtifacts(
           encounter.enemies,
           artifacts,
@@ -854,7 +863,13 @@ export default function App() {
             : target.type === 'ELITE'
             ? 'ELITE'
             : 'NORMAL';
-        const encounter = buildEncounter(target.type, target.col, areaNumber, visitStep);
+        const encounter = buildEncounter(
+          target.type,
+          target.col,
+          areaNumber,
+          visitStep,
+          target.type === 'BATTLE' && Boolean(target.fourEnemyFight)
+        );
         const preparedEnemies = applyBattleStartArtifacts(
           encounter.enemies,
           artifacts,
@@ -1084,7 +1099,7 @@ export default function App() {
         : [...visitOrder, nextArea.number];
       setAreaNumber(nextArea.number);
       setVisitOrder(nextOrder);
-      setMapNodes(generateAreaMap(nextArea.number));
+      setMapNodes(generateAreaMap(nextArea.number, nextOrder.length));
       setCurrentNodeId('n-0-0');
       setRoomTitle(nextArea.startLabel);
       setStageLabel(`AREA ${nextOrder.length}-0`);

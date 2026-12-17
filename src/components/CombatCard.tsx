@@ -97,6 +97,7 @@ interface HeroCombatCardProps {
   guardKey: number;
   lastAnim: 'idle' | 'lunge' | 'hit' | 'guard';
   oneMoreActive: boolean;
+  compactMobile?: boolean;
   popups: DamagePopup[];
 }
 
@@ -113,6 +114,7 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
   guardKey,
   lastAnim,
   oneMoreActive,
+  compactMobile = false,
   popups,
 }) => {
   const hpPct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
@@ -188,7 +190,11 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
           }`}
         >
           <div
-            className={`card-paper-hero paper-shadow-lg relative h-[clamp(92px,14.8dvh,122px)] sm:h-[clamp(138px,24dvh,188px)] w-auto aspect-[3/4] rounded-[5px] sm:rounded-[6px] border-[2px] sm:border-[2.5px] border-[#2a1f18] p-1 sm:p-1.5 ${
+            className={`card-paper-hero paper-shadow-lg relative w-auto aspect-[3/4] rounded-[5px] sm:rounded-[6px] border-[2px] sm:border-[2.5px] border-[#2a1f18] p-1 sm:p-1.5 ${
+              compactMobile
+                ? 'h-[clamp(76px,12.2dvh,106px)] sm:h-[clamp(138px,24dvh,188px)]'
+                : 'h-[clamp(92px,14.8dvh,122px)] sm:h-[clamp(138px,24dvh,188px)]'
+            } ${
               oneMoreActive ? 'ring-3 sm:ring-4 ring-[#f4cb58]' : ''
             }`}
           >
@@ -292,20 +298,20 @@ function getDepthVars(index: number, total: number): {
     return slots[index % slots.length];
   }
 
-  // 4+ enemies: alternating foreground/background stagger
+  // 4+ enemies: alternating foreground/background stagger on desktop; flat & safe on phone 2x2 grid
   const slots = [
-    { mobY: '-2px', mobScale: '0.92', deskY: '0px', deskScale: '1', zIndex: 6 },
+    { mobY: '0px', mobScale: '0.96', deskY: '0px', deskScale: '1', zIndex: 6 },
     {
-      mobY: '-8px',
-      mobScale: '0.89',
+      mobY: '-2px',
+      mobScale: '0.94',
       deskY: '-42px',
       deskScale: '0.87',
       zIndex: 3,
     },
     { mobY: '0px', mobScale: '1', deskY: '-16px', deskScale: '0.95', zIndex: 5 },
     {
-      mobY: '-4px',
-      mobScale: '0.96',
+      mobY: '-1px',
+      mobScale: '0.97',
       deskY: '-48px',
       deskScale: '0.85',
       zIndex: 2,
@@ -375,11 +381,17 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
       )}
 
       {/* Scaled Enemy HP Bar — two rows so enemy names are never cut off */}
-      <div className="mb-1 sm:mb-2 flex flex-col items-center w-full">
+      <div
+        className={`flex flex-col items-center w-full ${
+          totalEnemies >= 4 ? 'mb-0.5 sm:mb-2' : 'mb-1 sm:mb-2'
+        }`}
+      >
         <div
           className={`paper-shadow-sm border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#f4ece0] px-1.5 py-0.5 w-fit ${
             isBoss
               ? 'min-w-[94px] sm:min-w-[122px] md:min-w-[152px]'
+              : totalEnemies >= 4
+              ? 'min-w-[82px] sm:min-w-[104px] md:min-w-[126px]'
               : 'min-w-[84px] sm:min-w-[110px] md:min-w-[136px]'
           }`}
         >
@@ -442,6 +454,8 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             className={`card-paper-enemy paper-shadow-lg relative w-auto aspect-[3/4] rounded-[5px] sm:rounded-[6px] border-[2px] sm:border-[2.5px] p-1 sm:p-1.5 transition-all duration-150 ${
               isBoss
                 ? 'h-[clamp(92px,14.6dvh,120px)] sm:h-[clamp(138px,24dvh,188px)]'
+                : totalEnemies >= 4
+                ? 'h-[clamp(66px,10.5dvh,92px)] sm:h-[clamp(124px,22dvh,172px)]'
                 : 'h-[clamp(82px,13.2dvh,110px)] sm:h-[clamp(124px,22dvh,172px)]'
             } ${
               enemy.downed

@@ -111,6 +111,7 @@ export interface MapNode {
   nextIds: string[];
   visited: boolean;
   cleared: boolean;
+  fourEnemyFight?: boolean;
 }
 
 export interface StickerEffect {
@@ -196,6 +197,7 @@ export interface BattleSnapshot {
   turn: number;
   oneMoreActive: boolean;
   freeActionsLeft?: number;
+  oneMoresThisTurn?: number;
   actionsThisTurn?: number;
   heroRetaliate?: number;
   allOutUsedThisTurn?: boolean;

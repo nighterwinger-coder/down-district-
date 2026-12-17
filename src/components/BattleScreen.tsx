@@ -92,6 +92,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [freeActionsLeft, setFreeActionsLeft] = useState<number>(
     initialSnapshot?.freeActionsLeft ?? (initialSnapshot?.oneMoreActive ? 1 : 0)
   );
+  const [oneMoresThisTurn, setOneMoresThisTurn] = useState<number>(
+    initialSnapshot?.oneMoresThisTurn ?? 0
+  );
   const [allOutUsedThisTurn, setAllOutUsedThisTurn] = useState<boolean>(
     initialSnapshot?.allOutUsedThisTurn ?? false
   );
@@ -134,6 +137,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       turn,
       oneMoreActive: freeActionsLeft > 0,
       freeActionsLeft,
+      oneMoresThisTurn,
       allOutUsedThisTurn,
       guardUsedThisTurn,
       firstOneMoreUsedThisBattle,
@@ -157,6 +161,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     heroRetaliate,
     knockdownHealsUsedThisBattle,
     onSnapshotChange,
+    oneMoresThisTurn,
     phase,
     selectedEnemyUid,
     turn,
@@ -187,6 +192,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const actionsThisTurnRef = useRef(actionsThisTurn);
   const enemiesRef = useRef(enemies);
   const freeActionsLeftRef = useRef(freeActionsLeft);
+  const oneMoresThisTurnRef = useRef(oneMoresThisTurn);
   const firstOneMoreUsedRef = useRef(firstOneMoreUsedThisBattle);
   const knockdownHealsRef = useRef(knockdownHealsUsedThisBattle);
   const firstAttackUsedRef = useRef(firstAttackUsedThisBattle);
@@ -215,6 +221,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   useEffect(() => {
     freeActionsLeftRef.current = freeActionsLeft;
   }, [freeActionsLeft]);
+
+  useEffect(() => {
+    oneMoresThisTurnRef.current = oneMoresThisTurn;
+  }, [oneMoresThisTurn]);
 
   useEffect(() => {
     firstOneMoreUsedRef.current = firstOneMoreUsedThisBattle;
@@ -579,37 +589,53 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         }
 
         if (triggeredNewDown) {
-          const useDoubleOneMore =
-            hasArtifact(artifacts, 'double_one_more') &&
-            !firstOneMoreUsedRef.current;
-          const granted = useDoubleOneMore ? 2 : 1;
-          if (useDoubleOneMore) {
-            firstOneMoreUsedRef.current = true;
-            setFirstOneMoreUsedThisBattle(true);
-          }
+          const isFourEnemyFight = enemiesRef.current.length >= 4;
           const previousFree = freeActionsLeftRef.current;
-          const updatedFree = previousFree + granted;
-          freeActionsLeftRef.current = updatedFree;
-          setFreeActionsLeft(updatedFree);
-          onStatEvent('onemore');
-          if (granted === 2) {
-            flashBanner(
-              previousFree > 0
-                ? 'ONE MORE! +2 FREE ACTIONS'
-                : 'ONE MORE! 2 FREE ACTIONS'
-            );
-            pushPopup('hero', 'ONE MORE ×2!', 'one-more');
-          } else {
-            flashBanner(
-              previousFree > 0
-                ? 'ONE MORE! +1 FREE ACTION'
-                : 'ONE MORE! FREE ACTION'
-            );
-            pushPopup(
-              'hero',
-              previousFree > 0 ? 'ONE MORE +1!' : 'ONE MORE!',
-              'one-more'
-            );
+          const suppressedByFourEnemyCap =
+            isFourEnemyFight &&
+            previousFree > 0 &&
+            oneMoresThisTurnRef.current >= 1;
+
+          if (!suppressedByFourEnemyCap) {
+            const useDoubleOneMore =
+              hasArtifact(artifacts, 'double_one_more') &&
+              !firstOneMoreUsedRef.current;
+            const rawGranted = useDoubleOneMore ? 2 : 1;
+            if (useDoubleOneMore) {
+              firstOneMoreUsedRef.current = true;
+              setFirstOneMoreUsedThisBattle(true);
+            }
+            const updatedFree = isFourEnemyFight
+              ? Math.min(2, previousFree + rawGranted)
+              : previousFree + rawGranted;
+            const actualGranted = updatedFree - previousFree;
+
+            if (actualGranted > 0) {
+              oneMoresThisTurnRef.current += 1;
+              setOneMoresThisTurn(oneMoresThisTurnRef.current);
+              freeActionsLeftRef.current = updatedFree;
+              setFreeActionsLeft(updatedFree);
+              onStatEvent('onemore');
+              if (actualGranted >= 2) {
+                flashBanner(
+                  previousFree > 0
+                    ? 'ONE MORE! +2 FREE ACTIONS'
+                    : 'ONE MORE! 2 FREE ACTIONS'
+                );
+                pushPopup('hero', 'ONE MORE ×2!', 'one-more');
+              } else {
+                flashBanner(
+                  previousFree > 0
+                    ? 'ONE MORE! +1 FREE ACTION'
+                    : 'ONE MORE! FREE ACTION'
+                );
+                pushPopup(
+                  'hero',
+                  previousFree > 0 ? 'ONE MORE +1!' : 'ONE MORE!',
+                  'one-more'
+                );
+              }
+            }
           }
         }
 
@@ -909,6 +935,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       setGuardUsedThisTurn(false);
       freeActionsLeftRef.current = 0;
       setFreeActionsLeft(0);
+      oneMoresThisTurnRef.current = 0;
+      setOneMoresThisTurn(0);
       setEnemies((prev) =>
         prev.map((e) => ({ ...e, oneMoreTriggeredThisTurn: false }))
       );
@@ -1125,7 +1153,11 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       )}
 
       {/* Main Battle Field: Enemies 2x2 grid above Hero on phones; Hero left, 1-row Enemies right on desktop, grounded above action deck */}
-      <div className="relative z-10 flex flex-1 flex-col-reverse sm:flex-row items-center justify-start sm:items-end sm:justify-between gap-1.5 sm:gap-3 md:gap-6 px-1 sm:px-3 md:px-10 lg:px-14 pb-1 sm:pb-4 md:pb-5 min-h-0">
+      <div
+        className={`relative z-10 flex flex-1 flex-col-reverse sm:flex-row items-center justify-start sm:items-end sm:justify-between sm:gap-3 md:gap-6 px-1 sm:px-3 md:px-10 lg:px-14 pb-0.5 sm:pb-4 md:pb-5 min-h-0 ${
+          enemies.length >= 4 ? 'gap-1' : 'gap-1.5'
+        }`}
+      >
         {/* Player Hero Card (bottom on mobile, grounded left on desktop) */}
         <div className="flex shrink-0 items-end justify-center">
           <HeroCombatCard
@@ -1141,15 +1173,16 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             guardKey={heroGuardKey}
             lastAnim={heroLastAnim}
             oneMoreActive={oneMoreActive}
+            compactMobile={enemies.length >= 4}
             popups={popups.filter((p) => p.targetId === 'hero')}
           />
         </div>
 
         {/* Up to 4 Shadow Monster Cards (2x2 grid above hero on phones, 1 row on desktop) */}
         <div
-          className={`grid items-end justify-items-center gap-x-2.5 gap-y-1 sm:flex sm:w-auto sm:flex-nowrap sm:items-end sm:justify-end sm:gap-2 md:gap-4 lg:gap-6 ${
+          className={`grid items-end justify-items-center gap-x-2.5 sm:flex sm:w-auto sm:flex-nowrap sm:items-end sm:justify-end sm:gap-2 md:gap-3 lg:gap-5 ${
             enemies.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'
-          }`}
+          } ${enemies.length >= 4 ? 'gap-y-0.5 pt-2 sm:pt-0' : 'gap-y-1'}`}
         >
           {enemies.map((enemy, idx) => (
             <EnemyCombatCard
