@@ -25,6 +25,7 @@ import {
 } from '../game/statuses';
 import {
   Ability,
+  ArtifactDefinition,
   ArtifactId,
   BattleSnapshot,
   DamagePopup,
@@ -59,6 +60,7 @@ interface BattleScreenProps {
   isPaused: boolean;
   stickers: UpgradeSticker[];
   artifacts?: ArtifactId[];
+  artifactsList?: ArtifactDefinition[];
   mapNodes: MapNode[];
   currentNodeId: string;
   onSnapshotChange: (snapshot: BattleSnapshot) => void;
@@ -85,6 +87,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   isPaused,
   stickers,
   artifacts = [],
+  artifactsList,
   mapNodes,
   currentNodeId,
   onSnapshotChange,
@@ -1715,6 +1718,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         {/* Owned Artifacts Bar (tap for description popover) */}
         <ArtifactBar
           artifactIds={artifacts}
+          artifactsList={artifactsList}
           compact
           statusBadges={artifactStatusBadges}
         />

@@ -13,7 +13,9 @@ import {
 import { AreaTheme } from '../game/areas';
 import { ENEMY_TEMPLATES } from '../game/data';
 import {
+  ArtifactDefinition,
   ArtifactId,
+  EnemyTemplate,
   HeroDefinition,
   MapNode,
   NodeType,
@@ -37,6 +39,8 @@ interface WebMapProps {
   currentNodeId: string;
   stickers: UpgradeSticker[];
   artifacts?: ArtifactId[];
+  artifactsList?: ArtifactDefinition[];
+  enemyTemplates?: Record<string, EnemyTemplate>;
   onEnterNode: (nodeId: string) => void;
 }
 
@@ -130,6 +134,8 @@ export const WebMap: React.FC<WebMapProps> = ({
   currentNodeId,
   stickers,
   artifacts = [],
+  artifactsList,
+  enemyTemplates = ENEMY_TEMPLATES,
   onEnterNode,
 }) => {
   const [previewNodeId, setPreviewNodeId] = useState<string | null>(null);
@@ -147,7 +153,7 @@ export const WebMap: React.FC<WebMapProps> = ({
     }
     if (node.enemyIds && node.enemyIds.length > 0) {
       return node.enemyIds
-        .map((id) => ENEMY_TEMPLATES[id]?.name)
+        .map((id) => enemyTemplates[id]?.name)
         .filter((name): name is string => Boolean(name));
     }
     return [];
@@ -411,7 +417,7 @@ export const WebMap: React.FC<WebMapProps> = ({
 
       {/* Bottom Owned Artifacts & Passive Stickers Trays */}
       <div className="flex flex-col gap-1.5 min-w-0">
-        <ArtifactBar artifactIds={artifacts} />
+        <ArtifactBar artifactIds={artifacts} artifactsList={artifactsList} />
 
         <div className="tac-panel-dark flex items-center gap-3 rounded-[4px] px-3 py-1.5 overflow-x-auto">
           <span className="shrink-0 font-mono text-[11px] font-extrabold tracking-wide text-[#38bdf8]">

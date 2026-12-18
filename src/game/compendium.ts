@@ -1,14 +1,16 @@
 import { AREAS } from './areas';
-import { ARTIFACTS } from './artifacts';
 import {
   ELEMENT_META,
-  ENEMY_TEMPLATES,
-  GENERAL_EXTRA_SKILLS,
-  HERO_EXTRA_SKILLS,
-  HEROES,
   STICKER_POOL,
 } from './data';
 import { STATUSES } from './statuses';
+import {
+  getEffectiveArtifacts,
+  getEffectiveEnemyTemplates,
+  getEffectiveGeneralExtraSkills,
+  getEffectiveHeroExtraSkills,
+  getEffectiveHeroes,
+} from './workshop';
 import {
   Ability,
   ArtifactDefinition,
@@ -163,20 +165,26 @@ const ELEMENT_STATUS_MAP: Record<ElementType, StatusId> = {
 };
 
 export function buildCompendiumCatalog(): CompendiumCatalog {
-  const enemies: CompendiumEnemyEntry[] = Object.values(ENEMY_TEMPLATES).map(
+  const effectiveHeroes = getEffectiveHeroes();
+  const effectiveHeroExtras = getEffectiveHeroExtraSkills();
+  const effectiveGeneralExtras = getEffectiveGeneralExtraSkills();
+  const effectiveEnemies = getEffectiveEnemyTemplates();
+  const effectiveArtifacts = getEffectiveArtifacts();
+
+  const enemies: CompendiumEnemyEntry[] = Object.values(effectiveEnemies).map(
     (template) => ({
       template,
       areas: getEnemyAreaNames(template.id),
     })
   );
 
-  const heroSkills: CompendiumSkillEntry[] = HEROES.flatMap((hero) =>
-    [...hero.abilities, ...(HERO_EXTRA_SKILLS[hero.id] ?? [])].map((ability) => ({
+  const heroSkills: CompendiumSkillEntry[] = effectiveHeroes.flatMap((hero) =>
+    [...hero.abilities, ...(effectiveHeroExtras[hero.id] ?? [])].map((ability) => ({
       hero,
       ability,
     }))
   );
-  const generalSkills: CompendiumSkillEntry[] = GENERAL_EXTRA_SKILLS.map(
+  const generalSkills: CompendiumSkillEntry[] = effectiveGeneralExtras.map(
     (ability) => ({ ability })
   );
 
@@ -210,9 +218,9 @@ export function buildCompendiumCatalog(): CompendiumCatalog {
 
   return {
     enemies,
-    heroes: HEROES,
+    heroes: effectiveHeroes,
     stickers: STICKER_POOL,
-    artifacts: ARTIFACTS,
+    artifacts: effectiveArtifacts,
     skills: [...heroSkills, ...generalSkills],
     statuses: STATUSES,
     elements,

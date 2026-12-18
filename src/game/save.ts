@@ -1,7 +1,7 @@
 import { isArtifactId } from './artifacts';
 import { defaultBreakMaxForTier, ENEMY_TEMPLATES } from './data';
 import { sanitizeStatusStacks } from './statuses';
-import { ArtifactId, BattleSnapshot, EnemyInstance, SavedRun } from './types';
+import { ArtifactId, BattleSnapshot, EnemyInstance, RunDataSnapshot, SavedRun } from './types';
 
 const SAVED_RUN_KEY = 'shadowbox_district_saved_run';
 
@@ -46,6 +46,23 @@ function sanitizeBattleSnapshot(
         : 0,
     enemies: sanitizeSavedEnemies(snapshot.enemies),
   };
+}
+
+function sanitizeRunSnapshot(raw: unknown): RunDataSnapshot | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const snap = raw as Partial<RunDataSnapshot>;
+  if (
+    !Array.isArray(snap.heroes) ||
+    !snap.heroExtraSkills ||
+    typeof snap.heroExtraSkills !== 'object' ||
+    !Array.isArray(snap.generalExtraSkills) ||
+    !snap.enemyTemplates ||
+    typeof snap.enemyTemplates !== 'object' ||
+    !Array.isArray(snap.artifacts)
+  ) {
+    return undefined;
+  }
+  return snap as RunDataSnapshot;
 }
 
 export function loadSavedRun(): SavedRun | null {
@@ -139,6 +156,7 @@ export function loadSavedRun(): SavedRun | null {
       shopSkillId,
       rngSeed,
       rngState,
+      runSnapshot: sanitizeRunSnapshot(parsed.runSnapshot),
       battleSnapshot: sanitizeBattleSnapshot(parsed.battleSnapshot),
     };
   } catch {

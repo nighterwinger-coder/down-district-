@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ArrowLeft, ArrowRight, Heart, Shield, Sparkles, Zap } from 'lucide-react';
-import { ELEMENT_META, HEROES } from '../game/data';
+import { ELEMENT_META } from '../game/data';
 import { HeroDefinition } from '../game/types';
+import { getEffectiveHeroes, useWorkshopState } from '../game/workshop';
 import { ElementIcon, HeroPortrait } from './CardArt';
 
 interface CharacterSelectProps {
@@ -17,7 +18,9 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
   onConfirm,
   onBack,
 }) => {
-  const activeHero = HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0];
+  const workshop = useWorkshopState();
+  const heroes = useMemo(() => getEffectiveHeroes(), [workshop]);
+  const activeHero = heroes.find((h) => h.id === selectedHeroId) ?? heroes[0];
   const activeElements = Array.from(new Set(activeHero.abilities.map((ab) => ab.element)));
 
   return (
@@ -39,7 +42,7 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
             </h1>
           </div>
           <span className="hidden sm:inline-block font-mono text-[11px] font-semibold tracking-wider text-[#38bdf8] uppercase tabular-nums shrink-0">
-            {HEROES.length} Operatives
+            {heroes.length} Operatives
           </span>
         </div>
 
@@ -47,7 +50,7 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
           {/* Left Pane: 2-Column x 3-Row Compact Hero Grid */}
           <div className="lg:col-span-5 grid grid-cols-2 gap-2.5 content-start">
-            {HEROES.map((hero) => {
+            {heroes.map((hero) => {
               const isSelected = hero.id === selectedHeroId;
               const heroElements = Array.from(
                 new Set(hero.abilities.map((ab) => ab.element))

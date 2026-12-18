@@ -39,12 +39,14 @@ export const ArtifactIcon: React.FC<{
 
 interface ArtifactBarProps {
   artifactIds: ArtifactId[];
+  artifactsList?: ArtifactDefinition[];
   compact?: boolean;
   statusBadges?: Partial<Record<ArtifactId, string>>;
 }
 
 export const ArtifactBar: React.FC<ArtifactBarProps> = ({
   artifactIds,
+  artifactsList,
   compact = false,
   statusBadges,
 }) => {
@@ -52,7 +54,7 @@ export const ArtifactBar: React.FC<ArtifactBarProps> = ({
 
   const activeId =
     selectedId && artifactIds.includes(selectedId) ? selectedId : null;
-  const activeArtifact = activeId ? getArtifactById(activeId) : null;
+  const activeArtifact = activeId ? getArtifactById(activeId, artifactsList) : null;
 
   if (artifactIds.length === 0) {
     return null;
@@ -70,7 +72,7 @@ export const ArtifactBar: React.FC<ArtifactBarProps> = ({
         }`}
       >
         {artifactIds.map((id) => {
-          const art = getArtifactById(id);
+          const art = getArtifactById(id, artifactsList);
           const isSelected = activeId === id;
           return (
             <button

@@ -24,6 +24,11 @@ import enemySootMothArt from '../assets/images/enemy_soot_moth_1797477011064.jpg
 import enemyGutterBruteArt from '../assets/images/enemy_gutter_brute_1797477012787.jpg';
 import enemyLampblackSovereignArt from '../assets/images/enemy_lampblack_sovereign_1797477012870.jpg';
 import { ElementType, EnemyArtId, HeroDefinition, UpgradeSticker } from '../game/types';
+import {
+  getCustomEnemyImage,
+  getCustomHeroImage,
+  useWorkshopState,
+} from '../game/workshop';
 
 export const HERO_ART_SRC: Partial<Record<HeroDefinition['id'], { src: string; alt: string }>> = {
   mina: { src: heroMinaArt, alt: 'Mina Vance' },
@@ -39,8 +44,16 @@ export const ENEMY_RASTER_ART: Partial<Record<EnemyArtId, { src: string; alt: st
   lampblack_sovereign: { src: enemyLampblackSovereignArt, alt: 'Lampblack Sovereign' },
 };
 
+export function getEffectiveHeroArtSrc(heroId: HeroDefinition['id']): string | undefined {
+  return getCustomHeroImage(heroId)?.dataUrl ?? HERO_ART_SRC[heroId]?.src;
+}
+
+export function getEffectiveEnemyArtSrc(artId: EnemyArtId): string | undefined {
+  return getCustomEnemyImage(artId)?.dataUrl ?? ENEMY_RASTER_ART[artId]?.src;
+}
+
 export function hasRasterEnemyArt(artId: EnemyArtId): boolean {
-  return Boolean(ENEMY_RASTER_ART[artId]);
+  return Boolean(getCustomEnemyImage(artId) || ENEMY_RASTER_ART[artId]);
 }
 
 export const ElementIcon: React.FC<{ element: ElementType; className?: string }> = ({
@@ -97,12 +110,15 @@ export const HeroPortrait: React.FC<{
   className = 'w-full h-full',
   fit = 'cover',
 }) => {
+  useWorkshopState();
+  const customArt = getCustomHeroImage(heroId);
   const art = HERO_ART_SRC[heroId];
-  if (art) {
+  const resolvedSrc = customArt?.dataUrl ?? art?.src;
+  if (resolvedSrc) {
     return (
       <img
-        src={art.src}
-        alt={art.alt}
+        src={resolvedSrc}
+        alt={art?.alt ?? heroId}
         referrerPolicy="no-referrer"
         draggable={false}
         className={`${className} select-none ${
@@ -222,12 +238,15 @@ export const EnemyIllustration: React.FC<{ artId: EnemyArtId; className?: string
   artId,
   className = 'w-full h-full',
 }) => {
+  useWorkshopState();
+  const customArt = getCustomEnemyImage(artId);
   const raster = ENEMY_RASTER_ART[artId];
-  if (raster) {
+  const resolvedSrc = customArt?.dataUrl ?? raster?.src;
+  if (resolvedSrc) {
     return (
       <img
-        src={raster.src}
-        alt={raster.alt}
+        src={resolvedSrc}
+        alt={raster?.alt ?? artId}
         referrerPolicy="no-referrer"
         draggable={false}
         className={`${className} select-none object-contain object-center`}

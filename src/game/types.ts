@@ -297,6 +297,14 @@ export interface EventSnapshot {
   resultSummary?: string;
 }
 
+export interface RunDataSnapshot {
+  heroes: HeroDefinition[];
+  heroExtraSkills: Record<string, Ability[]>;
+  generalExtraSkills: Ability[];
+  enemyTemplates: Record<string, EnemyTemplate>;
+  artifacts: ArtifactDefinition[];
+}
+
 export interface SavedRun {
   version: 1;
   savedAt: string;
@@ -342,5 +350,6 @@ export interface SavedRun {
   areaChoices?: number[];
   rngSeed?: number;
   rngState?: number;
+  runSnapshot?: RunDataSnapshot;
 }
 

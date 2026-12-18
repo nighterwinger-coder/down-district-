@@ -7,6 +7,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { AreaTheme } from '../game/areas';
 import { DioramaMood } from '../game/types';
+import { subscribeTextureInvalidation } from '../game/workshop';
 import {
   buildAreaStage,
   BuiltAreaStage,
@@ -198,6 +199,7 @@ export class DioramaEngine {
   private disposed = false;
   private rafId: number | null = null;
   private timeoutId: number | null = null;
+  private unsubscribeTextures: (() => void) | null = null;
   private lastTimestamp = 0;
   private elapsed = 0;
 
@@ -361,6 +363,12 @@ export class DioramaEngine {
     canvas.addEventListener('pointerleave', this.onPointerLeave);
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('webglcontextlost', this.onContextLost);
+
+    this.unsubscribeTextures = subscribeTextureInvalidation(() => {
+      if (this.disposed) return;
+      this.texCache.clearCardTextures();
+      this.configureCardActors();
+    });
 
     this.lastTimestamp = performance.now();
     this.scheduleNextFrame();
@@ -903,6 +911,8 @@ export class DioramaEngine {
     this.disposed = true;
     if (this.rafId !== null) window.cancelAnimationFrame(this.rafId);
     if (this.timeoutId !== null) window.clearTimeout(this.timeoutId);
+    this.unsubscribeTextures?.();
+    this.unsubscribeTextures = null;
     this.resizeObserver.disconnect();
 
     const canvas = this.renderer.domElement;

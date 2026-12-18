@@ -373,7 +373,9 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
     intent.damage !== undefined ? getChilledDamage(intent.damage, enemy.statuses) : undefined;
   const isChilled = Boolean(hasDamage && chillStacks > 0 && chilledDamage !== intent.damage);
   const damageText =
-    intent.kind === 'MULTI' && chilledDamage !== undefined && intent.hits
+    (intent.kind === 'MULTI' || (intent.hits ?? 1) > 1) &&
+    chilledDamage !== undefined &&
+    intent.hits
       ? `${chilledDamage}×${intent.hits}`
       : `${chilledDamage ?? 0}`;
   const intentNumber = hasDamage ? damageText : `+${intent.block ?? 0}`;
@@ -899,7 +901,9 @@ export const EnemyStageHudOverlay: React.FC<EnemyStageHudOverlayProps> = ({
     intent.damage !== undefined ? getChilledDamage(intent.damage, enemy.statuses) : undefined;
   const isChilled = Boolean(hasDamage && chillStacks > 0 && chilledDamage !== intent.damage);
   const damageText =
-    intent.kind === 'MULTI' && chilledDamage !== undefined && intent.hits
+    (intent.kind === 'MULTI' || (intent.hits ?? 1) > 1) &&
+    chilledDamage !== undefined &&
+    intent.hits
       ? `${chilledDamage}×${intent.hits}`
       : `${chilledDamage ?? 0}`;
   const intentNumber = hasDamage ? damageText : `+${intent.block ?? 0}`;

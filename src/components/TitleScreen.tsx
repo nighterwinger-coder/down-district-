@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { BookOpen, Play, RotateCcw } from 'lucide-react';
 import { getArea, TOTAL_AREAS_PER_RUN } from '../game/areas';
 import { HEROES } from '../game/data';
 import { SavedRun } from '../game/types';
+import { getEffectiveHeroes, useWorkshopState } from '../game/workshop';
 import { EnemyIllustration, HeroPortrait } from './CardArt';
 import { useDioramaStage } from './ShadowboxDiorama';
 
@@ -10,6 +11,8 @@ interface TitleScreenProps {
   onStart: () => void;
   onContinueRun: () => void;
   onOpenCompendium: () => void;
+  onOpenWorkshop: () => void;
+  disableWorkshopShortcuts?: boolean;
   savedRun: SavedRun | null;
   bestWins: number;
 }
@@ -18,12 +21,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
   onContinueRun,
   onOpenCompendium,
+  onOpenWorkshop,
+  disableWorkshopShortcuts = false,
   savedRun,
   bestWins,
 }) => {
+  const workshop = useWorkshopState();
+  const effectiveHeroes = useMemo(() => getEffectiveHeroes(), [workshop]);
+
   const savedHero = savedRun
-    ? HEROES.find((h) => h.id === savedRun.selectedHeroId)
+    ? (savedRun.runSnapshot?.heroes ?? HEROES).find(
+        (h) => h.id === savedRun.selectedHeroId
+      ) ?? HEROES[0]
     : null;
+  const previewHero = savedHero ?? effectiveHeroes[0];
   const savedArea = savedRun ? getArea(savedRun.areaNumber) : null;
   const savedStep =
     savedRun?.visitOrder && savedRun.visitOrder.length > 0
@@ -32,16 +43,65 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   const { setStageContent, resetStageContent, webglUnavailable } = useDioramaStage();
 
+  const tapTimestampsRef = useRef<number[]>([]);
+  const keyBufferRef = useRef('');
+  const lastKeyTimeRef = useRef(0);
+
+  const handleTitleTap = useCallback(() => {
+    if (disableWorkshopShortcuts) return;
+    const now = performance.now();
+    const recent = tapTimestampsRef.current.filter((t) => now - t <= 4000);
+    recent.push(now);
+    if (recent.length >= 7) {
+      tapTimestampsRef.current = [];
+      onOpenWorkshop();
+    } else {
+      tapTimestampsRef.current = recent;
+    }
+  }, [disableWorkshopShortcuts, onOpenWorkshop]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (disableWorkshopShortcuts) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key.length !== 1) return;
+      const now = performance.now();
+      if (now - lastKeyTimeRef.current > 4000) {
+        keyBufferRef.current = '';
+      }
+      lastKeyTimeRef.current = now;
+      const next = `${keyBufferRef.current}${e.key.toLowerCase()}`.slice(-16);
+      keyBufferRef.current = next;
+      if (next.endsWith('workshop')) {
+        keyBufferRef.current = '';
+        e.preventDefault();
+        onOpenWorkshop();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [disableWorkshopShortcuts, onOpenWorkshop]);
+
   useEffect(() => {
     setStageContent({
       mode: 'TITLE',
-      hero: { hero: savedHero ?? HEROES[0] },
+      hero: { hero: previewHero },
       enemies: [],
     });
     return () => {
       resetStageContent();
     };
-  }, [resetStageContent, savedHero, setStageContent]);
+  }, [previewHero, resetStageContent, setStageContent]);
 
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-between gap-4 overflow-y-auto px-4 pt-12 pb-6 sm:px-8 sm:py-10">
@@ -51,7 +111,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <div className="pointer-events-none hidden md:block absolute left-[11%] bottom-[13%] z-0">
             <div className="card-tac-hero tac-shadow-lg w-[158px] aspect-[3/4] rounded-[6px] border-2 border-[#38bdf8] p-2 opacity-95">
               <div className="h-full w-full overflow-hidden rounded-[3px] border border-[#c5d1de] bg-[#e6ecf2]">
-                <HeroPortrait heroId={savedHero?.id ?? 'mina'} fit="contain" />
+                <HeroPortrait heroId={previewHero.id} fit="contain" />
               </div>
             </div>
           </div>
@@ -66,8 +126,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </>
       )}
 
-      {/* Luminous Fantasian-inspired floating Title Lockup */}
-      <div className="relative z-10 mt-4 sm:mt-8 flex flex-col items-center text-center select-none">
+      {/* Luminous Fantasian-inspired floating Title Lockup (hidden 7-tap Workshop trigger) */}
+      <div
+        onClick={handleTitleTap}
+        className="relative z-10 mt-4 sm:mt-8 flex flex-col items-center text-center select-none touch-manipulation"
+      >
         <div className="flex items-center gap-3 mb-2">
           <span className="h-px w-8 sm:w-14 bg-gradient-to-r from-transparent to-[#f4b942]/80" />
           <span className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.28em] text-[#ffdf96]">

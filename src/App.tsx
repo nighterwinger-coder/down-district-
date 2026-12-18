@@ -14,6 +14,7 @@ import { SkillDraft } from './components/SkillDraft';
 import { TitleScreen } from './components/TitleScreen';
 import { VictoryDraft } from './components/VictoryDraft';
 import { WebMap } from './components/WebMap';
+import { WorkshopModal } from './components/WorkshopModal';
 import {
   generateAreaMap,
   getArea,
@@ -69,12 +70,17 @@ import {
   EventSnapshot,
   HeroDefinition,
   MapNode,
+  RunDataSnapshot,
   RunStats,
   SavedRun,
   ScreenState,
   ShopSnapshot,
   UpgradeSticker,
 } from './game/types';
+import {
+  buildBaseRunSnapshot,
+  buildEffectiveRunSnapshot,
+} from './game/workshop';
 
 const WINS_STORAGE_KEY = 'shadowbox_district_wins';
 
@@ -106,6 +112,11 @@ export default function App() {
   const [screen, setScreen] = useState<ScreenState>('TITLE');
   const [isPaused, setIsPaused] = useState(false);
   const [showCompendium, setShowCompendium] = useState(false);
+  const [showWorkshop, setShowWorkshop] = useState(false);
+  const [activeRunSnapshot, setActiveRunSnapshot] = useState<RunDataSnapshot>(() =>
+    buildBaseRunSnapshot()
+  );
+  const activeRunSnapshotRef = useRef<RunDataSnapshot>(activeRunSnapshot);
   const [compendium, setCompendium] = useState<CompendiumProgress>(() =>
     loadCompendium()
   );
@@ -360,6 +371,7 @@ export default function App() {
         lastBattleKind: s.lastBattleKind,
         rngSeed: rngSeedRef.current,
         rngState: rngStateRef.current,
+        runSnapshot: activeRunSnapshotRef.current,
       };
 
       persistSavedRun(runToSave);
@@ -435,12 +447,14 @@ export default function App() {
   const currentTier = useMemo(() => getTierForVisitStep(visitStep), [visitStep]);
 
   const hero = useMemo(
-    () => HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0],
-    [selectedHeroId]
+    () =>
+      activeRunSnapshot.heroes.find((h) => h.id === selectedHeroId) ??
+      activeRunSnapshot.heroes[0],
+    [activeRunSnapshot.heroes, selectedHeroId]
   );
   const equippedSkills = useMemo(
-    () => resolveEquippedSkills(selectedHeroId, equippedSkillIds),
-    [equippedSkillIds, selectedHeroId]
+    () => resolveEquippedSkills(selectedHeroId, equippedSkillIds, activeRunSnapshot),
+    [activeRunSnapshot, equippedSkillIds, selectedHeroId]
   );
 
   const currentNode = useMemo(
@@ -487,7 +501,13 @@ export default function App() {
     rngSeedRef.current = urlSeed;
     rngStateRef.current = urlSeed;
 
-    const chosenHero = HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0];
+    const nextSnapshot = buildEffectiveRunSnapshot();
+    activeRunSnapshotRef.current = nextSnapshot;
+    setActiveRunSnapshot(nextSnapshot);
+
+    const chosenHero =
+      nextSnapshot.heroes.find((h) => h.id === selectedHeroId) ??
+      nextSnapshot.heroes[0];
     const startArea = getArea(1);
     const freshMap = generateAreaMap(1, 1, getMapRng(1, 1));
     sfx.nodeSelect();
@@ -497,6 +517,7 @@ export default function App() {
 
     setIsPaused(false);
     setShowCompendium(false);
+    setShowWorkshop(false);
     setAreaNumber(1);
     setVisitOrder([1]);
     setPendingNextArea(null);
@@ -552,6 +573,7 @@ export default function App() {
       lastBattleHeal: 0,
       rngSeed: rngSeedRef.current,
       rngState: rngStateRef.current,
+      runSnapshot: nextSnapshot,
     };
     persistSavedRun(freshSave);
     setSavedRun(freshSave);
@@ -560,6 +582,10 @@ export default function App() {
   const handleContinueRun = useCallback(() => {
     if (!savedRun) return;
     sfx.nodeSelect();
+    const restoredSnapshot = savedRun.runSnapshot ?? buildBaseRunSnapshot();
+    activeRunSnapshotRef.current = restoredSnapshot;
+    setActiveRunSnapshot(restoredSnapshot);
+
     recordCompendium({
       heroes: [savedRun.selectedHeroId],
       stickers: savedRun.stickers.map((s) => s.id),
@@ -587,11 +613,13 @@ export default function App() {
         : [];
     const restoredEquippedSkills = resolveEquippedSkills(
       savedRun.selectedHeroId,
-      savedRun.equippedSkillIds
+      savedRun.equippedSkillIds,
+      restoredSnapshot
     ).map((a) => a.id);
 
     setIsPaused(false);
     setShowCompendium(false);
+    setShowWorkshop(false);
     setSelectedHeroId(savedRun.selectedHeroId);
     setAreaNumber(restoredArea);
     setVisitOrder(restoredOrder);
@@ -721,6 +749,7 @@ export default function App() {
           lastBattleKind,
           rngSeed: rngSeedRef.current,
           rngState: rngStateRef.current,
+          runSnapshot: activeRunSnapshotRef.current,
           ...overrides,
         };
         persistSavedRun(immediateSave);
@@ -769,6 +798,7 @@ export default function App() {
         const offeredSkill =
           pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1, {
             rng: nodeRng,
+            snapshot: activeRunSnapshot,
           })[0]?.id ?? null;
         const freshShopSnap: ShopSnapshot = {
           rested: false,
@@ -800,6 +830,7 @@ export default function App() {
           const offeredSkillId = needsSkill
             ? pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1, {
                 rng: nodeRng,
+                snapshot: activeRunSnapshot,
               })[0]?.id
             : undefined;
           const snap: EventSnapshot = {
@@ -829,6 +860,7 @@ export default function App() {
           const offeredSkill =
             pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1, {
               rng: nodeRng,
+              snapshot: activeRunSnapshot,
             })[0]?.id ?? null;
           const freshShopSnap: ShopSnapshot = {
             rested: false,
@@ -869,9 +901,15 @@ export default function App() {
                   areaNumber,
                   visitStep,
                   false,
-                  nodeRng
+                  nodeRng,
+                  activeRunSnapshot.enemyTemplates
                 )
-              : buildMiniBossEncounter(areaNumber, visitStep, nodeRng);
+              : buildMiniBossEncounter(
+                  areaNumber,
+                  visitStep,
+                  nodeRng,
+                  activeRunSnapshot.enemyTemplates
+                );
           const preparedEnemies = applyBattleStartArtifacts(
             encounter.enemies,
             artifacts,
@@ -916,7 +954,8 @@ export default function App() {
                 areaNumber,
                 visitStep,
                 target.enemyIds.length >= 4,
-                nodeRng
+                nodeRng,
+                activeRunSnapshot.enemyTemplates
               )
             : buildEncounter(
                 'BATTLE',
@@ -924,7 +963,8 @@ export default function App() {
                 areaNumber,
                 visitStep,
                 isFourEnemyAmbush,
-                nodeRng
+                nodeRng,
+                activeRunSnapshot.enemyTemplates
               );
         const preparedEnemies = applyBattleStartArtifacts(
           encounter.enemies,
@@ -974,7 +1014,8 @@ export default function App() {
                 areaNumber,
                 visitStep,
                 target.type === 'BATTLE' && Boolean(target.fourEnemyFight),
-                nodeRng
+                nodeRng,
+                activeRunSnapshot.enemyTemplates
               )
             : buildEncounter(
                 target.type,
@@ -982,7 +1023,8 @@ export default function App() {
                 areaNumber,
                 visitStep,
                 target.type === 'BATTLE' && Boolean(target.fourEnemyFight),
-                nodeRng
+                nodeRng,
+                activeRunSnapshot.enemyTemplates
               );
         const preparedEnemies = applyBattleStartArtifacts(
           encounter.enemies,
@@ -1007,6 +1049,7 @@ export default function App() {
       }
     },
     [
+      activeRunSnapshot,
       areaChoices,
       areaNumber,
       artifactDraftChoices,
@@ -1127,7 +1170,12 @@ export default function App() {
 
       const runRng = getRunRng();
       if (!isBoss && (isElite || isMiniBoss)) {
-        const offeredArtifacts = pickRandomArtifacts(artifacts, 3, runRng);
+        const offeredArtifacts = pickRandomArtifacts(
+          artifacts,
+          3,
+          runRng,
+          activeRunSnapshot.artifacts
+        );
         if (offeredArtifacts.length > 0) {
           setPendingArtifactDraft(true);
           setArtifactDraftChoices(offeredArtifacts.map((a) => a.id));
@@ -1144,6 +1192,7 @@ export default function App() {
         const offeredSkills = pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 3, {
           ensureNewElement: visitStep === 1,
           rng: runRng,
+          snapshot: activeRunSnapshot,
         });
         if (offeredSkills.length > 0) {
           setPendingSkillDraft(true);
@@ -1170,6 +1219,7 @@ export default function App() {
     },
     [
       activeBattleKind,
+      activeRunSnapshot,
       artifacts,
       currentNode?.type,
       currentTier.bonusGold,
@@ -1206,13 +1256,17 @@ export default function App() {
   const replaceEquippedSkill = useCallback(
     (replaceIndex: number, newSkill: Ability) => {
       setEquippedSkillIds((prev) => {
-        const current = resolveEquippedSkills(selectedHeroId, prev).map((s) => s.id);
+        const current = resolveEquippedSkills(
+          selectedHeroId,
+          prev,
+          activeRunSnapshot
+        ).map((s) => s.id);
         const safeIdx = Math.max(0, Math.min(2, replaceIndex));
         current[safeIdx] = newSkill.id;
         return current;
       });
     },
-    [selectedHeroId]
+    [activeRunSnapshot, selectedHeroId]
   );
 
   const enterArea = useCallback(
@@ -1484,6 +1538,7 @@ export default function App() {
         eventSnapshot: resolvedSnap,
         rngSeed: rngSeedRef.current,
         rngState: rngStateRef.current,
+        runSnapshot: activeRunSnapshotRef.current,
       };
       persistSavedRun(resolvedSave);
       setSavedRun(resolvedSave);
@@ -1536,7 +1591,8 @@ export default function App() {
       );
       const nextEquippedIds = resolveEquippedSkills(
         selectedHeroId,
-        equippedSkillIds
+        equippedSkillIds,
+        activeRunSnapshot
       ).map((s) => s.id);
       const safeIdx = Math.max(0, Math.min(2, replaceIndex));
       nextEquippedIds[safeIdx] = newSkill.id;
@@ -1600,11 +1656,15 @@ export default function App() {
         lastBattleHeal,
         lastBattleKind,
         eventSnapshot: resolvedSnap,
+        rngSeed: rngSeedRef.current,
+        rngState: rngStateRef.current,
+        runSnapshot: activeRunSnapshotRef.current,
       };
       persistSavedRun(resolvedSave);
       setSavedRun(resolvedSave);
     },
     [
+      activeRunSnapshot,
       areaChoices,
       areaNumber,
       artifactDraftChoices,
@@ -1642,9 +1702,18 @@ export default function App() {
     setScreen('MAP');
   }, []);
 
-  // Global keyboard shortcuts: Enter/Space on Title, Escape toggles Pause or closes Compendium
+  // Global keyboard shortcuts: Enter/Space on Title, Escape toggles Pause or closes modals
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (showWorkshop) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          sfx.cardClick();
+          setShowWorkshop(false);
+        }
+        return;
+      }
+
       if (showCompendium) {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -1673,7 +1742,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleContinueRun, savedRun, screen, showCompendium]);
+  }, [handleContinueRun, savedRun, screen, showCompendium, showWorkshop]);
 
   // Determine atmospheric shadowbox mood
   const mood: DioramaMood = useMemo(() => {
@@ -1762,10 +1831,15 @@ export default function App() {
         <TitleScreen
           bestWins={bestWins}
           savedRun={savedRun}
+          disableWorkshopShortcuts={showWorkshop || showCompendium}
           onContinueRun={handleContinueRun}
           onOpenCompendium={() => {
             sfx.cardClick();
             setShowCompendium(true);
+          }}
+          onOpenWorkshop={() => {
+            sfx.cardClick();
+            setShowWorkshop(true);
           }}
           onStart={() => {
             sfx.cardClick();
@@ -1805,6 +1879,8 @@ export default function App() {
           currentNodeId={currentNodeId}
           stickers={stickers}
           artifacts={artifacts}
+          artifactsList={activeRunSnapshot.artifacts}
+          enemyTemplates={activeRunSnapshot.enemyTemplates}
           onEnterNode={handleEnterNode}
         />
       )}
@@ -1833,6 +1909,7 @@ export default function App() {
           isPaused={isPaused}
           stickers={stickers}
           artifacts={artifacts}
+          artifactsList={activeRunSnapshot.artifacts}
           mapNodes={mapNodes}
           currentNodeId={currentNodeId}
           onSnapshotChange={handleBattleSnapshotChange}
@@ -1890,7 +1967,9 @@ export default function App() {
               ? `Pick 1 artifact before entering ${upcomingArea.name}`
               : 'Choose 1 rule-changing artifact to carry for the rest of your run'
           }
-          choices={artifactDraftChoices.map((id) => getArtifactById(id))}
+          choices={artifactDraftChoices.map((id) =>
+            getArtifactById(id, activeRunSnapshot.artifacts)
+          )}
           onPickArtifact={handlePickArtifact}
           onSkip={handleSkipArtifactDraft}
         />
@@ -1898,7 +1977,11 @@ export default function App() {
 
       {screen === 'SKILL_DRAFT' && (() => {
         const offeredSkills = skillDraftIds
-          .map((id) => getSkillById(selectedHeroId, id) ?? findAnySkillById(id))
+          .map(
+            (id) =>
+              getSkillById(selectedHeroId, id, activeRunSnapshot) ??
+              findAnySkillById(id, activeRunSnapshot)
+          )
           .filter((s): s is Ability => Boolean(s));
         return (
           <SkillDraft
@@ -1915,8 +1998,8 @@ export default function App() {
         const activeEventDef = getDecisionEventById(eventSnapshot.eventId);
         if (!activeEventDef) return null;
         const offeredEventSkill = eventSnapshot.offeredSkillId
-          ? getSkillById(selectedHeroId, eventSnapshot.offeredSkillId) ??
-            findAnySkillById(eventSnapshot.offeredSkillId) ??
+          ? getSkillById(selectedHeroId, eventSnapshot.offeredSkillId, activeRunSnapshot) ??
+            findAnySkillById(eventSnapshot.offeredSkillId, activeRunSnapshot) ??
             null
           : null;
         return (
@@ -1946,8 +2029,8 @@ export default function App() {
           shopStickers={shopStickers}
           shopSkill={
             shopSkillId
-              ? getSkillById(selectedHeroId, shopSkillId) ??
-                findAnySkillById(shopSkillId) ??
+              ? getSkillById(selectedHeroId, shopSkillId, activeRunSnapshot) ??
+                findAnySkillById(shopSkillId, activeRunSnapshot) ??
                 null
               : null
           }
@@ -2008,6 +2091,15 @@ export default function App() {
           onClose={() => {
             sfx.cardClick();
             setShowCompendium(false);
+          }}
+        />
+      )}
+
+      {showWorkshop && (
+        <WorkshopModal
+          onClose={() => {
+            sfx.cardClick();
+            setShowWorkshop(false);
           }}
         />
       )}

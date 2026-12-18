@@ -14,6 +14,7 @@ import {
   EnemyTemplate,
   HeroDefinition,
   MapNode,
+  RunDataSnapshot,
   UpgradeSticker,
 } from './types';
 
@@ -612,23 +613,38 @@ export const GENERAL_EXTRA_SKILLS: Ability[] = [
   },
 ];
 
-export function getAllHeroSkills(heroId: string): Ability[] {
-  const hero = HEROES.find((h) => h.id === heroId);
-  if (!hero) return [...GENERAL_EXTRA_SKILLS];
-  return [...hero.abilities, ...(HERO_EXTRA_SKILLS[heroId] ?? []), ...GENERAL_EXTRA_SKILLS];
+export function getAllHeroSkills(
+  heroId: string,
+  snapshot?: RunDataSnapshot
+): Ability[] {
+  const heroesList = snapshot?.heroes ?? HEROES;
+  const extraMap = snapshot?.heroExtraSkills ?? HERO_EXTRA_SKILLS;
+  const generalExtras = snapshot?.generalExtraSkills ?? GENERAL_EXTRA_SKILLS;
+  const hero = heroesList.find((h) => h.id === heroId);
+  if (!hero) return [...generalExtras];
+  return [...hero.abilities, ...(extraMap[heroId] ?? []), ...generalExtras];
 }
 
-export function getSkillById(heroId: string, skillId?: string): Ability | undefined {
+export function getSkillById(
+  heroId: string,
+  skillId?: string,
+  snapshot?: RunDataSnapshot
+): Ability | undefined {
   if (!skillId) return undefined;
-  return getAllHeroSkills(heroId).find((s) => s.id === skillId);
+  return getAllHeroSkills(heroId, snapshot).find((s) => s.id === skillId);
 }
 
-export function findAnySkillById(skillId?: string): Ability | undefined {
+export function findAnySkillById(
+  skillId?: string,
+  snapshot?: RunDataSnapshot
+): Ability | undefined {
   if (!skillId) return undefined;
-  const general = GENERAL_EXTRA_SKILLS.find((s) => s.id === skillId);
+  const heroesList = snapshot?.heroes ?? HEROES;
+  const generalExtras = snapshot?.generalExtraSkills ?? GENERAL_EXTRA_SKILLS;
+  const general = generalExtras.find((s) => s.id === skillId);
   if (general) return general;
-  for (const hero of HEROES) {
-    const found = getSkillById(hero.id, skillId);
+  for (const hero of heroesList) {
+    const found = getSkillById(hero.id, skillId, snapshot);
     if (found) return found;
   }
   return undefined;
@@ -636,13 +652,15 @@ export function findAnySkillById(skillId?: string): Ability | undefined {
 
 export function resolveEquippedSkills(
   heroId: string,
-  equippedSkillIds?: string[]
+  equippedSkillIds?: string[],
+  snapshot?: RunDataSnapshot
 ): [Ability, Ability, Ability] {
-  const hero = HEROES.find((h) => h.id === heroId) ?? HEROES[0];
+  const heroesList = snapshot?.heroes ?? HEROES;
+  const hero = heroesList.find((h) => h.id === heroId) ?? heroesList[0];
   if (!Array.isArray(equippedSkillIds) || equippedSkillIds.length === 0) {
     return [hero.abilities[0], hero.abilities[1], hero.abilities[2]];
   }
-  const allSkills = getAllHeroSkills(hero.id);
+  const allSkills = getAllHeroSkills(hero.id, snapshot);
   const resolved: Ability[] = [];
   const used = new Set<string>();
   for (const id of equippedSkillIds) {
@@ -679,16 +697,18 @@ export function pickRandomHeroSkills(
   heroId: string,
   equippedIds: string[],
   count: number,
-  options?: { ensureNewElement?: boolean; rng?: () => number }
+  options?: { ensureNewElement?: boolean; rng?: () => number; snapshot?: RunDataSnapshot }
 ): Ability[] {
   const rng = options?.rng ?? Math.random;
-  const extras = [...(HERO_EXTRA_SKILLS[heroId] ?? []), ...GENERAL_EXTRA_SKILLS];
+  const extraMap = options?.snapshot?.heroExtraSkills ?? HERO_EXTRA_SKILLS;
+  const generalExtras = options?.snapshot?.generalExtraSkills ?? GENERAL_EXTRA_SKILLS;
+  const extras = [...(extraMap[heroId] ?? []), ...generalExtras];
   const equippedSet = new Set(equippedIds);
   const unequippedExtras = extras.filter((s) => !equippedSet.has(s.id));
   const pool =
     unequippedExtras.length >= count
       ? [...unequippedExtras]
-      : [...getAllHeroSkills(heroId).filter((s) => !equippedSet.has(s.id))];
+      : [...getAllHeroSkills(heroId, options?.snapshot).filter((s) => !equippedSet.has(s.id))];
   const fallbackPool = pool.length >= count ? pool : [...extras];
 
   if (options?.ensureNewElement && count > 0) {
@@ -1048,9 +1068,10 @@ function instantiateEnemy(
   statRatio = 1,
   goldRatio = 1,
   visitStep = 3,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  templates: Record<string, EnemyTemplate> = ENEMY_TEMPLATES
 ): EnemyInstance {
-  const tpl = ENEMY_TEMPLATES[templateId];
+  const tpl = templates[templateId] ?? ENEMY_TEMPLATES[templateId];
   const usualHp = Math.round(tpl.maxHp * hpScale);
   const scaledHp =
     statRatio === 1 ? usualHp : Math.max(1, Math.round(usualHp * statRatio));
@@ -1093,7 +1114,8 @@ export function isValidNormalLineup(
   entries: AreaEnemyPoolEntry[],
   areaNumber: number,
   col: number,
-  fourEnemyFight = false
+  fourEnemyFight = false,
+  templates: Record<string, EnemyTemplate> = ENEMY_TEMPLATES
 ): boolean {
   const budget = getNormalThreatBudget(col, fourEnemyFight);
   const minSize = fourEnemyFight ? 4 : 1;
@@ -1106,7 +1128,7 @@ export function isValidNormalLineup(
 
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
-    const tpl = ENEMY_TEMPLATES[entry.id];
+    const tpl = templates[entry.id] ?? ENEMY_TEMPLATES[entry.id];
     if (!tpl || tpl.tier !== 'NORMAL') return false;
     if (areaNumber === 1 && !allowedArea1.has(tpl.weakness)) return false;
     if (i > 0 && entries[i - 1].id === entry.id) return false;
@@ -1123,12 +1145,13 @@ export function rollNormalLineup(
   areaNumber: number,
   col: number,
   fourEnemyFight = false,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  templates: Record<string, EnemyTemplate> = ENEMY_TEMPLATES
 ): AreaEnemyPoolEntry[] {
   const area = getArea(areaNumber);
   const allowedArea1 = new Set<ElementType>(AREA_1_ALLOWED_WEAKNESSES);
   const eligiblePool = area.enemyPool.filter((entry) => {
-    const tpl = ENEMY_TEMPLATES[entry.id];
+    const tpl = templates[entry.id] ?? ENEMY_TEMPLATES[entry.id];
     if (!tpl || tpl.tier !== 'NORMAL') return false;
     if (area.number === 1 && !allowedArea1.has(tpl.weakness)) return false;
     return true;
@@ -1144,7 +1167,7 @@ export function rollNormalLineup(
       const candidate = eligiblePool[Math.floor(rng() * eligiblePool.length)];
       if (candidate) picked.push(candidate);
     }
-    if (isValidNormalLineup(picked, area.number, col, fourEnemyFight)) {
+    if (isValidNormalLineup(picked, area.number, col, fourEnemyFight, templates)) {
       return picked;
     }
   }
@@ -1155,7 +1178,7 @@ export function rollNormalLineup(
   const maxSize = fourEnemyFight ? 4 : 3;
   const search = (current: AreaEnemyPoolEntry[], targetSize: number) => {
     if (current.length === targetSize) {
-      if (isValidNormalLineup(current, area.number, col, fourEnemyFight)) {
+      if (isValidNormalLineup(current, area.number, col, fourEnemyFight, templates)) {
         validLineups.push([...current]);
       }
       return;
@@ -1180,13 +1203,14 @@ export function rollNormalLineup(
 
 export function rollEliteLineup(
   areaNumber: number,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  templates: Record<string, EnemyTemplate> = ENEMY_TEMPLATES
 ): AreaEnemyPoolEntry[] {
   const area = getArea(areaNumber);
   const budget = getEliteThreatBudget();
   const allowedArea1 = new Set<ElementType>(AREA_1_ALLOWED_WEAKNESSES);
   const elitePool = area.elitePool.filter((entry) => {
-    const tpl = ENEMY_TEMPLATES[entry.id];
+    const tpl = templates[entry.id] ?? ENEMY_TEMPLATES[entry.id];
     if (!tpl) return false;
     if (area.number === 1 && !allowedArea1.has(tpl.weakness)) return false;
     return true;
@@ -1197,7 +1221,7 @@ export function rollEliteLineup(
 
   const supportCandidates = area.enemyPool.filter((entry) => {
     if (entry.role !== 'support' || entry.id === elite.id) return false;
-    const tpl = ENEMY_TEMPLATES[entry.id];
+    const tpl = templates[entry.id] ?? ENEMY_TEMPLATES[entry.id];
     if (!tpl) return false;
     if (area.number === 1 && !allowedArea1.has(tpl.weakness)) return false;
     const totalThreat = elite.threat + entry.threat;
@@ -1219,7 +1243,8 @@ export function buildEncounterFromIds(
   areaNumber = 1,
   visitStep = 1,
   fourEnemyFight = false,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  templates: Record<string, EnemyTemplate> = ENEMY_TEMPLATES
 ): { title: string; enemies: EnemyInstance[] } {
   const area = getArea(areaNumber);
   const tier = getTierForVisitStep(visitStep);
@@ -1239,7 +1264,8 @@ export function buildEncounterFromIds(
           1,
           1,
           visitStep,
-          rng
+          rng,
+          templates
         )
       ),
     };
@@ -1255,7 +1281,8 @@ export function buildEncounterFromIds(
         1,
         1,
         visitStep,
-        rng
+        rng,
+        templates
       )
     );
     const primary = enemies.find((e) => e.tier === 'ELITE') ?? enemies[0];
@@ -1278,7 +1305,8 @@ export function buildEncounterFromIds(
         0.6,
         goldRatio,
         visitStep,
-        rng
+        rng,
+        templates
       )
     );
     return {
@@ -1297,7 +1325,8 @@ export function buildEncounterFromIds(
       1,
       1,
       visitStep,
-      rng
+      rng,
+      templates
     )
   );
   return {
@@ -1312,7 +1341,8 @@ export function buildEncounter(
   areaNumber = 1,
   visitStep = 1,
   fourEnemyFight = false,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  templates: Record<string, EnemyTemplate> = ENEMY_TEMPLATES
 ): { title: string; enemies: EnemyInstance[] } {
   const area = getArea(areaNumber);
 
@@ -1324,12 +1354,13 @@ export function buildEncounter(
       areaNumber,
       visitStep,
       false,
-      rng
+      rng,
+      templates
     );
   }
 
   if (nodeType === 'ELITE') {
-    const lineup = rollEliteLineup(areaNumber, rng);
+    const lineup = rollEliteLineup(areaNumber, rng, templates);
     return buildEncounterFromIds(
       'ELITE',
       lineup.map((entry) => entry.id),
@@ -1337,14 +1368,15 @@ export function buildEncounter(
       areaNumber,
       visitStep,
       false,
-      rng
+      rng,
+      templates
     );
   }
 
   const effectiveFourEnemy = Boolean(
     fourEnemyFight && visitStep >= 2 && area.number !== 1
   );
-  const lineup = rollNormalLineup(areaNumber, col, effectiveFourEnemy, rng);
+  const lineup = rollNormalLineup(areaNumber, col, effectiveFourEnemy, rng, templates);
   return buildEncounterFromIds(
     'BATTLE',
     lineup.map((entry) => entry.id),
@@ -1352,20 +1384,22 @@ export function buildEncounter(
     areaNumber,
     visitStep,
     effectiveFourEnemy,
-    rng
+    rng,
+    templates
   );
 }
 
 export function buildMiniBossEncounter(
   areaNumber = 1,
   visitStep = 1,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  templates: Record<string, EnemyTemplate> = ENEMY_TEMPLATES
 ): { title: string; enemies: EnemyInstance[] } {
   const tier = getTierForVisitStep(visitStep);
   const { hpMultiplier, damageMultiplier, goldMultiplier } = tier;
-  const lineup = rollEliteLineup(areaNumber, rng);
+  const lineup = rollEliteLineup(areaNumber, rng, templates);
   const eliteEntry =
-    lineup.find((entry) => ENEMY_TEMPLATES[entry.id]?.tier === 'ELITE') ??
+    lineup.find((entry) => (templates[entry.id] ?? ENEMY_TEMPLATES[entry.id])?.tier === 'ELITE') ??
     lineup[0];
   const supportEntries = lineup.filter((entry) => entry !== eliteEntry);
 
@@ -1377,7 +1411,8 @@ export function buildMiniBossEncounter(
     1,
     1,
     visitStep,
-    rng
+    rng,
+    templates
   );
   miniBoss.breakMax = getBreakMaxForVisitStep(3, visitStep);
 
@@ -1390,7 +1425,8 @@ export function buildMiniBossEncounter(
       1,
       1,
       visitStep,
-      rng
+      rng,
+      templates
     )
   );
 

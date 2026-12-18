@@ -20,6 +20,7 @@ import {
 } from '../game/compendium';
 import { defaultBreakMaxForTier, ELEMENT_META } from '../game/data';
 import { EnemyIntent } from '../game/types';
+import { useWorkshopState } from '../game/workshop';
 import { ArtifactIcon } from './ArtifactBar';
 import { ElementIcon, EnemyIllustration, hasRasterEnemyArt, HeroPortrait, StickerIcon } from './CardArt';
 import { SkillBadgeRow } from './SkillReplaceModal';
@@ -60,7 +61,8 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
   initialTab = 'ENEMIES',
 }) => {
   const [tab, setTab] = useState<CompendiumTab>(initialTab);
-  const catalog = useMemo(() => buildCompendiumCatalog(), []);
+  const workshop = useWorkshopState();
+  const catalog = useMemo(() => buildCompendiumCatalog(), [workshop]);
 
   const enemySet = useMemo(() => new Set(progress.enemies), [progress.enemies]);
   const stickerSet = useMemo(() => new Set(progress.stickers), [progress.stickers]);

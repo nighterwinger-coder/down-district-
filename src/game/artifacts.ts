@@ -71,7 +71,14 @@ export function isArtifactId(value: unknown): value is ArtifactId {
   return typeof value === 'string' && value in ARTIFACT_BY_ID;
 }
 
-export function getArtifactById(id: ArtifactId): ArtifactDefinition {
+export function getArtifactById(
+  id: ArtifactId,
+  artifactsList?: ArtifactDefinition[]
+): ArtifactDefinition {
+  if (artifactsList) {
+    const match = artifactsList.find((a) => a.id === id);
+    if (match) return match;
+  }
   return ARTIFACT_BY_ID[id];
 }
 
@@ -82,9 +89,10 @@ export function hasArtifact(ownedIds: ArtifactId[], id: ArtifactId): boolean {
 export function pickRandomArtifacts(
   ownedIds: ArtifactId[],
   count: number,
-  rng: () => number = Math.random
+  rng: () => number = Math.random,
+  artifactsList: ArtifactDefinition[] = ARTIFACTS
 ): ArtifactDefinition[] {
-  const available = ARTIFACTS.filter((a) => !ownedIds.includes(a.id));
+  const available = artifactsList.filter((a) => !ownedIds.includes(a.id));
   const copy = [...available];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));

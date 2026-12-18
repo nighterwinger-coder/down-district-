@@ -4,11 +4,13 @@ import * as THREE from 'three';
 import {
   ENEMY_RASTER_ART,
   EnemyIllustration,
-  HERO_ART_SRC,
+  getEffectiveEnemyArtSrc,
+  getEffectiveHeroArtSrc,
   HeroPortrait,
 } from '../components/CardArt';
 import { ELEMENT_META } from '../game/data';
 import { ElementType, EnemyArtId, HeroDefinition } from '../game/types';
+import { getCustomEnemyImage, getCustomHeroImage } from '../game/workshop';
 
 function makeCanvas(width: number, height: number): {
   canvas: HTMLCanvasElement;
@@ -502,7 +504,8 @@ export class CardTextureCache {
   }
 
   getHeroTexture(hero: HeroDefinition): THREE.CanvasTexture {
-    const key = hero.id;
+    const customImg = getCustomHeroImage(hero.id);
+    const key = `${hero.id}|${hero.name}|${hero.title}|${customImg?.updatedAt ?? 'base'}`;
     const cached = this.heroCache.get(key);
     if (cached) return cached;
 
@@ -591,25 +594,29 @@ export class CardTextureCache {
     const tex = finalizeTexture(canvas, this.maxAnisotropy);
     this.heroCache.set(key, tex);
 
-    const raster = HERO_ART_SRC[hero.id];
     const src =
-      raster?.src ??
+      getEffectiveHeroArtSrc(hero.id) ??
       renderSvgMarkupToUrl(
         React.createElement(HeroPortrait, { heroId: hero.id, fit: 'contain' })
       );
 
     if (src) {
-      this.loadImage(`hero:${hero.id}`, src, (img) => {
-        paintHeroCard(img);
-        tex.needsUpdate = true;
-      });
+      this.loadImage(
+        `hero:${hero.id}:${customImg?.updatedAt ?? 'base'}`,
+        src,
+        (img) => {
+          paintHeroCard(img);
+          tex.needsUpdate = true;
+        }
+      );
     }
 
     return tex;
   }
 
   getEnemyTexture(artId: EnemyArtId, weakness: ElementType): THREE.CanvasTexture {
-    const key = `${artId}:${weakness}`;
+    const customImg = getCustomEnemyImage(artId);
+    const key = `${artId}:${weakness}:${customImg?.updatedAt ?? 'base'}`;
     const cached = this.enemyCache.get(key);
     if (cached) return cached;
 
@@ -617,7 +624,7 @@ export class CardTextureCache {
     const H = 512;
     const { canvas, ctx } = makeCanvas(W, H);
     const weakMeta = ELEMENT_META[weakness];
-    const isRaster = Boolean(ENEMY_RASTER_ART[artId]);
+    const isRaster = Boolean(customImg || ENEMY_RASTER_ART[artId]);
 
     const paintEnemyCard = (portraitImg?: HTMLImageElement) => {
       // Sleek obsidian tactical enemy plate
@@ -710,28 +717,35 @@ export class CardTextureCache {
     const tex = finalizeTexture(canvas, this.maxAnisotropy);
     this.enemyCache.set(key, tex);
 
-    const raster = ENEMY_RASTER_ART[artId];
     const src =
-      raster?.src ??
+      getEffectiveEnemyArtSrc(artId) ??
       renderSvgMarkupToUrl(
         React.createElement(EnemyIllustration, { artId })
       );
 
     if (src) {
-      this.loadImage(`enemy:${artId}`, src, (img) => {
-        paintEnemyCard(img);
-        tex.needsUpdate = true;
-      });
+      this.loadImage(
+        `enemy:${artId}:${customImg?.updatedAt ?? 'base'}`,
+        src,
+        (img) => {
+          paintEnemyCard(img);
+          tex.needsUpdate = true;
+        }
+      );
     }
 
     return tex;
   }
 
-  dispose() {
+  clearCardTextures() {
     this.heroCache.forEach((t) => t.dispose());
     this.enemyCache.forEach((t) => t.dispose());
     this.heroCache.clear();
     this.enemyCache.clear();
     this.imageCache.clear();
+  }
+
+  dispose() {
+    this.clearCardTextures();
   }
 }
