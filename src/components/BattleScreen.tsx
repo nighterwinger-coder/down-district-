@@ -129,6 +129,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [heroRetaliate, setHeroRetaliate] = useState<number>(
     initialSnapshot?.heroRetaliate ?? 0
   );
+  const [heroBurnRetaliate, setHeroBurnRetaliate] = useState<number>(
+    initialSnapshot?.heroBurnRetaliate ?? 0
+  );
   const [selectedEnemyUid, setSelectedEnemyUid] = useState<string>(
     initialSnapshot?.selectedEnemyUid ??
       (initialEnemies.find((e) => !e.defeated && !e.downed)?.uid ??
@@ -158,6 +161,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       firstAttackUsedThisBattle,
       actionsThisTurn,
       heroRetaliate,
+      heroBurnRetaliate,
       selectedEnemyUid,
     });
   }, [
@@ -170,6 +174,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     freeActionsLeft,
     guardUsedThisTurn,
     heroBlock,
+    heroBurnRetaliate,
     heroHp,
     heroRetaliate,
     knockdownHealsUsedThisBattle,
@@ -265,6 +270,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const heroHpRef = useRef(heroHp);
   const heroBlockRef = useRef(heroBlock);
   const heroRetaliateRef = useRef(heroRetaliate);
+  const heroBurnRetaliateRef = useRef(heroBurnRetaliate);
   const actionsThisTurnRef = useRef(actionsThisTurn);
   const enemiesRef = useRef(enemies);
   const freeActionsLeftRef = useRef(freeActionsLeft);
@@ -285,6 +291,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   useEffect(() => {
     heroRetaliateRef.current = heroRetaliate;
   }, [heroRetaliate]);
+
+  useEffect(() => {
+    heroBurnRetaliateRef.current = heroBurnRetaliate;
+  }, [heroBurnRetaliate]);
 
   useEffect(() => {
     actionsThisTurnRef.current = actionsThisTurn;
@@ -443,12 +453,23 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   );
 
   const computeAbilityDamage = useCallback(
-    (ability: Ability, blockOverride?: number, priorActionsOverride?: number) => {
+    (
+      ability: Ability,
+      blockOverride?: number,
+      priorActionsOverride?: number,
+      targetEnemy?: EnemyInstance
+    ) => {
       const currentBlk = blockOverride ?? heroBlock + (ability.bonusBlock ?? 0);
       const priorActs = priorActionsOverride ?? actionsThisTurn;
       let base = ability.useBlockAsDamage ? currentBlk : ability.damage;
       if (ability.damagePerActionThisTurn) {
         base += ability.damagePerActionThisTurn * priorActs;
+      }
+      if (ability.bonusDmgPerBurnHalf && targetEnemy) {
+        base += Math.floor(getStatusStacks(targetEnemy.statuses, 'burn') / 2);
+      }
+      if (ability.bonusDmgPerChill && targetEnemy) {
+        base += ability.bonusDmgPerChill * getStatusStacks(targetEnemy.statuses, 'chill');
       }
       base += mods.allDmg;
       if (ability.slot === 'STRIKE') base += mods.strikeDmg;
@@ -525,11 +546,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         pushPopup('hero', `+${ability.retaliateDamage} COUNTER`, 'energy');
       }
 
-      const precomputedBaseDmg = computeAbilityDamage(
-        ability,
-        effectiveBlock,
-        priorActions
-      );
+      if (ability.retaliateBurn) {
+        const nextBurnRet = heroBurnRetaliateRef.current + ability.retaliateBurn;
+        heroBurnRetaliateRef.current = nextBurnRet;
+        setHeroBurnRetaliate(nextBurnRet);
+        pushPopup('hero', `+${ability.retaliateBurn} BURN`, 'energy');
+      }
 
       setHeroLastAnim('lunge');
       setHeroLungeKey((k) => k + 1);
@@ -546,12 +568,21 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           ? [ability.element, ability.secondaryElement]
           : [ability.element];
         const shockDischargers: string[] = [];
+        const justTriggeredOneMoreUids: string[] = [];
+        const hasPermafrost = hero.passive?.id === 'permafrost';
+        const hasDeadeye = hero.passive?.id === 'deadeye';
 
         const nextEnemies = enemiesRef.current.map((enemy) => {
           if (enemy.defeated) return enemy;
           const isHit = targets.some((t) => t.uid === enemy.uid);
           if (!isHit) return enemy;
 
+          const enemyBaseDmg = computeAbilityDamage(
+            ability,
+            effectiveBlock,
+            priorActions,
+            enemy
+          );
           const effectiveWeakness =
             ability.setWeakness && ability.setWeaknessBeforeHit
               ? ability.setWeakness
@@ -561,8 +592,16 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const wasSteady = Boolean(enemy.steady);
           const wasFrozenBeforeHit = Boolean(enemy.frozen);
           const hadGaleBeforeHit = getStatusStacks(enemy.statuses, 'gale') > 0;
-          const mult = hitsWeakness ? weaknessMult : wasDowned ? 1.25 : 1;
-          const rawDmg = Math.round(precomputedBaseDmg * mult);
+          const hasMarkBeforeHit = getStatusStacks(enemy.statuses, 'mark') > 0;
+          let mult = hitsWeakness
+            ? weaknessMult
+            : wasDowned || (hasPermafrost && wasFrozenBeforeHit)
+            ? 1.25
+            : 1;
+          if (ability.weaknessOrDownMult && (hasMarkBeforeHit || wasDowned)) {
+            mult = Math.max(mult, ability.weaknessOrDownMult);
+          }
+          const rawDmg = Math.round(enemyBaseDmg * mult);
           const dealsDamage = rawDmg > 0;
 
           // Mark: next damaging hit ignores Block and uses up all Mark stacks
@@ -570,7 +609,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             ? consumeMarkOnHit(enemy.statuses)
             : { markUsed: 0, nextStatuses: enemy.statuses ?? {} };
           const markIgnoredBlock = markResult.markUsed > 0;
-          const absorbed = markIgnoredBlock ? 0 : Math.min(enemy.block, rawDmg);
+          const ignoresBlock = Boolean(ability.ignoresBlock || markIgnoredBlock);
+          const absorbed = ignoresBlock ? 0 : Math.min(enemy.block, rawDmg);
           const hpDmg = Math.max(0, rawDmg - absorbed);
           const nextBlock = enemy.block - absorbed;
           const nextHp = Math.max(0, enemy.hp - hpDmg);
@@ -578,7 +618,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const nextWeakness =
             ability.setWeakness && !isDefeated ? ability.setWeakness : enemy.weakness;
 
-          // Break meter: weakness hits add 1 Break (+1 extra if Gale is active), unless Down or Steady
+          // Break meter: weakness hits add 1 Break (+1 extra if Gale, +1 once/turn for Deadeye on Mark consume), unless Down or Steady
           const breakMax = getEnemyBreakMax(enemy);
           const prevBreak = Math.min(
             breakMax - 1,
@@ -586,12 +626,24 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           );
           let nextBreakCount = prevBreak;
           const alreadyTriggeredOneMore = Boolean(enemy.oneMoreTriggeredThisTurn);
+          const alreadyDeadeyeThisTurn = Boolean(enemy.deadeyeTriggeredThisTurn);
+          const deadeyeProc = Boolean(
+            hasDeadeye &&
+              hitsWeakness &&
+              dealsDamage &&
+              markResult.markUsed > 0 &&
+              !wasDowned &&
+              !wasSteady &&
+              !alreadyDeadeyeThisTurn
+          );
+          const nextDeadeyeTriggered = alreadyDeadeyeThisTurn || deadeyeProc;
           let nextOneMoreTriggered = alreadyTriggeredOneMore;
           let nextDowned = enemy.downed;
           let triggersDown = false;
 
           if (hitsWeakness && dealsDamage && !wasDowned && !wasSteady) {
-            const breakGain = 1 + (hadGaleBeforeHit ? 1 : 0);
+            const breakGain =
+              1 + (hadGaleBeforeHit ? 1 : 0) + (deadeyeProc ? 1 : 0);
             const candidateBreak = prevBreak + breakGain;
             if (candidateBreak >= breakMax) {
               nextBreakCount = 0;
@@ -614,6 +666,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             if (!alreadyTriggeredOneMore) {
               triggeredNewDown = true;
               nextOneMoreTriggered = true;
+              if (!isDefeated) {
+                justTriggeredOneMoreUids.push(enemy.uid);
+              }
             }
           }
 
@@ -622,18 +677,24 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           let nextFrozen = Boolean(enemy.frozen);
 
           if (dealsDamage) {
-            const prevShock = getStatusStacks(markResult.nextStatuses, 'shock');
-            const addShock = ability.applyStatuses?.shock ?? 0;
+            let workingStatuses = markResult.nextStatuses;
+            if (ability.consumeChill) {
+              workingStatuses = setStatusStacks(workingStatuses, 'chill', 0);
+            }
+            const combinedApply =
+              hitsWeakness && ability.applyStatusesOnWeakness
+                ? addStatusStacks(ability.applyStatuses, ability.applyStatusesOnWeakness)
+                : ability.applyStatuses;
+            const prevShock = getStatusStacks(workingStatuses, 'shock');
+            const addShock = combinedApply?.shock ?? 0;
             if (addShock > 0 && prevShock + addShock >= 3) {
               shockDischargers.push(enemy.uid);
             }
 
             if (!isDefeated) {
-              nextStatuses = addStatusStacks(
-                markResult.nextStatuses,
-                ability.applyStatuses,
-                { isFrozen: wasFrozenBeforeHit }
-              );
+              nextStatuses = addStatusStacks(workingStatuses, combinedApply, {
+                isFrozen: wasFrozenBeforeHit,
+              });
 
               if (addShock > 0 && prevShock + addShock >= 3) {
                 nextStatuses = setStatusStacks(nextStatuses, 'shock', 0);
@@ -645,6 +706,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 nextStatuses = setStatusStacks(nextStatuses, 'chill', 0);
                 pushPopup(enemy.uid, 'FROZEN!', 'block', 'SKIPS ATK');
               }
+            } else {
+              nextStatuses = workingStatuses;
             }
           }
 
@@ -660,16 +723,24 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             ? isDefeated
               ? 'CRITICAL!'
               : triggersDown
-              ? 'WEAK! DOWN!'
+              ? deadeyeProc
+                ? 'DEADEYE! DOWN!'
+                : 'WEAK! DOWN!'
               : wasSteady
               ? 'WEAK! STEADY'
               : wasDowned
               ? 'DOWN HIT'
+              : deadeyeProc
+              ? `DEADEYE ${nextBreakCount}/${breakMax}`
               : `BREAK ${nextBreakCount}/${breakMax}`
             : markIgnoredBlock
             ? 'MARKED!'
+            : ability.ignoresBlock && enemy.block > 0
+            ? 'PIERCED!'
             : wasDowned
             ? 'DOWN HIT'
+            : hasPermafrost && wasFrozenBeforeHit
+            ? 'PERMAFROST!'
             : ability.setWeakness && !isDefeated
             ? `WEAK→${ELEMENT_META[ability.setWeakness].label}`
             : undefined;
@@ -695,16 +766,81 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             hitAnimKey: enemy.hitAnimKey + 1,
             lastAnim: 'hit' as const,
             oneMoreTriggeredThisTurn: nextOneMoreTriggered,
+            deadeyeTriggeredThisTurn: nextDeadeyeTriggered,
           };
         });
 
         let finalEnemies = nextEnemies;
 
+        // AoE status application independent of AoE damage (e.g. Rime Wall: +1 Chill to ALL enemies)
+        if (ability.aoeApplyStatuses) {
+          finalEnemies = finalEnemies.map((e) => {
+            if (e.defeated) return e;
+            const wasFrozen = Boolean(e.frozen);
+            const prevShock = getStatusStacks(e.statuses, 'shock');
+            const addShock = ability.aoeApplyStatuses?.shock ?? 0;
+            if (addShock > 0 && prevShock + addShock >= 3) {
+              shockDischargers.push(e.uid);
+            }
+            let nextSt = addStatusStacks(e.statuses, ability.aoeApplyStatuses, {
+              isFrozen: wasFrozen,
+            });
+            if (addShock > 0 && prevShock + addShock >= 3) {
+              nextSt = setStatusStacks(nextSt, 'shock', 0);
+            }
+            let nextFrz = wasFrozen;
+            if (getStatusStacks(nextSt, 'chill') >= 4 && e.tier !== 'BOSS') {
+              nextFrz = true;
+              nextSt = setStatusStacks(nextSt, 'chill', 0);
+              pushPopup(e.uid, 'FROZEN!', 'block', 'SKIPS ATK');
+            } else if ((ability.aoeApplyStatuses?.chill ?? 0) > 0 && !wasFrozen) {
+              pushPopup(e.uid, `+${ability.aoeApplyStatuses?.chill} CHILL`, 'block');
+            }
+            return {
+              ...e,
+              statuses: nextSt,
+              frozen: nextFrz,
+            };
+          });
+        }
+
+        // Apply Mark to the living enemy with the highest attack (e.g. Feint)
+        if (ability.markHighestAttackEnemy && ability.markHighestAttackEnemy > 0) {
+          const livingTargets = finalEnemies.filter((e) => !e.defeated);
+          if (livingTargets.length > 0) {
+            const scoreEnemyAttack = (e: EnemyInstance): number => {
+              const intent = e.intents[e.intentIndex % e.intents.length];
+              const currentAtk =
+                e.downed || e.frozen
+                  ? 0
+                  : getChilledDamage(intent.damage ?? 0, e.statuses) *
+                    (intent.hits ?? 1);
+              const baseAtk = (intent.damage ?? 0) * (intent.hits ?? 1);
+              const maxPatternAtk = Math.max(
+                0,
+                ...e.intents.map((it) => (it.damage ?? 0) * (it.hits ?? 1))
+              );
+              return currentAtk * 100000 + baseAtk * 100 + maxPatternAtk;
+            };
+            const topEnemy = livingTargets.reduce((best, cand) =>
+              scoreEnemyAttack(cand) > scoreEnemyAttack(best) ? cand : best
+            );
+            finalEnemies = finalEnemies.map((e) => {
+              if (e.uid !== topEnemy.uid) return e;
+              const nextSt = addStatusStacks(e.statuses, {
+                mark: ability.markHighestAttackEnemy,
+              });
+              pushPopup(e.uid, `+${ability.markHighestAttackEnemy} MARK`, 'energy');
+              return { ...e, statuses: nextSt };
+            });
+          }
+        }
+
         // Shock discharge: deals 15 damage to that enemy and 8 to each other living enemy, then clears
         if (shockDischargers.length > 0) {
           sfx.attack('LIGHTNING');
           onShakeDiorama();
-          let working = [...nextEnemies];
+          let working = [...finalEnemies];
           for (const sourceUid of shockDischargers) {
             working = working.map((e) => {
               if (e.defeated) return e;
@@ -734,9 +870,6 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           finalEnemies = working;
         }
 
-        enemiesRef.current = finalEnemies;
-        setEnemies(finalEnemies);
-
         if (healsApplied > 0) {
           const healTotal = healsApplied * 4;
           const nextHeroHp = Math.min(maxHp, heroHpRef.current + healTotal);
@@ -754,12 +887,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           onShakeDiorama();
         }
 
-        if (checkVictory(finalEnemies)) {
-          return;
-        }
-
         if (triggeredNewDown) {
-          const isFourEnemyFight = enemiesRef.current.length >= 4;
+          const isFourEnemyFight = finalEnemies.length >= 4;
           const previousFree = freeActionsLeftRef.current;
           const suppressedByFourEnemyCap =
             isFourEnemyFight &&
@@ -786,6 +915,33 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               freeActionsLeftRef.current = updatedFree;
               setFreeActionsLeft(updatedFree);
               onStatEvent('onemore');
+
+              // Pyromancer passive: double Burn (max 8) on the enemy just knocked Down when triggering One More
+              if (
+                hero.passive?.id === 'stoke_flames' &&
+                justTriggeredOneMoreUids.length > 0
+              ) {
+                finalEnemies = finalEnemies.map((e) => {
+                  if (e.defeated || !justTriggeredOneMoreUids.includes(e.uid)) {
+                    return e;
+                  }
+                  const curBurn = getStatusStacks(e.statuses, 'burn');
+                  if (curBurn <= 0) return e;
+                  const doubled = Math.min(8, curBurn * 2);
+                  const addedBurn = doubled - curBurn;
+                  pushPopup(
+                    e.uid,
+                    addedBurn > 0 ? `+${addedBurn} BURN` : 'BURN MAX',
+                    'weak',
+                    'STOKE'
+                  );
+                  return {
+                    ...e,
+                    statuses: setStatusStacks(e.statuses, 'burn', doubled),
+                  };
+                });
+              }
+
               if (actualGranted >= 2) {
                 flashBanner(
                   previousFree > 0
@@ -809,6 +965,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           }
         }
 
+        enemiesRef.current = finalEnemies;
+        setEnemies(finalEnemies);
+
+        if (checkVictory(finalEnemies)) {
+          return;
+        }
+
         setPhase('PLAYER');
       }, 170);
     },
@@ -818,6 +981,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       computeAbilityDamage,
       energy,
       flashBanner,
+      hero.passive?.id,
       isPaused,
       maxHp,
       mods.weaknessMultBonus,
@@ -1007,7 +1171,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           enemy = clearedBlock.find((e) => e.uid === uid) ?? enemy;
         }
 
-        // Downed enemy skips attack, recovers, becomes Steady, and loses 1 Gale stack (Break does not decay when Down)
+        // Downed enemy skips attack, recovers (also uses up Frozen so it never skips 2 turns in a row), becomes Steady, and loses 1 Gale stack
         if (enemy.downed) {
           pushPopup(enemy.uid, 'RECOVER', 'energy', 'STEADY');
           const afterRecover = enemiesRef.current.map((e) =>
@@ -1015,6 +1179,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               ? {
                   ...e,
                   downed: false,
+                  frozen: false,
                   steady: true,
                   statuses: decayGaleOnTurnEnd(e.statuses),
                   intentIndex: (e.intentIndex + 1) % e.intents.length,
@@ -1150,35 +1315,59 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 return;
               }
 
-              // Bram's Counter / Retaliate stance strikes back when hit
-              const retDmg = heroRetaliateRef.current;
-              if (retDmg > 0) {
-                const updatedAfterCounter = enemiesRef.current.map((e) => {
-                  if (e.uid !== uid || e.defeated) return e;
-                  const markResult = consumeMarkOnHit(e.statuses);
-                  const retAbsorbed =
-                    markResult.markUsed > 0 ? 0 : Math.min(e.block, retDmg);
-                  const retHpDmg = Math.max(0, retDmg - retAbsorbed);
-                  const nextEnemyHp = Math.max(0, e.hp - retHpDmg);
-                  const retDefeated = nextEnemyHp <= 0;
-                  if (retDefeated) {
-                    onStatEvent('enemy');
-                    schedule(() => sfx.enemyDefeat(), 80);
-                  }
-                  pushPopup(e.uid, `-${retHpDmg}`, 'damage', 'COUNTER');
-                  return {
-                    ...e,
-                    hp: nextEnemyHp,
-                    block: e.block - retAbsorbed,
-                    statuses: markResult.nextStatuses,
-                    defeated: retDefeated,
-                    hitAnimKey: e.hitAnimKey + 1,
-                    lastAnim: 'hit' as const,
-                  };
-                });
-                enemiesRef.current = updatedAfterCounter;
-                setEnemies(updatedAfterCounter);
-                checkVictory(updatedAfterCounter);
+              // "Reacts when hit" stances (Counter / Cinder Step) trigger once per attacking enemy
+              if (h === 0) {
+                const retDmg = heroRetaliateRef.current;
+                const burnRet = heroBurnRetaliateRef.current;
+                if (retDmg > 0 || burnRet > 0) {
+                  const updatedAfterCounter = enemiesRef.current.map((e) => {
+                    if (e.uid !== uid || e.defeated) return e;
+                    let nextEnemyHp = e.hp;
+                    let nextEnemyBlock = e.block;
+                    let nextStatuses = e.statuses ?? {};
+                    let retDefeated = false;
+
+                    if (retDmg > 0) {
+                      const markResult = consumeMarkOnHit(nextStatuses);
+                      nextStatuses = markResult.nextStatuses;
+                      const retAbsorbed =
+                        markResult.markUsed > 0
+                          ? 0
+                          : Math.min(nextEnemyBlock, retDmg);
+                      const retHpDmg = Math.max(0, retDmg - retAbsorbed);
+                      nextEnemyHp = Math.max(0, nextEnemyHp - retHpDmg);
+                      nextEnemyBlock = nextEnemyBlock - retAbsorbed;
+                      retDefeated = nextEnemyHp <= 0;
+                      pushPopup(e.uid, `-${retHpDmg}`, 'damage', 'COUNTER');
+                    }
+
+                    if (burnRet > 0 && !retDefeated) {
+                      nextStatuses = addStatusStacks(nextStatuses, {
+                        burn: burnRet,
+                      });
+                      pushPopup(e.uid, `+${burnRet} BURN`, 'damage', 'CINDER');
+                    }
+
+                    if (retDefeated) {
+                      onStatEvent('enemy');
+                      schedule(() => sfx.enemyDefeat(), 80);
+                    }
+
+                    return {
+                      ...e,
+                      hp: nextEnemyHp,
+                      block: nextEnemyBlock,
+                      statuses: nextStatuses,
+                      frozen: retDefeated ? false : e.frozen,
+                      defeated: retDefeated,
+                      hitAnimKey: e.hitAnimKey + 1,
+                      lastAnim: 'hit' as const,
+                    };
+                  });
+                  enemiesRef.current = updatedAfterCounter;
+                  setEnemies(updatedAfterCounter);
+                  checkVictory(updatedAfterCounter);
+                }
               }
             }, 140 + h * 200);
           }
@@ -1196,10 +1385,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         : 0;
       heroBlockRef.current = keptBlock;
       heroRetaliateRef.current = 0;
+      heroBurnRetaliateRef.current = 0;
       actionsThisTurnRef.current = 0;
       setTurn((t) => t + 1);
       setHeroBlock(keptBlock);
       setHeroRetaliate(0);
+      setHeroBurnRetaliate(0);
       setActionsThisTurn(0);
       if (keptBlock > 0) {
         pushPopup('hero', `+${keptBlock} KEPT`, 'block');
@@ -1214,6 +1405,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       const resetTurnEnemies = enemiesRef.current.map((e) => ({
         ...e,
         oneMoreTriggeredThisTurn: false,
+        deadeyeTriggeredThisTurn: false,
       }));
       enemiesRef.current = resetTurnEnemies;
       setEnemies(resetTurnEnemies);
@@ -1462,6 +1654,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             maxHp={maxHp}
             block={heroBlock}
             retaliate={heroRetaliate}
+            burnRetaliate={heroBurnRetaliate}
             energy={energy}
             maxEnergy={turnMaxEnergy}
             lungeKey={heroLungeKey}
@@ -1529,10 +1722,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             const meta2 = ab.secondaryElement ? ELEMENT_META[ab.secondaryElement] : null;
             const cost = oneMoreActive ? 0 : ab.cost;
             const affordable = !isPaused && phase === 'PLAYER' && energy >= cost;
-            const dmg = computeAbilityDamage(ab);
             const targetEnemy =
               enemies.find((e) => e.uid === selectedEnemyUid && !e.defeated) ??
               livingEnemies[0];
+            const dmg = computeAbilityDamage(ab, undefined, undefined, targetEnemy);
             const isAoeAbility = Boolean(ab.aoe || forceFirstAttackAoe);
             const hitElements = ab.secondaryElement
               ? [ab.element, ab.secondaryElement]
@@ -1608,14 +1801,32 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                     : ab.aoe
                     ? ' · All'
                     : ''}
+                  {ab.ignoresBlock ? ' · No Block' : ''}
                   {ab.bonusBlock ? ` · +${ab.bonusBlock}B` : ''}
                   {ab.retaliateDamage ? ` · C${ab.retaliateDamage}` : ''}
+                  {ab.retaliateBurn ? ` · Hit→+${ab.retaliateBurn} Burn` : ''}
+                  {ab.markHighestAttackEnemy
+                    ? ` · Top→+${ab.markHighestAttackEnemy} Mark`
+                    : ''}
                   {(() => {
                     const statusEntries = getActiveStatusEntries(ab.applyStatuses);
-                    if (statusEntries.length === 0) return '';
-                    return ` · ${statusEntries
-                      .map(({ def, stacks }) => `+${stacks} ${def.name}`)
-                      .join(' ')}`;
+                    const aoeEntries = getActiveStatusEntries(ab.aoeApplyStatuses);
+                    const parts: string[] = [];
+                    if (statusEntries.length > 0) {
+                      parts.push(
+                        statusEntries
+                          .map(({ def, stacks }) => `+${stacks} ${def.name}`)
+                          .join(' ')
+                      );
+                    }
+                    if (aoeEntries.length > 0) {
+                      parts.push(
+                        `All ${aoeEntries
+                          .map(({ def, stacks }) => `+${stacks} ${def.name}`)
+                          .join(' ')}`
+                      );
+                    }
+                    return parts.length > 0 ? ` · ${parts.join(' · ')}` : '';
                   })()}
                 </div>
               </button>

@@ -10,7 +10,9 @@ import {
   Skull,
   Sparkles,
   Swords,
+  Users,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   buildCompendiumCatalog,
@@ -23,7 +25,14 @@ import { ElementIcon, EnemyIllustration, hasRasterEnemyArt, HeroPortrait, Sticke
 import { SkillBadgeRow } from './SkillReplaceModal';
 import { StatusIcon } from './StatusBadge';
 
-export type CompendiumTab = 'ENEMIES' | 'STICKERS' | 'ARTIFACTS' | 'SKILLS' | 'STATUSES' | 'ELEMENTS';
+export type CompendiumTab =
+  | 'ENEMIES'
+  | 'HEROES'
+  | 'STICKERS'
+  | 'ARTIFACTS'
+  | 'SKILLS'
+  | 'STATUSES'
+  | 'ELEMENTS';
 
 interface CompendiumModalProps {
   progress: CompendiumProgress;
@@ -95,6 +104,12 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
       icon: <Skull className="h-3.5 w-3.5" />,
     },
     {
+      id: 'HEROES',
+      label: 'Heroes',
+      countText: `${catalog.heroes.length}`,
+      icon: <Users className="h-3.5 w-3.5" />,
+    },
+    {
       id: 'STICKERS',
       label: 'Stickers',
       countText: `${unlockedStickerCount}/${catalog.stickers.length}`,
@@ -164,7 +179,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
         <div
           role="tablist"
           aria-label="Compendium categories"
-          className="flex flex-wrap sm:grid sm:grid-cols-6 gap-1.5 sm:gap-2 border-b-2 border-dashed border-[#a69274] bg-[#efe3c8] px-3 py-2 sm:px-5"
+          className="flex flex-wrap sm:grid sm:grid-cols-7 gap-1.5 sm:gap-1.5 border-b-2 border-dashed border-[#a69274] bg-[#efe3c8] px-3 py-2 sm:px-5"
         >
           {tabs.map((item) => {
             const active = tab === item.id;
@@ -175,7 +190,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                 type="button"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`flex min-h-[44px] flex-1 basis-[calc(50%-0.25rem)] sm:basis-auto items-center justify-center gap-1.5 border-2 px-2 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
+                className={`flex min-h-[44px] flex-1 basis-[calc(50%-0.25rem)] sm:basis-auto items-center justify-center gap-1 border-2 px-1.5 py-1.5 text-xs sm:text-[13px] font-extrabold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
                   active
                     ? 'paper-shadow-sm border-[#2a1f18] bg-[#f4cb58] text-[#2a1f18]'
                     : 'border-[#9e896b] bg-[#fbf4e4] text-[#4d3c30] hover:bg-[#f5ebd2]'
@@ -312,6 +327,131 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                                     +{intent.block}
                                   </span>
                                 )}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {tab === 'HEROES' && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {catalog.heroes.map((hero) => {
+                const heroElements = Array.from(
+                  new Set(hero.abilities.map((a) => a.element))
+                );
+                return (
+                  <div
+                    key={hero.id}
+                    className="paper-shadow-sm flex flex-col justify-between gap-2.5 rounded-[5px] border-2 border-[#2a1f18] bg-[#fbf4e4] p-3"
+                  >
+                    <div>
+                      <div className="flex items-start gap-3">
+                        <div className="h-24 w-[76px] shrink-0 overflow-hidden rounded-[4px] border-2 border-[#2a1f18] bg-[#f4ebd3]">
+                          <HeroPortrait
+                            heroId={hero.id}
+                            fit="contain"
+                            className="h-full w-full"
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-1">
+                            <span className="border border-[#2a1f18] bg-[#e6d7b8] px-1.5 py-[1px] text-[9px] font-extrabold tracking-wider uppercase text-[#4d3729]">
+                              {hero.title}
+                            </span>
+                            <div className="flex items-center gap-1">
+                              {heroElements.map((el) => {
+                                const meta = ELEMENT_META[el];
+                                return (
+                                  <span
+                                    key={el}
+                                    title={meta.label}
+                                    className="inline-flex h-5 w-5 items-center justify-center rounded-[3px] border"
+                                    style={{
+                                      backgroundColor: meta.bg,
+                                      color: meta.color,
+                                      borderColor: meta.border,
+                                    }}
+                                  >
+                                    <ElementIcon element={el} className="h-3 w-3" />
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+
+                          <h3 className="mt-1 font-display text-base font-extrabold leading-tight text-[#2a1f18]">
+                            {hero.name}
+                          </h3>
+                          <p className="mt-0.5 text-[11px] font-semibold leading-snug text-[#634e3e]">
+                            {hero.tagline}
+                          </p>
+
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-mono font-bold tabular-nums">
+                            <span className="inline-flex items-center gap-1 text-[#8f2d24]">
+                              <Heart className="h-3 w-3 fill-[#c94e42]" />
+                              {hero.maxHp}
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-[#2c5e78]">
+                              <Zap className="h-3 w-3 fill-[#5ca3c7]" />
+                              {hero.maxEnergy} EP
+                            </span>
+                            <span className="inline-flex items-center gap-1 text-[#3f5945]">
+                              <Shield className="h-3 w-3 fill-[#9dc4a6]" />
+                              +{hero.guardBlock}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {hero.passive && (
+                        <div className="mt-2.5 rounded-[3px] border border-[#c9a34e] bg-[#f7ecd2] px-2.5 py-1.5 text-[11px] leading-snug text-[#3d2d20]">
+                          <span className="font-extrabold uppercase tracking-wider text-[#8a5514]">
+                            Passive · {hero.passive.name}:{' '}
+                          </span>
+                          <span className="font-medium">{hero.passive.description}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="border-t border-dashed border-[#c2ae8c] pt-2">
+                      <div className="text-[10px] font-extrabold tracking-wider text-[#6e5847]">
+                        STARTING SKILLS
+                      </div>
+                      <div className="mt-1 flex flex-col gap-1">
+                        {hero.abilities.map((ab) => {
+                          const meta = ELEMENT_META[ab.element];
+                          return (
+                            <div
+                              key={ab.id}
+                              className="flex items-start justify-between gap-2 rounded-[3px] border border-[#dfd1b5] bg-[#f3ead5] px-2 py-1 text-[11px]"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1 font-bold text-[#2a1f18]">
+                                  <span
+                                    className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border"
+                                    style={{
+                                      backgroundColor: meta.bg,
+                                      color: meta.color,
+                                      borderColor: meta.border,
+                                    }}
+                                  >
+                                    <ElementIcon element={ab.element} className="h-2.5 w-2.5" />
+                                  </span>
+                                  <span className="truncate">{ab.name}</span>
+                                </div>
+                                <div className="mt-0.5 text-[10px] font-medium leading-snug text-[#594638]">
+                                  {ab.description}
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-mono text-[10px] font-extrabold text-[#2c5e78] tabular-nums">
+                                {ab.cost} EP
                               </span>
                             </div>
                           );

@@ -25,7 +25,7 @@ import enemyGutterBruteArt from '../assets/images/enemy_gutter_brute_17974770127
 import enemyLampblackSovereignArt from '../assets/images/enemy_lampblack_sovereign_1797477012870.jpg';
 import { ElementType, EnemyArtId, HeroDefinition, UpgradeSticker } from '../game/types';
 
-const HERO_ART_SRC: Record<HeroDefinition['id'], { src: string; alt: string }> = {
+const HERO_ART_SRC: Partial<Record<HeroDefinition['id'], { src: string; alt: string }>> = {
   mina: { src: heroMinaArt, alt: 'Mina Vance' },
   cole: { src: heroColeArt, alt: 'Cole Reyes' },
   bram: { src: heroBramArt, alt: 'Bram Mercer' },
@@ -97,17 +97,124 @@ export const HeroPortrait: React.FC<{
   className = 'w-full h-full',
   fit = 'cover',
 }) => {
-  const art = HERO_ART_SRC[heroId] ?? HERO_ART_SRC.mina;
+  const art = HERO_ART_SRC[heroId];
+  if (art) {
+    return (
+      <img
+        src={art.src}
+        alt={art.alt}
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className={`${className} select-none ${
+          fit === 'contain' ? 'object-contain object-center bg-[#f4ebd3]' : 'object-cover object-top'
+        }`}
+      />
+    );
+  }
+
+  if (heroId === 'pyromancer') {
+    return (
+      <svg
+        viewBox="0 0 180 220"
+        preserveAspectRatio={fit === 'cover' ? 'xMidYMin slice' : 'xMidYMid meet'}
+        className={`${className} select-none bg-[#f4ebd3]`}
+        aria-label="Pyromancer"
+      >
+        <circle cx="90" cy="88" r="64" fill="#f7cbb5" opacity="0.55" />
+        {/* Ember torch flame behind shoulder */}
+        <path d="M134 94 Q158 58 140 24 Q124 44 126 66 Q116 54 114 78 Q114 100 134 102 Z" fill="#e87431" stroke="#2a1f18" strokeWidth="2.4" strokeLinejoin="round" />
+        <path d="M134 92 Q144 70 136 50 Q128 68 128 84 Z" fill="#ffd970" />
+        {/* Brass torch staff */}
+        <line x1="134" y1="98" x2="144" y2="212" stroke="#593524" strokeWidth="6" strokeLinecap="round" />
+        <rect x="126" y="92" width="16" height="12" rx="2" fill="#d49e42" stroke="#2a1f18" strokeWidth="2.2" />
+        {/* Crimson-charcoal trenchcoat */}
+        <path d="M44 214 L58 118 L122 118 L136 214 Z" fill="#9c2d17" stroke="#2a1f18" strokeWidth="2.8" strokeLinejoin="round" />
+        <polygon points="74,118 106,118 100,210 80,210" fill="#3a2c2b" stroke="#2a1f18" strokeWidth="2.2" />
+        {/* Flame scarf & collar */}
+        <path d="M56 116 Q90 136 124 116 L116 102 Q90 112 64 102 Z" fill="#e38136" stroke="#2a1f18" strokeWidth="2.4" strokeLinejoin="round" />
+        <path d="M44 134 Q32 154 52 162 L66 124 Z" fill="#c95a33" stroke="#2a1f18" strokeWidth="2.2" strokeLinejoin="round" />
+        {/* Hood & face */}
+        <path d="M54 88 Q54 34 90 30 Q126 34 126 88 L114 106 L66 106 Z" fill="#702318" stroke="#2a1f18" strokeWidth="2.8" strokeLinejoin="round" />
+        <ellipse cx="90" cy="76" rx="22" ry="24" fill="#f3dcc2" stroke="#2a1f18" strokeWidth="2.4" />
+        {/* Brass cinder goggles */}
+        <rect x="68" y="64" width="20" height="14" rx="5" fill="#f7c85c" stroke="#2a1f18" strokeWidth="2.4" />
+        <rect x="92" y="64" width="20" height="14" rx="5" fill="#f7c85c" stroke="#2a1f18" strokeWidth="2.4" />
+        <line x1="88" y1="71" x2="92" y2="71" stroke="#2a1f18" strokeWidth="2.6" />
+        <circle cx="78" cy="71" r="3" fill="#b83b32" />
+        <circle cx="102" cy="71" r="3" fill="#b83b32" />
+        {/* Smirk */}
+        <path d="M82 90 Q90 95 98 89" fill="none" stroke="#2a1f18" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (heroId === 'frostwarden') {
+    return (
+      <svg
+        viewBox="0 0 180 220"
+        preserveAspectRatio={fit === 'cover' ? 'xMidYMin slice' : 'xMidYMid meet'}
+        className={`${className} select-none bg-[#f4ebd3]`}
+        aria-label="Frostwarden"
+      >
+        <circle cx="90" cy="88" r="64" fill="#cbe8f8" opacity="0.7" />
+        {/* Ice halberd polearm */}
+        <line x1="142" y1="32" x2="146" y2="212" stroke="#364b5c" strokeWidth="5.5" strokeLinecap="round" />
+        <polygon points="142,16 152,44 132,44" fill="#8fd3f7" stroke="#1b2d3b" strokeWidth="2.2" />
+        <path d="M142 48 Q166 56 164 88 Q144 82 142 72 Z" fill="#b8e4fa" stroke="#1b2d3b" strokeWidth="2.4" strokeLinejoin="round" />
+        {/* Heavy slate cloak & furred mantle */}
+        <path d="M40 214 L52 114 L128 114 L140 214 Z" fill="#2d5673" stroke="#1b2d3b" strokeWidth="2.8" strokeLinejoin="round" />
+        <rect x="74" y="122" width="32" height="86" fill="#467699" stroke="#1b2d3b" strokeWidth="2.2" />
+        <path d="M46 118 Q68 96 90 104 Q112 96 134 118 Q112 134 90 128 Q68 134 46 118 Z" fill="#e6f2f8" stroke="#1b2d3b" strokeWidth="2.6" strokeLinejoin="round" />
+        {/* Frosted buckler shield on left arm */}
+        <path d="M24 132 L62 126 L64 166 L44 186 L24 168 Z" fill="#8cc4e3" stroke="#1b2d3b" strokeWidth="2.6" strokeLinejoin="round" />
+        <polygon points="44,140 50,154 44,168 38,154" fill="#f2fbff" stroke="#1b2d3b" strokeWidth="1.6" />
+        {/* Helm & visor */}
+        <path d="M58 84 Q60 32 90 28 Q120 32 122 84 L112 104 L68 104 Z" fill="#3a607d" stroke="#1b2d3b" strokeWidth="2.8" strokeLinejoin="round" />
+        <polygon points="62,48 48,22 72,38" fill="#bce6fc" stroke="#1b2d3b" strokeWidth="2.2" strokeLinejoin="round" />
+        <polygon points="118,48 132,22 108,38" fill="#bce6fc" stroke="#1b2d3b" strokeWidth="2.2" strokeLinejoin="round" />
+        <ellipse cx="90" cy="76" rx="20" ry="20" fill="#edd8c4" stroke="#1b2d3b" strokeWidth="2.2" />
+        <path d="M72 70 L86 73 L74 77 Z" fill="#235c8a" />
+        <path d="M108 70 L94 73 L106 77 Z" fill="#235c8a" />
+        <circle cx="80" cy="73" r="2.2" fill="#aef0ff" />
+        <circle cx="100" cy="73" r="2.2" fill="#aef0ff" />
+        <line x1="82" y1="89" x2="98" y2="89" stroke="#1b2d3b" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
   return (
-    <img
-      src={art.src}
-      alt={art.alt}
-      referrerPolicy="no-referrer"
-      draggable={false}
-      className={`${className} select-none ${
-        fit === 'contain' ? 'object-contain object-center bg-[#f4ebd3]' : 'object-cover object-top'
-      }`}
-    />
+    <svg
+      viewBox="0 0 180 220"
+      preserveAspectRatio={fit === 'cover' ? 'xMidYMin slice' : 'xMidYMid meet'}
+      className={`${className} select-none bg-[#f4ebd3]`}
+      aria-label="Marksman"
+    >
+      <circle cx="90" cy="88" r="64" fill="#dfd0ea" opacity="0.65" />
+      {/* Plum sharpshooter cape & coat */}
+      <path d="M36 214 L54 114 L126 114 L144 214 Z" fill="#4f3363" stroke="#22152b" strokeWidth="2.8" strokeLinejoin="round" />
+      <polygon points="78,118 102,118 98,208 82,208" fill="#d9c6a3" stroke="#22152b" strokeWidth="2.2" />
+      {/* Bandolier with gold-tipped bolts */}
+      <path d="M60 120 L118 186" stroke="#75492b" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="76" cy="138" r="3.2" fill="#f4cb58" stroke="#22152b" strokeWidth="1.4" />
+      <circle cx="89" cy="153" r="3.2" fill="#f4cb58" stroke="#22152b" strokeWidth="1.4" />
+      <circle cx="102" cy="168" r="3.2" fill="#f4cb58" stroke="#22152b" strokeWidth="1.4" />
+      {/* Compact paper crossbow */}
+      <path d="M118 128 Q154 106 164 146" fill="none" stroke="#a66f38" strokeWidth="5.5" strokeLinecap="round" />
+      <line x1="118" y1="128" x2="164" y2="146" stroke="#d8cdb8" strokeWidth="1.8" />
+      <line x1="112" y1="146" x2="162" y2="116" stroke="#593822" strokeWidth="5" strokeLinecap="round" />
+      <polygon points="164,115 154,114 159,124" fill="#e5b95c" stroke="#22152b" strokeWidth="1.5" />
+      {/* Wide-brim hat / hood & brass monocle */}
+      <path d="M60 98 L72 34 L108 34 L120 98 Z" fill="#3c264d" stroke="#22152b" strokeWidth="2.6" strokeLinejoin="round" />
+      <ellipse cx="90" cy="56" rx="44" ry="10" fill="#5e3e75" stroke="#22152b" strokeWidth="2.6" />
+      <ellipse cx="90" cy="80" rx="21" ry="22" fill="#f2d9c2" stroke="#22152b" strokeWidth="2.4" />
+      {/* Mask scarf */}
+      <path d="M69 86 Q90 96 111 86 L108 106 L72 106 Z" fill="#6b4682" stroke="#22152b" strokeWidth="2.2" />
+      {/* Monocle scope + keen eye */}
+      <circle cx="79" cy="74" r="2.8" fill="#22152b" />
+      <circle cx="101" cy="74" r="8" fill="#f4cb58" stroke="#22152b" strokeWidth="2.4" />
+      <circle cx="101" cy="74" r="4.5" fill="#9de0ff" stroke="#22152b" strokeWidth="1.4" />
+      <circle cx="101" cy="74" r="1.8" fill="#22152b" />
+    </svg>
   );
 };
 

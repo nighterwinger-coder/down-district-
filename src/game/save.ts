@@ -21,6 +21,9 @@ function sanitizeSavedEnemies(enemies: EnemyInstance[]): EnemyInstance[] {
       breakMax,
       breakCount: Math.max(0, Math.min(breakMax - 1, rawBreak)),
       frozen: Boolean(enemy.frozen),
+      oneMoreTriggeredThisTurn: Boolean(enemy.oneMoreTriggeredThisTurn),
+      deadeyeTriggeredThisTurn: Boolean(enemy.deadeyeTriggeredThisTurn),
+      steady: Boolean(enemy.steady),
       statuses: sanitizeStatusStacks(enemy.statuses),
     };
   });
@@ -32,6 +35,15 @@ function sanitizeBattleSnapshot(
   if (!snapshot || !Array.isArray(snapshot.enemies)) return snapshot;
   return {
     ...snapshot,
+    heroRetaliate:
+      typeof snapshot.heroRetaliate === 'number' && Number.isFinite(snapshot.heroRetaliate)
+        ? Math.max(0, Math.floor(snapshot.heroRetaliate))
+        : 0,
+    heroBurnRetaliate:
+      typeof snapshot.heroBurnRetaliate === 'number' &&
+      Number.isFinite(snapshot.heroBurnRetaliate)
+        ? Math.max(0, Math.floor(snapshot.heroBurnRetaliate))
+        : 0,
     enemies: sanitizeSavedEnemies(snapshot.enemies),
   };
 }

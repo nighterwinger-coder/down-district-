@@ -51,6 +51,16 @@ export interface StatusDefinition {
   border: string;
 }
 
+export type HeroId =
+  | 'mina'
+  | 'cole'
+  | 'bram'
+  | 'pyromancer'
+  | 'frostwarden'
+  | 'marksman';
+
+export type HeroPassiveId = 'stoke_flames' | 'permafrost' | 'deadeye';
+
 export interface Ability {
   id: string;
   name: string;
@@ -66,12 +76,21 @@ export interface Ability {
   damagePerActionThisTurn?: number;
   useBlockAsDamage?: boolean;
   retaliateDamage?: number;
+  retaliateBurn?: number;
+  ignoresBlock?: boolean;
+  bonusDmgPerBurnHalf?: boolean;
+  bonusDmgPerChill?: number;
+  consumeChill?: boolean;
+  weaknessOrDownMult?: number;
   applyStatuses?: StatusStacks;
+  applyStatusesOnWeakness?: StatusStacks;
+  aoeApplyStatuses?: StatusStacks;
+  markHighestAttackEnemy?: number;
   description: string;
 }
 
 export interface HeroDefinition {
-  id: 'mina' | 'cole' | 'bram';
+  id: HeroId;
   name: string;
   title: string;
   tagline: string;
@@ -79,6 +98,11 @@ export interface HeroDefinition {
   maxEnergy: number;
   guardBlock: number;
   accentColor: string;
+  passive?: {
+    id: HeroPassiveId;
+    name: string;
+    description: string;
+  };
   abilities: [Ability, Ability, Ability];
 }
 
@@ -139,6 +163,7 @@ export interface EnemyInstance extends EnemyTemplate {
   guardAnimKey: number;
   lastAnim?: 'lunge' | 'hit' | 'guard';
   oneMoreTriggeredThisTurn?: boolean;
+  deadeyeTriggeredThisTurn?: boolean;
   steady?: boolean;
 }
 
@@ -241,6 +266,7 @@ export interface BattleSnapshot {
   oneMoresThisTurn?: number;
   actionsThisTurn?: number;
   heroRetaliate?: number;
+  heroBurnRetaliate?: number;
   allOutUsedThisTurn?: boolean;
   guardUsedThisTurn?: boolean;
   firstOneMoreUsedThisBattle?: boolean;

@@ -10,6 +10,7 @@ export const SkillBadgeRow: React.FC<{ ability: Ability }> = ({ ability }) => {
   const el1 = ELEMENT_META[ability.element];
   const el2 = ability.secondaryElement ? ELEMENT_META[ability.secondaryElement] : null;
   const statusEntries = getActiveStatusEntries(ability.applyStatuses);
+  const aoeStatusEntries = getActiveStatusEntries(ability.aoeApplyStatuses);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
@@ -54,6 +55,21 @@ export const SkillBadgeRow: React.FC<{ ability: Ability }> = ({ ability }) => {
           +{ability.damagePerActionThisTurn}/act
         </span>
       ) : null}
+      {ability.bonusDmgPerBurnHalf ? (
+        <span className="border border-[#c95a33] bg-[#f8d8c8] px-1.5 py-0.5 font-mono text-[#9c2d17]">
+          +Burn/2
+        </span>
+      ) : null}
+      {ability.bonusDmgPerChill ? (
+        <span className="border border-[#498ec2] bg-[#d6eefc] px-1.5 py-0.5 font-mono text-[#1d5582] tabular-nums">
+          +{ability.bonusDmgPerChill}/Chill
+        </span>
+      ) : null}
+      {ability.ignoresBlock ? (
+        <span className="border border-[#81579a] bg-[#e7d9ef] px-1.5 py-0.5 text-[#5a3a6b]">
+          Ignores Block
+        </span>
+      ) : null}
       {ability.aoe && (
         <span className="border border-[#c2ae8c] bg-[#f3ead5] px-1.5 py-0.5 text-[#594638]">
           Hits All
@@ -67,6 +83,16 @@ export const SkillBadgeRow: React.FC<{ ability: Ability }> = ({ ability }) => {
       {ability.retaliateDamage ? (
         <span className="border border-[#cf9f96] bg-[#f8dbd5] px-1.5 py-0.5 font-mono text-[#8c2c1b] tabular-nums">
           Counter {ability.retaliateDamage}
+        </span>
+      ) : null}
+      {ability.retaliateBurn ? (
+        <span className="border border-[#c95a33] bg-[#f8d8c8] px-1.5 py-0.5 font-mono text-[#9c2d17] tabular-nums">
+          Hit → +{ability.retaliateBurn} Burn
+        </span>
+      ) : null}
+      {ability.markHighestAttackEnemy ? (
+        <span className="border border-[#81579a] bg-[#e7d9ef] px-1.5 py-0.5 font-mono text-[#5a3a6b] tabular-nums">
+          +{ability.markHighestAttackEnemy} Mark (Top Atk)
         </span>
       ) : null}
       {ability.setWeakness && (
@@ -86,6 +112,20 @@ export const SkillBadgeRow: React.FC<{ ability: Ability }> = ({ ability }) => {
         >
           <StatusIcon icon={def.icon} className="h-3 w-3 shrink-0" />
           +{stacks} {def.name}
+        </span>
+      ))}
+      {aoeStatusEntries.map(({ def, stacks }) => (
+        <span
+          key={`aoe-${def.id}`}
+          className="inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono tabular-nums"
+          style={{
+            backgroundColor: def.bg,
+            color: def.color,
+            borderColor: def.border,
+          }}
+        >
+          <StatusIcon icon={def.icon} className="h-3 w-3 shrink-0" />
+          +{stacks} {def.name} All
         </span>
       ))}
     </div>

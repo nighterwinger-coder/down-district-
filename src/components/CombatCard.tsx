@@ -1,5 +1,5 @@
 import React from 'react';
-import { Anchor, Shield, Skull, Snowflake, Star, Sword } from 'lucide-react';
+import { Anchor, Flame, Shield, Skull, Snowflake, Star, Sword } from 'lucide-react';
 import { ELEMENT_META, getEnemyBreakMax } from '../game/data';
 import { getActiveStatusEntries, getChilledDamage, getStatusStacks } from '../game/statuses';
 import { DamagePopup, EnemyInstance, HeroDefinition, StatusId } from '../game/types';
@@ -92,6 +92,7 @@ interface HeroCombatCardProps {
   maxHp: number;
   block: number;
   retaliate?: number;
+  burnRetaliate?: number;
   energy: number;
   maxEnergy: number;
   lungeKey: number;
@@ -109,6 +110,7 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
   maxHp,
   block,
   retaliate = 0,
+  burnRetaliate = 0,
   energy,
   maxEnergy,
   lungeKey,
@@ -243,6 +245,17 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
               <div className="paper-shadow-sm absolute -right-2 sm:-right-3 bottom-3 sm:bottom-5 z-30 flex items-center gap-0.5 border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#b83b32] px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9.5px] font-bold text-[#fff4e3] font-mono tabular-nums rotate-6 whitespace-nowrap">
                 <Sword className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                 +{retaliate}
+              </div>
+            )}
+            {burnRetaliate > 0 && (
+              <div
+                title={`Enemies that attack you before your next turn get +${burnRetaliate} Burn (once per attacking enemy).`}
+                className={`paper-shadow-sm absolute -right-2 sm:-right-3 z-30 flex items-center gap-0.5 border-[1.5px] sm:border-2 border-[#2a1f18] bg-[#c94b28] px-1 sm:px-1.5 py-0.5 text-[8px] sm:text-[9.5px] font-bold text-[#fff4e3] font-mono tabular-nums rotate-6 whitespace-nowrap ${
+                  retaliate > 0 ? 'bottom-8 sm:bottom-11' : 'bottom-3 sm:bottom-5'
+                }`}
+              >
+                <Flame className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                +{burnRetaliate}
               </div>
             )}
           </div>

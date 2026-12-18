@@ -58,6 +58,7 @@ export interface CompendiumElementEntry {
 
 export interface CompendiumCatalog {
   enemies: CompendiumEnemyEntry[];
+  heroes: HeroDefinition[];
   stickers: UpgradeSticker[];
   artifacts: ArtifactDefinition[];
   skills: CompendiumSkillEntry[];
@@ -211,6 +212,7 @@ export function buildCompendiumCatalog(): CompendiumCatalog {
 
   return {
     enemies,
+    heroes: HEROES,
     stickers: STICKER_POOL,
     artifacts: ARTIFACTS,
     skills: [...heroSkills, ...generalSkills],
