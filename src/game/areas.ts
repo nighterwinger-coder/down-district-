@@ -1,11 +1,22 @@
-import { ElementType, EnemyArtId, MapNode } from './types';
+import { ElementType, EnemyArtId, EnemyRole, MapNode } from './types';
 
 export type AreaTheme = 'CITY_STREET' | 'CANAL_DOCKS' | 'ROOFTOP_GARDENS';
 
-export interface EncounterPoolEntry {
+export interface AreaEnemyPoolEntry {
+  id: string;
+  threat: number;
+  role: EnemyRole;
+}
+
+export interface BossEncounterEntry {
   title: string;
   ids: string[];
   hpScales?: number[];
+}
+
+export interface ThreatBudget {
+  min: number;
+  max: number;
 }
 
 export interface VisitTierMultipliers {
@@ -47,6 +58,26 @@ export const VISIT_TIER_MULTIPLIERS: VisitTierMultipliers[] = [
 export const BRANCH_AREA_NUMBERS = [2, 3];
 export const TOTAL_AREAS_PER_RUN = 3;
 
+export const AREA_1_ALLOWED_WEAKNESSES: ElementType[] = ['FIRE', 'SLASH', 'PIERCE'];
+
+export function getNormalThreatBudget(
+  col: number,
+  fourEnemyFight = false
+): ThreatBudget {
+  if (fourEnemyFight) {
+    if (col <= 1) return { min: 3000, max: 3460 };
+    if (col === 2) return { min: 3150, max: 3560 };
+    return { min: 3250, max: 3750 };
+  }
+  if (col <= 1) return { min: 900, max: 1950 };
+  if (col === 2) return { min: 1500, max: 2550 };
+  return { min: 1750, max: 3100 };
+}
+
+export function getEliteThreatBudget(): ThreatBudget {
+  return { min: 2200, max: 3500 };
+}
+
 export interface AreaDefinition {
   number: number;
   id: string;
@@ -78,12 +109,9 @@ export interface AreaDefinition {
     col4Elite: [string, string];
     boss: string;
   };
-  enemyPools: {
-    normalEarly: EncounterPoolEntry[];
-    normalMid: EncounterPoolEntry[];
-    elite: EncounterPoolEntry[];
-    boss: EncounterPoolEntry;
-  };
+  enemyPool: AreaEnemyPoolEntry[];
+  elitePool: AreaEnemyPoolEntry[];
+  bossEncounter: BossEncounterEntry;
 }
 
 export const AREAS: AreaDefinition[] = [
@@ -118,25 +146,20 @@ export const AREAS: AreaDefinition[] = [
       col4Elite: ['Gaslamp Row', 'Watch Yard'],
       boss: 'Lampblack Plaza',
     },
-    enemyPools: {
-      normalEarly: [
-        { title: 'Corner Stoop', ids: ['alley_imp', 'cinder_moth'], hpScales: [0.92, 0.92] },
-        { title: 'Brick Alley', ids: ['tin_hound', 'alley_imp'], hpScales: [0.92, 0.92] },
-      ],
-      normalMid: [
-        { title: 'District Alley', ids: ['slate_stalker', 'tin_hound'] },
-        { title: 'Tram Overpass', ids: ['alley_imp', 'cinder_moth', 'tin_hound'] },
-        { title: 'Market Side Street', ids: ['slate_stalker', 'cinder_moth'] },
-      ],
-      elite: [
-        { title: 'Ironworks Row', ids: ['gutter_brute', 'alley_imp'] },
-        { title: 'Lantern Arcade', ids: ['neon_phantom', 'tin_hound'] },
-      ],
-      boss: {
-        title: 'Crossroads Plaza',
-        ids: ['cinder_moth', 'lampblack_sovereign'],
-        hpScales: [1.1, 1],
-      },
+    enemyPool: [
+      { id: 'cinder_moth', threat: 650, role: 'support' },
+      { id: 'alley_imp', threat: 760, role: 'support' },
+      { id: 'tin_hound', threat: 1100, role: 'striker' },
+      { id: 'slate_stalker', threat: 1150, role: 'tank' },
+    ],
+    elitePool: [
+      { id: 'gutter_brute', threat: 2600, role: 'tank' },
+      { id: 'neon_phantom', threat: 2200, role: 'striker' },
+    ],
+    bossEncounter: {
+      title: 'Crossroads Plaza',
+      ids: ['cinder_moth', 'lampblack_sovereign'],
+      hpScales: [1.1, 1],
     },
   },
   {
@@ -170,26 +193,20 @@ export const AREAS: AreaDefinition[] = [
       col4Elite: ['Sluice Gate', 'Dredge Pier'],
       boss: 'Harbor Basin',
     },
-    enemyPools: {
-      normalEarly: [
-        { title: 'Timber Slip', ids: ['dock_crab', 'fog_eel'], hpScales: [0.95, 0.95] },
-        { title: 'Pilings Walk', ids: ['sleet_heron', 'dock_crab'], hpScales: [0.95, 0.95] },
-        { title: 'Harbor Pier', ids: ['tar_gull', 'sleet_heron'], hpScales: [0.95, 0.95] },
-      ],
-      normalMid: [
-        { title: 'Lock Yard', ids: ['dock_crab', 'fog_eel', 'sleet_heron'] },
-        { title: 'Salt Berth', ids: ['sleet_heron', 'tar_gull'] },
-        { title: 'Drawbridge', ids: ['dock_crab', 'fog_eel', 'tar_gull'] },
-      ],
-      elite: [
-        { title: 'Crane Yard', ids: ['crane_warden', 'fog_eel'] },
-        { title: 'Gantry Row', ids: ['squall_sentinel', 'sleet_heron'] },
-      ],
-      boss: {
-        title: 'Harbor Basin',
-        ids: ['tar_gull', 'harbor_leviathan'],
-        hpScales: [1.05, 1],
-      },
+    enemyPool: [
+      { id: 'fog_eel', threat: 750, role: 'support' },
+      { id: 'tar_gull', threat: 820, role: 'striker' },
+      { id: 'sleet_heron', threat: 900, role: 'support' },
+      { id: 'dock_crab', threat: 950, role: 'tank' },
+    ],
+    elitePool: [
+      { id: 'crane_warden', threat: 2550, role: 'tank' },
+      { id: 'squall_sentinel', threat: 2500, role: 'striker' },
+    ],
+    bossEncounter: {
+      title: 'Harbor Basin',
+      ids: ['tar_gull', 'harbor_leviathan'],
+      hpScales: [1.05, 1],
     },
   },
   {
@@ -223,26 +240,20 @@ export const AREAS: AreaDefinition[] = [
       col4Elite: ['Briar Roof', 'Skylight Rim'],
       boss: 'Grand Glasshouse',
     },
-    enemyPools: {
-      normalEarly: [
-        { title: 'Ivy Walk', ids: ['hedge_sprite', 'wind_beetle'], hpScales: [0.95, 0.95] },
-        { title: 'Cedar Deck', ids: ['terracotta_potter', 'spark_mantis'], hpScales: [0.95, 0.95] },
-        { title: 'Sun Arbor', ids: ['spark_mantis', 'hedge_sprite'], hpScales: [0.95, 0.95] },
-      ],
-      normalMid: [
-        { title: 'Sun Arbor', ids: ['hedge_sprite', 'terracotta_potter', 'spark_mantis'] },
-        { title: 'Herb Bed', ids: ['terracotta_potter', 'wind_beetle', 'spark_mantis'] },
-        { title: 'Moss Terrace', ids: ['hedge_sprite', 'wind_beetle'] },
-      ],
-      elite: [
-        { title: 'Trellis Arch', ids: ['trellis_knight', 'hedge_sprite'] },
-        { title: 'Briar Roof', ids: ['squall_sentinel', 'spark_mantis'] },
-      ],
-      boss: {
-        title: 'Grand Glasshouse',
-        ids: ['hedge_sprite', 'greenhouse_monarch'],
-        hpScales: [1.05, 1],
-      },
+    enemyPool: [
+      { id: 'hedge_sprite', threat: 780, role: 'support' },
+      { id: 'spark_mantis', threat: 830, role: 'support' },
+      { id: 'terracotta_potter', threat: 850, role: 'tank' },
+      { id: 'wind_beetle', threat: 940, role: 'striker' },
+    ],
+    elitePool: [
+      { id: 'trellis_knight', threat: 2600, role: 'tank' },
+      { id: 'squall_sentinel', threat: 2500, role: 'striker' },
+    ],
+    bossEncounter: {
+      title: 'Grand Glasshouse',
+      ids: ['hedge_sprite', 'greenhouse_monarch'],
+      hpScales: [1.05, 1],
     },
   },
 ];
@@ -263,12 +274,16 @@ export function getUnvisitedBranchAreas(visitOrder: number[]): number[] {
   return BRANCH_AREA_NUMBERS.filter((num) => !visitOrder.includes(num));
 }
 
-export function generateAreaMap(areaNumber = 1, visitStep = 1): MapNode[] {
+export function generateAreaMap(
+  areaNumber = 1,
+  visitStep = 1,
+  rng: () => number = Math.random
+): MapNode[] {
   const area = getArea(areaNumber);
   const L = area.nodeLabels;
-  const midSwap = Math.random() > 0.5;
-  const col3Swap = Math.random() > 0.5;
-  const col4Swap = Math.random() > 0.5;
+  const midSwap = rng() > 0.5;
+  const col3Swap = rng() > 0.5;
+  const col4Swap = rng() > 0.5;
 
   const nodes: MapNode[] = [
     {
@@ -413,6 +428,7 @@ export function generateAreaMap(areaNumber = 1, visitStep = 1): MapNode[] {
       nextIds: [],
       visited: false,
       cleared: false,
+      enemyIds: [...area.bossEncounter.ids],
     },
   ];
 
@@ -421,7 +437,7 @@ export function generateAreaMap(areaNumber = 1, visitStep = 1): MapNode[] {
     (node) => node.col >= 2 && node.type !== 'BOSS' && node.type !== 'START'
   );
   for (let i = eligible.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
   }
   for (const chosen of eligible.slice(0, 2)) {
@@ -433,14 +449,14 @@ export function generateAreaMap(areaNumber = 1, visitStep = 1): MapNode[] {
     const battleNodes = nodes.filter((node) => node.type === 'BATTLE');
     let hasFourEnemy = false;
     for (const battleNode of battleNodes) {
-      if (Math.random() < 0.3) {
+      if (rng() < 0.3) {
         battleNode.fourEnemyFight = true;
         hasFourEnemy = true;
       }
     }
     if (!hasFourEnemy && battleNodes.length > 0) {
       const guaranteed =
-        battleNodes[Math.floor(Math.random() * battleNodes.length)];
+        battleNodes[Math.floor(rng() * battleNodes.length)];
       guaranteed.fourEnemyFight = true;
     }
   }

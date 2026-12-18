@@ -35,6 +35,7 @@ import {
 } from './game/compendium';
 import {
   buildEncounter,
+  buildEncounterFromIds,
   buildMiniBossEncounter,
   findAnySkillById,
   getSkillById,
@@ -51,6 +52,12 @@ import {
   resolveEventChoice,
   rollEventOutcome,
 } from './game/events';
+import {
+  createSeededRng,
+  hashSeed,
+  parseUrlSeed,
+  stepSeededRng,
+} from './game/rng';
 import { clearSavedRun, loadSavedRun, persistSavedRun } from './game/save';
 import { sfx } from './game/sound';
 import {
@@ -128,7 +135,19 @@ export default function App() {
   const [equippedSkillIds, setEquippedSkillIds] = useState<string[]>(() =>
     HEROES[0].abilities.map((a) => a.id)
   );
-  const [mapNodes, setMapNodes] = useState<MapNode[]>(() => generateAreaMap(1, 1));
+  const initialUrlSeed = useMemo(() => parseUrlSeed() ?? undefined, []);
+  const rngSeedRef = useRef<number | undefined>(initialUrlSeed);
+  const rngStateRef = useRef<number | undefined>(initialUrlSeed);
+
+  const [mapNodes, setMapNodes] = useState<MapNode[]>(() =>
+    generateAreaMap(
+      1,
+      1,
+      initialUrlSeed !== undefined
+        ? createSeededRng(hashSeed(initialUrlSeed, 'map', 1, 1))
+        : Math.random
+    )
+  );
   const [currentNodeId, setCurrentNodeId] = useState<string>('n-0-0');
   const [stats, setStats] = useState<RunStats>(INITIAL_STATS);
 
@@ -165,6 +184,31 @@ export default function App() {
   // Live refs for exact snapshot saving when pausing or autosaving
   const battleSnapshotRef = useRef<BattleSnapshot | undefined>(undefined);
   const shopSnapshotRef = useRef<ShopSnapshot | undefined>(undefined);
+
+  const getRunRng = useCallback((): (() => number) => {
+    if (rngSeedRef.current === undefined) return Math.random;
+    return () => {
+      const current = rngStateRef.current ?? rngSeedRef.current ?? 0;
+      const { value, nextState } = stepSeededRng(current);
+      rngStateRef.current = nextState;
+      return value;
+    };
+  }, []);
+
+  const getMapRng = useCallback((areaNum: number, step: number): (() => number) => {
+    if (rngSeedRef.current === undefined) return Math.random;
+    return createSeededRng(hashSeed(rngSeedRef.current, 'map', areaNum, step));
+  }, []);
+
+  const getNodeRng = useCallback(
+    (areaNum: number, step: number, nodeId: string): (() => number) => {
+      if (rngSeedRef.current === undefined) return Math.random;
+      return createSeededRng(
+        hashSeed(rngSeedRef.current, 'node', areaNum, step, nodeId)
+      );
+    },
+    []
+  );
   const runStateRef = useRef({
     screen,
     selectedHeroId,
@@ -314,6 +358,8 @@ export default function App() {
         eventSnapshot: s.eventSnapshot,
         activeBattleKind: s.screen === 'BATTLE' ? s.activeBattleKind : undefined,
         lastBattleKind: s.lastBattleKind,
+        rngSeed: rngSeedRef.current,
+        rngState: rngStateRef.current,
       };
 
       persistSavedRun(runToSave);
@@ -437,9 +483,13 @@ export default function App() {
   );
 
   const startNewRun = useCallback(() => {
+    const urlSeed = parseUrlSeed() ?? undefined;
+    rngSeedRef.current = urlSeed;
+    rngStateRef.current = urlSeed;
+
     const chosenHero = HEROES.find((h) => h.id === selectedHeroId) ?? HEROES[0];
     const startArea = getArea(1);
-    const freshMap = generateAreaMap(1, 1);
+    const freshMap = generateAreaMap(1, 1, getMapRng(1, 1));
     sfx.nodeSelect();
     recordCompendium({ heroes: [chosenHero.id] });
 
@@ -500,10 +550,12 @@ export default function App() {
       shopStickers: [],
       lastBattleGold: 0,
       lastBattleHeal: 0,
+      rngSeed: rngSeedRef.current,
+      rngState: rngStateRef.current,
     };
     persistSavedRun(freshSave);
     setSavedRun(freshSave);
-  }, [recordCompendium, selectedHeroId]);
+  }, [getMapRng, recordCompendium, selectedHeroId]);
 
   const handleContinueRun = useCallback(() => {
     if (!savedRun) return;
@@ -573,6 +625,8 @@ export default function App() {
     setEventSnapshot(savedRun.eventSnapshot);
     setActiveBattleKind(savedRun.activeBattleKind);
     setLastBattleKind(savedRun.lastBattleKind);
+    rngSeedRef.current = savedRun.rngSeed;
+    rngStateRef.current = savedRun.rngState ?? savedRun.rngSeed;
 
     if (savedRun.screen === 'BATTLE' && savedRun.battleSnapshot) {
       setBattleEnemies(savedRun.battleSnapshot.enemies);
@@ -616,7 +670,8 @@ export default function App() {
       if (!target) return;
       sfx.nodeSelect();
 
-      const updatedNodes = mapNodes.map((n) =>
+      const nodeRng = getNodeRng(areaNumber, visitStep, nodeId);
+      let updatedNodes = mapNodes.map((n) =>
         n.id === nodeId ? { ...n, visited: true } : n
       );
       const nextStageLabel = `AREA ${visitStep}-${target.col}`;
@@ -664,10 +719,21 @@ export default function App() {
           lastBattleGold,
           lastBattleHeal,
           lastBattleKind,
+          rngSeed: rngSeedRef.current,
+          rngState: rngStateRef.current,
           ...overrides,
         };
         persistSavedRun(immediateSave);
         setSavedRun(immediateSave);
+      };
+
+      const recordRolledEnemiesOnNode = (enemies: EnemyInstance[]) => {
+        const enemyIds = enemies.map((e) => e.id);
+        const enemyNames = enemies.map((e) => e.name);
+        updatedNodes = updatedNodes.map((n) =>
+          n.id === nodeId ? { ...n, enemyIds, enemyNames } : n
+        );
+        setMapNodes(updatedNodes);
       };
 
       const makeInitialBattleSnap = (enemies: EnemyInstance[]): BattleSnapshot => {
@@ -689,6 +755,7 @@ export default function App() {
           firstAttackUsedThisBattle: false,
           actionsThisTurn: 0,
           heroRetaliate: 0,
+          heroBurnRetaliate: 0,
           selectedEnemyUid: standing?.uid ?? enemies[0]?.uid ?? '',
         };
       };
@@ -696,10 +763,13 @@ export default function App() {
       if (target.type === 'SHOP') {
         const nextShopStickers = pickRandomStickers(
           stickers.map((s) => s.id),
-          3
+          3,
+          nodeRng
         );
         const offeredSkill =
-          pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1)[0]?.id ?? null;
+          pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1, {
+            rng: nodeRng,
+          })[0]?.id ?? null;
         const freshShopSnap: ShopSnapshot = {
           rested: false,
           boughtIds: [],
@@ -722,13 +792,15 @@ export default function App() {
       }
 
       if (target.type === 'EVENT') {
-        const outcome = rollEventOutcome();
+        const outcome = rollEventOutcome(nodeRng);
 
         if (outcome === 'DECISION') {
-          const ev = pickRandomDecisionEvent();
+          const ev = pickRandomDecisionEvent(nodeRng);
           const needsSkill = ev.choices.some((c) => c.reward?.gainSkill);
           const offeredSkillId = needsSkill
-            ? pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1)[0]?.id
+            ? pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1, {
+                rng: nodeRng,
+              })[0]?.id
             : undefined;
           const snap: EventSnapshot = {
             nodeId,
@@ -751,10 +823,13 @@ export default function App() {
         if (outcome === 'MERCHANT') {
           const nextShopStickers = pickRandomStickers(
             stickers.map((s) => s.id),
-            3
+            3,
+            nodeRng
           );
           const offeredSkill =
-            pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1)[0]?.id ?? null;
+            pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 1, {
+              rng: nodeRng,
+            })[0]?.id ?? null;
           const freshShopSnap: ShopSnapshot = {
             rested: false,
             boughtIds: [],
@@ -785,12 +860,24 @@ export default function App() {
         }
 
         if (outcome === 'MINI_BOSS') {
-          const encounter = buildMiniBossEncounter(areaNumber, visitStep);
+          const encounter =
+            target.enemyIds && target.enemyIds.length > 0
+              ? buildEncounterFromIds(
+                  'ELITE',
+                  target.enemyIds,
+                  target.col,
+                  areaNumber,
+                  visitStep,
+                  false,
+                  nodeRng
+                )
+              : buildMiniBossEncounter(areaNumber, visitStep, nodeRng);
           const preparedEnemies = applyBattleStartArtifacts(
             encounter.enemies,
             artifacts,
             false
           );
+          recordRolledEnemiesOnNode(preparedEnemies);
           recordCompendium({ enemies: preparedEnemies.map((e) => e.id) });
           const title = `Mini Boss: ${encounter.title}`;
           const snap: EventSnapshot = {
@@ -809,6 +896,7 @@ export default function App() {
           buildAndPersistImmediate({
             screen: 'BATTLE',
             roomTitle: title,
+            mapNodes: updatedNodes,
             battleSnapshot: initialSnap,
             eventSnapshot: snap,
             activeBattleKind: 'MINI_BOSS',
@@ -818,19 +906,32 @@ export default function App() {
 
         // AMBUSH fight
         const isFourEnemyAmbush =
-          visitStep >= 2 && areaNumber !== 1 && Math.random() < 0.3;
-        const encounter = buildEncounter(
-          'BATTLE',
-          target.col,
-          areaNumber,
-          visitStep,
-          isFourEnemyAmbush
-        );
+          visitStep >= 2 && areaNumber !== 1 && nodeRng() < 0.3;
+        const encounter =
+          target.enemyIds && target.enemyIds.length > 0
+            ? buildEncounterFromIds(
+                'BATTLE',
+                target.enemyIds,
+                target.col,
+                areaNumber,
+                visitStep,
+                target.enemyIds.length >= 4,
+                nodeRng
+              )
+            : buildEncounter(
+                'BATTLE',
+                target.col,
+                areaNumber,
+                visitStep,
+                isFourEnemyAmbush,
+                nodeRng
+              );
         const preparedEnemies = applyBattleStartArtifacts(
           encounter.enemies,
           artifacts,
           false
         );
+        recordRolledEnemiesOnNode(preparedEnemies);
         recordCompendium({ enemies: preparedEnemies.map((e) => e.id) });
         const title = `Ambush: ${encounter.title}`;
         const snap: EventSnapshot = {
@@ -849,6 +950,7 @@ export default function App() {
         buildAndPersistImmediate({
           screen: 'BATTLE',
           roomTitle: title,
+          mapNodes: updatedNodes,
           battleSnapshot: initialSnap,
           eventSnapshot: snap,
           activeBattleKind: 'AMBUSH',
@@ -863,18 +965,31 @@ export default function App() {
             : target.type === 'ELITE'
             ? 'ELITE'
             : 'NORMAL';
-        const encounter = buildEncounter(
-          target.type,
-          target.col,
-          areaNumber,
-          visitStep,
-          target.type === 'BATTLE' && Boolean(target.fourEnemyFight)
-        );
+        const encounter =
+          target.enemyIds && target.enemyIds.length > 0
+            ? buildEncounterFromIds(
+                target.type,
+                target.enemyIds,
+                target.col,
+                areaNumber,
+                visitStep,
+                target.type === 'BATTLE' && Boolean(target.fourEnemyFight),
+                nodeRng
+              )
+            : buildEncounter(
+                target.type,
+                target.col,
+                areaNumber,
+                visitStep,
+                target.type === 'BATTLE' && Boolean(target.fourEnemyFight),
+                nodeRng
+              );
         const preparedEnemies = applyBattleStartArtifacts(
           encounter.enemies,
           artifacts,
           battleKind === 'BOSS'
         );
+        recordRolledEnemiesOnNode(preparedEnemies);
         recordCompendium({ enemies: preparedEnemies.map((e) => e.id) });
         const initialSnap = makeInitialBattleSnap(preparedEnemies);
         setRoomTitle(target.label);
@@ -885,6 +1000,7 @@ export default function App() {
         setScreen('BATTLE');
         buildAndPersistImmediate({
           screen: 'BATTLE',
+          mapNodes: updatedNodes,
           battleSnapshot: initialSnap,
           activeBattleKind: battleKind,
         });
@@ -897,6 +1013,7 @@ export default function App() {
       artifacts,
       draftChoices,
       equippedSkillIds,
+      getNodeRng,
       gold,
       hero.maxEnergy,
       hp,
@@ -1008,8 +1125,9 @@ export default function App() {
         setPendingNextArea(null);
       }
 
+      const runRng = getRunRng();
       if (!isBoss && (isElite || isMiniBoss)) {
-        const offeredArtifacts = pickRandomArtifacts(artifacts, 3);
+        const offeredArtifacts = pickRandomArtifacts(artifacts, 3, runRng);
         if (offeredArtifacts.length > 0) {
           setPendingArtifactDraft(true);
           setArtifactDraftChoices(offeredArtifacts.map((a) => a.id));
@@ -1025,6 +1143,7 @@ export default function App() {
       if (isBoss && hasMoreAreas) {
         const offeredSkills = pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 3, {
           ensureNewElement: visitStep === 1,
+          rng: runRng,
         });
         if (offeredSkills.length > 0) {
           setPendingSkillDraft(true);
@@ -1043,7 +1162,8 @@ export default function App() {
       setDraftChoices(
         pickRandomStickers(
           stickers.map((s) => s.id),
-          3
+          3,
+          runRng
         )
       );
       setScreen('VICTORY_DRAFT');
@@ -1054,6 +1174,7 @@ export default function App() {
       currentNode?.type,
       currentTier.bonusGold,
       equippedSkillIds,
+      getRunRng,
       markCurrentNodeCleared,
       maxHp,
       selectedHeroId,
@@ -1102,7 +1223,13 @@ export default function App() {
         : [...visitOrder, nextArea.number];
       setAreaNumber(nextArea.number);
       setVisitOrder(nextOrder);
-      setMapNodes(generateAreaMap(nextArea.number, nextOrder.length));
+      setMapNodes(
+        generateAreaMap(
+          nextArea.number,
+          nextOrder.length,
+          getMapRng(nextArea.number, nextOrder.length)
+        )
+      );
       setCurrentNodeId('n-0-0');
       setRoomTitle(nextArea.startLabel);
       setStageLabel(`AREA ${nextOrder.length}-0`);
@@ -1119,7 +1246,7 @@ export default function App() {
       setShopSkillId(null);
       setScreen('MAP');
     },
-    [visitOrder]
+    [getMapRng, visitOrder]
   );
 
   const advanceToNextAfterRewards = useCallback(() => {
@@ -1276,7 +1403,8 @@ export default function App() {
       const result = resolveEventChoice(
         choice,
         { hp, maxHp, gold, stickers },
-        STICKER_POOL
+        STICKER_POOL,
+        getRunRng()
       );
 
       let nextStickers = stickers;
@@ -1354,6 +1482,8 @@ export default function App() {
         lastBattleHeal,
         lastBattleKind,
         eventSnapshot: resolvedSnap,
+        rngSeed: rngSeedRef.current,
+        rngState: rngStateRef.current,
       };
       persistSavedRun(resolvedSave);
       setSavedRun(resolvedSave);

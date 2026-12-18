@@ -142,13 +142,11 @@ export function unlockCompendiumItems(
 export function getEnemyAreaNames(enemyId: string): string[] {
   const areaNames: string[] = [];
   for (const area of AREAS) {
-    const pools = [
-      ...area.enemyPools.normalEarly,
-      ...area.enemyPools.normalMid,
-      ...area.enemyPools.elite,
-      area.enemyPools.boss,
-    ];
-    if (pools.some((entry) => entry.ids.includes(enemyId))) {
+    const inPool =
+      area.enemyPool.some((entry) => entry.id === enemyId) ||
+      area.elitePool.some((entry) => entry.id === enemyId) ||
+      area.bossEncounter.ids.includes(enemyId);
+    if (inPool) {
       areaNames.push(area.name);
     }
   }

@@ -103,8 +103,26 @@ export function loadSavedRun(): SavedRun | null {
       typeof parsed.shopSkillId === 'string' && parsed.shopSkillId.length > 0
         ? parsed.shopSkillId
         : undefined;
+    const sanitizedMapNodes = parsed.mapNodes.map((node) => ({
+      ...node,
+      enemyIds: Array.isArray(node.enemyIds)
+        ? node.enemyIds.filter((id): id is string => typeof id === 'string' && id.length > 0)
+        : undefined,
+      enemyNames: Array.isArray(node.enemyNames)
+        ? node.enemyNames.filter((nm): nm is string => typeof nm === 'string' && nm.length > 0)
+        : undefined,
+    }));
+    const rngSeed =
+      typeof parsed.rngSeed === 'number' && Number.isFinite(parsed.rngSeed)
+        ? parsed.rngSeed >>> 0
+        : undefined;
+    const rngState =
+      typeof parsed.rngState === 'number' && Number.isFinite(parsed.rngState)
+        ? parsed.rngState >>> 0
+        : undefined;
     return {
       ...parsed,
+      mapNodes: sanitizedMapNodes,
       areaNumber,
       visitOrder,
       areaChoices,
@@ -119,6 +137,8 @@ export function loadSavedRun(): SavedRun | null {
       skillDraftIds,
       pendingSkillDraft: Boolean(parsed.pendingSkillDraft),
       shopSkillId,
+      rngSeed,
+      rngState,
       battleSnapshot: sanitizeBattleSnapshot(parsed.battleSnapshot),
     };
   } catch {

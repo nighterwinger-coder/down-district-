@@ -167,6 +167,8 @@ export interface EnemyInstance extends EnemyTemplate {
   steady?: boolean;
 }
 
+export type EnemyRole = 'tank' | 'striker' | 'support';
+
 export interface MapNode {
   id: string;
   col: number;
@@ -178,6 +180,8 @@ export interface MapNode {
   visited: boolean;
   cleared: boolean;
   fourEnemyFight?: boolean;
+  enemyIds?: string[];
+  enemyNames?: string[];
 }
 
 export interface StickerEffect {
@@ -336,5 +340,7 @@ export interface SavedRun {
   pendingChoice?: boolean;
   visitOrder?: number[];
   areaChoices?: number[];
+  rngSeed?: number;
+  rngState?: number;
 }
 

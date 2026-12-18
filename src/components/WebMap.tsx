@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Check,
   Coins,
@@ -11,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { AreaTheme } from '../game/areas';
+import { ENEMY_TEMPLATES } from '../game/data';
 import {
   ArtifactId,
   HeroDefinition,
@@ -135,6 +136,7 @@ export const WebMap: React.FC<WebMapProps> = ({
   artifacts = [],
   onEnterNode,
 }) => {
+  const [previewNodeId, setPreviewNodeId] = useState<string | null>(null);
   const currentNode = nodes.find((n) => n.id === currentNodeId);
   const availableIds = new Set(currentNode?.nextIds ?? []);
   const themeStyle = MAP_THEME_STYLE[areaTheme];
@@ -142,6 +144,23 @@ export const WebMap: React.FC<WebMapProps> = ({
     visitStep && totalAreas
       ? `Area ${visitStep} of ${totalAreas} · ${areaName}`
       : `Area ${areaNumber} · ${areaName}`;
+
+  const getNodeEnemyNames = (node: MapNode): string[] => {
+    if (node.enemyNames && node.enemyNames.length > 0) {
+      return node.enemyNames;
+    }
+    if (node.enemyIds && node.enemyIds.length > 0) {
+      return node.enemyIds
+        .map((id) => ENEMY_TEMPLATES[id]?.name)
+        .filter((name): name is string => Boolean(name));
+    }
+    return [];
+  };
+
+  const previewNode = previewNodeId
+    ? nodes.find((n) => n.id === previewNodeId) ?? null
+    : null;
+  const previewEnemyNames = previewNode ? getNodeEnemyNames(previewNode) : [];
 
   return (
     <div className="flex h-full w-full flex-col justify-between gap-2.5 sm:gap-3 px-2.5 py-2 sm:px-7 sm:py-5">
@@ -284,6 +303,11 @@ export const WebMap: React.FC<WebMapProps> = ({
               const isAvailable = availableIds.has(node.id);
               const style = NODE_STYLE[node.type];
               const isBoss = node.type === 'BOSS';
+              const nodeEnemies = getNodeEnemyNames(node);
+              const enemySummary =
+                nodeEnemies.length > 0 ? ` — Enemies: ${nodeEnemies.join(', ')}` : '';
+              const fourEnemySummary = node.fourEnemyFight ? ' (4-Enemy Brawl)' : '';
+              const nodeTooltip = `${node.label} (${style.label})${fourEnemySummary}${enemySummary}`;
 
               return (
                 <div
@@ -298,7 +322,16 @@ export const WebMap: React.FC<WebMapProps> = ({
                     type="button"
                     disabled={!isAvailable}
                     onClick={() => onEnterNode(node.id)}
-                    aria-label={`${node.label} (${style.label})${isAvailable ? ' — available' : ''}`}
+                    onMouseEnter={() => setPreviewNodeId(node.id)}
+                    onMouseLeave={() =>
+                      setPreviewNodeId((cur) => (cur === node.id ? null : cur))
+                    }
+                    onFocus={() => setPreviewNodeId(node.id)}
+                    onBlur={() =>
+                      setPreviewNodeId((cur) => (cur === node.id ? null : cur))
+                    }
+                    title={nodeTooltip}
+                    aria-label={`${nodeTooltip}${isAvailable ? ' — available' : ''}`}
                     className={`relative flex items-center justify-center border-[3px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${
                       isBoss ? 'h-16 w-16 sm:h-[74px] sm:w-[74px] rounded-[10px] rotate-45' : 'h-12 w-12 sm:h-14 sm:w-14 rounded-full'
                     } ${
@@ -349,6 +382,23 @@ export const WebMap: React.FC<WebMapProps> = ({
               );
             })}
           </div>
+
+          {previewNode && (
+            <div
+              role="status"
+              className="pointer-events-none paper-shadow-sm absolute bottom-2 left-1/2 z-30 -translate-x-1/2 max-w-[92%] border-2 border-[#2a1f18] bg-[#fbf4e4] px-3 py-1 text-center text-[11px] font-bold text-[#2a1f18]"
+            >
+              <span>
+                {previewNode.label} · {NODE_STYLE[previewNode.type].label}
+                {previewNode.fourEnemyFight ? ' · 4-Enemy Brawl' : ''}
+              </span>
+              {previewEnemyNames.length > 0 && (
+                <span className="ml-1.5 font-semibold text-[#7a2920]">
+                  ({previewEnemyNames.join(', ')})
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

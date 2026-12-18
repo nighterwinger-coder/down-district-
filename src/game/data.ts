@@ -1,4 +1,12 @@
-import { generateAreaMap, getArea, getTierForVisitStep } from './areas';
+import {
+  AREA_1_ALLOWED_WEAKNESSES,
+  AreaEnemyPoolEntry,
+  generateAreaMap,
+  getArea,
+  getEliteThreatBudget,
+  getNormalThreatBudget,
+  getTierForVisitStep,
+} from './areas';
 import {
   Ability,
   ElementType,
@@ -659,9 +667,9 @@ export function resolveEquippedSkills(
   ];
 }
 
-function shuffleInPlace<T>(items: T[]): T[] {
+function shuffleInPlace<T>(items: T[], rng: () => number = Math.random): T[] {
   for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [items[i], items[j]] = [items[j], items[i]];
   }
   return items;
@@ -671,8 +679,9 @@ export function pickRandomHeroSkills(
   heroId: string,
   equippedIds: string[],
   count: number,
-  options?: { ensureNewElement?: boolean }
+  options?: { ensureNewElement?: boolean; rng?: () => number }
 ): Ability[] {
+  const rng = options?.rng ?? Math.random;
   const extras = [...(HERO_EXTRA_SKILLS[heroId] ?? []), ...GENERAL_EXTRA_SKILLS];
   const equippedSet = new Set(equippedIds);
   const unequippedExtras = extras.filter((s) => !equippedSet.has(s.id));
@@ -685,16 +694,17 @@ export function pickRandomHeroSkills(
   if (options?.ensureNewElement && count > 0) {
     const newElemCandidates = fallbackPool.filter((s) => isNewElementSkill(s));
     if (newElemCandidates.length > 0) {
-      shuffleInPlace(newElemCandidates);
+      shuffleInPlace(newElemCandidates, rng);
       const guaranteed = newElemCandidates[0];
       const remaining = shuffleInPlace(
-        fallbackPool.filter((s) => s.id !== guaranteed.id)
+        fallbackPool.filter((s) => s.id !== guaranteed.id),
+        rng
       ).slice(0, Math.max(0, count - 1));
-      return shuffleInPlace([guaranteed, ...remaining]);
+      return shuffleInPlace([guaranteed, ...remaining], rng);
     }
   }
 
-  shuffleInPlace(fallbackPool);
+  shuffleInPlace(fallbackPool, rng);
   return fallbackPool.slice(0, count);
 }
 
@@ -1037,7 +1047,8 @@ function instantiateEnemy(
   goldMult = 1,
   statRatio = 1,
   goldRatio = 1,
-  visitStep = 3
+  visitStep = 3,
+  rng: () => number = Math.random
 ): EnemyInstance {
   const tpl = ENEMY_TEMPLATES[templateId];
   const usualHp = Math.round(tpl.maxHp * hpScale);
@@ -1067,7 +1078,7 @@ function instantiateEnemy(
     block: 0,
     breakCount: 0,
     statuses: {},
-    intentIndex: Math.floor(Math.random() * scaledIntents.length),
+    intentIndex: Math.floor(rng() * scaledIntents.length),
     downed: false,
     defeated: false,
     hitAnimKey: 0,
@@ -1078,50 +1089,221 @@ function instantiateEnemy(
   };
 }
 
-function pickFourEnemyIds(areaNumber: number): string[] {
+export function isValidNormalLineup(
+  entries: AreaEnemyPoolEntry[],
+  areaNumber: number,
+  col: number,
+  fourEnemyFight = false
+): boolean {
+  const budget = getNormalThreatBudget(col, fourEnemyFight);
+  const minSize = fourEnemyFight ? 4 : 1;
+  const maxSize = fourEnemyFight ? 4 : 3;
+  if (entries.length < minSize || entries.length > maxSize) return false;
+
+  const allowedArea1 = new Set<ElementType>(AREA_1_ALLOWED_WEAKNESSES);
+  const weaknessCounts: Partial<Record<ElementType, number>> = {};
+  let totalThreat = 0;
+
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    const tpl = ENEMY_TEMPLATES[entry.id];
+    if (!tpl || tpl.tier !== 'NORMAL') return false;
+    if (areaNumber === 1 && !allowedArea1.has(tpl.weakness)) return false;
+    if (i > 0 && entries[i - 1].id === entry.id) return false;
+    const nextWeakCount = (weaknessCounts[tpl.weakness] ?? 0) + 1;
+    if (nextWeakCount > 2) return false;
+    weaknessCounts[tpl.weakness] = nextWeakCount;
+    totalThreat += entry.threat;
+  }
+
+  return totalThreat >= budget.min && totalThreat <= budget.max;
+}
+
+export function rollNormalLineup(
+  areaNumber: number,
+  col: number,
+  fourEnemyFight = false,
+  rng: () => number = Math.random
+): AreaEnemyPoolEntry[] {
   const area = getArea(areaNumber);
-  const candidateSet = new Set<string>();
-  for (const entry of [...area.enemyPools.normalEarly, ...area.enemyPools.normalMid]) {
-    for (const id of entry.ids) {
-      if (ENEMY_TEMPLATES[id]?.tier === 'NORMAL') {
-        candidateSet.add(id);
-      }
+  const allowedArea1 = new Set<ElementType>(AREA_1_ALLOWED_WEAKNESSES);
+  const eligiblePool = area.enemyPool.filter((entry) => {
+    const tpl = ENEMY_TEMPLATES[entry.id];
+    if (!tpl || tpl.tier !== 'NORMAL') return false;
+    if (area.number === 1 && !allowedArea1.has(tpl.weakness)) return false;
+    return true;
+  });
+
+  if (eligiblePool.length === 0) return [];
+
+  const maxAttempts = 250;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const targetSize = fourEnemyFight ? 4 : Math.floor(rng() * 3) + 1;
+    const picked: AreaEnemyPoolEntry[] = [];
+    for (let slot = 0; slot < targetSize; slot++) {
+      const candidate = eligiblePool[Math.floor(rng() * eligiblePool.length)];
+      if (candidate) picked.push(candidate);
+    }
+    if (isValidNormalLineup(picked, area.number, col, fourEnemyFight)) {
+      return picked;
     }
   }
-  const poolIds = Array.from(candidateSet);
-  const validLineups: string[][] = [];
 
-  const backtrack = (current: string[], weaknessCounts: Record<string, number>) => {
-    if (current.length === 4) {
-      validLineups.push([...current]);
+  // Deterministic exhaustive fallback in case random rolls miss a tight budget
+  const validLineups: AreaEnemyPoolEntry[][] = [];
+  const minSize = fourEnemyFight ? 4 : 1;
+  const maxSize = fourEnemyFight ? 4 : 3;
+  const search = (current: AreaEnemyPoolEntry[], targetSize: number) => {
+    if (current.length === targetSize) {
+      if (isValidNormalLineup(current, area.number, col, fourEnemyFight)) {
+        validLineups.push([...current]);
+      }
       return;
     }
-    for (const id of poolIds) {
-      if (current.length > 0 && current[current.length - 1] === id) continue;
-      const weakness = ENEMY_TEMPLATES[id].weakness;
-      if ((weaknessCounts[weakness] ?? 0) >= 2) continue;
-      weaknessCounts[weakness] = (weaknessCounts[weakness] ?? 0) + 1;
-      current.push(id);
-      backtrack(current, weaknessCounts);
+    for (const candidate of eligiblePool) {
+      if (current.length > 0 && current[current.length - 1].id === candidate.id) {
+        continue;
+      }
+      current.push(candidate);
+      search(current, targetSize);
       current.pop();
-      weaknessCounts[weakness] -= 1;
     }
   };
-
-  backtrack([], {});
-  if (validLineups.length > 0) {
-    // Prefer lineups that include more distinct enemy types when available
-    const maxDistinct = validLineups.reduce(
-      (best, arr) => Math.max(best, new Set(arr).size),
-      0
-    );
-    const richLineups = validLineups.filter(
-      (arr) => new Set(arr).size === maxDistinct
-    );
-    const pickPool = richLineups.length > 0 ? richLineups : validLineups;
-    return pickPool[Math.floor(Math.random() * pickPool.length)];
+  for (let size = minSize; size <= maxSize; size++) {
+    search([], size);
   }
-  return poolIds.slice(0, 4);
+  if (validLineups.length > 0) {
+    return validLineups[Math.floor(rng() * validLineups.length)];
+  }
+  return eligiblePool.slice(0, minSize);
+}
+
+export function rollEliteLineup(
+  areaNumber: number,
+  rng: () => number = Math.random
+): AreaEnemyPoolEntry[] {
+  const area = getArea(areaNumber);
+  const budget = getEliteThreatBudget();
+  const allowedArea1 = new Set<ElementType>(AREA_1_ALLOWED_WEAKNESSES);
+  const elitePool = area.elitePool.filter((entry) => {
+    const tpl = ENEMY_TEMPLATES[entry.id];
+    if (!tpl) return false;
+    if (area.number === 1 && !allowedArea1.has(tpl.weakness)) return false;
+    return true;
+  });
+  const elite =
+    elitePool[Math.floor(rng() * elitePool.length)] ?? area.elitePool[0];
+  if (!elite) return [];
+
+  const supportCandidates = area.enemyPool.filter((entry) => {
+    if (entry.role !== 'support' || entry.id === elite.id) return false;
+    const tpl = ENEMY_TEMPLATES[entry.id];
+    if (!tpl) return false;
+    if (area.number === 1 && !allowedArea1.has(tpl.weakness)) return false;
+    const totalThreat = elite.threat + entry.threat;
+    return totalThreat >= budget.min && totalThreat <= budget.max;
+  });
+
+  if (supportCandidates.length > 0 && rng() < 0.65) {
+    const support =
+      supportCandidates[Math.floor(rng() * supportCandidates.length)];
+    return [elite, support];
+  }
+  return [elite];
+}
+
+export function buildEncounterFromIds(
+  nodeType: 'BATTLE' | 'ELITE' | 'BOSS',
+  enemyIds: string[],
+  col: number,
+  areaNumber = 1,
+  visitStep = 1,
+  fourEnemyFight = false,
+  rng: () => number = Math.random
+): { title: string; enemies: EnemyInstance[] } {
+  const area = getArea(areaNumber);
+  const tier = getTierForVisitStep(visitStep);
+  const { hpMultiplier, damageMultiplier, goldMultiplier } = tier;
+
+  if (nodeType === 'BOSS') {
+    const boss = area.bossEncounter;
+    const ids = enemyIds.length > 0 ? enemyIds : boss.ids;
+    return {
+      title: boss.title,
+      enemies: ids.map((id, i) =>
+        instantiateEnemy(
+          id,
+          (boss.hpScales?.[i] ?? 1) * hpMultiplier,
+          damageMultiplier,
+          goldMultiplier,
+          1,
+          1,
+          visitStep,
+          rng
+        )
+      ),
+    };
+  }
+
+  if (nodeType === 'ELITE') {
+    const enemies = enemyIds.map((id) =>
+      instantiateEnemy(
+        id,
+        hpMultiplier,
+        damageMultiplier,
+        goldMultiplier,
+        1,
+        1,
+        visitStep,
+        rng
+      )
+    );
+    const primary = enemies.find((e) => e.tier === 'ELITE') ?? enemies[0];
+    return {
+      title: primary?.name ?? `${area.name} Elite`,
+      enemies,
+    };
+  }
+
+  if (fourEnemyFight && visitStep >= 2 && area.number !== 1) {
+    const colScale = col >= 3 ? 1.08 : col <= 1 ? 0.95 : 1;
+    // Keep total fight gold about the same as a typical 2-3 enemy normal fight
+    const goldRatio = 0.56;
+    const enemies = enemyIds.map((id) =>
+      instantiateEnemy(
+        id,
+        colScale * hpMultiplier,
+        damageMultiplier,
+        goldMultiplier,
+        0.6,
+        goldRatio,
+        visitStep,
+        rng
+      )
+    );
+    return {
+      title: `${area.name} Brawl`,
+      enemies,
+    };
+  }
+
+  const colScale = col <= 1 ? 0.94 : col >= 3 ? 1.08 : 1;
+  const enemies = enemyIds.map((id) =>
+    instantiateEnemy(
+      id,
+      colScale * hpMultiplier,
+      damageMultiplier,
+      goldMultiplier,
+      1,
+      1,
+      visitStep,
+      rng
+    )
+  );
+  return {
+    title: `${area.name} Skirmish`,
+    enemies,
+  };
 }
 
 export function buildEncounter(
@@ -1129,142 +1311,92 @@ export function buildEncounter(
   col: number,
   areaNumber = 1,
   visitStep = 1,
-  fourEnemyFight = false
+  fourEnemyFight = false,
+  rng: () => number = Math.random
 ): { title: string; enemies: EnemyInstance[] } {
   const area = getArea(areaNumber);
-  const tier = getTierForVisitStep(visitStep);
-  const { enemyPools } = area;
-  const { hpMultiplier, damageMultiplier, goldMultiplier } = tier;
 
   if (nodeType === 'BOSS') {
-    const bossPool = enemyPools.boss;
-    return {
-      title: bossPool.title,
-      enemies: bossPool.ids.map((id, i) =>
-        instantiateEnemy(
-          id,
-          (bossPool.hpScales?.[i] ?? 1) * hpMultiplier,
-          damageMultiplier,
-          goldMultiplier,
-          1,
-          1,
-          visitStep
-        )
-      ),
-    };
+    return buildEncounterFromIds(
+      'BOSS',
+      area.bossEncounter.ids,
+      col,
+      areaNumber,
+      visitStep,
+      false,
+      rng
+    );
   }
 
   if (nodeType === 'ELITE') {
-    const chosen =
-      enemyPools.elite[Math.floor(Math.random() * enemyPools.elite.length)];
-    return {
-      title: chosen.title,
-      enemies: chosen.ids.map((id, i) =>
-        instantiateEnemy(
-          id,
-          (chosen.hpScales?.[i] ?? 1) * hpMultiplier,
-          damageMultiplier,
-          goldMultiplier,
-          1,
-          1,
-          visitStep
-        )
-      ),
-    };
+    const lineup = rollEliteLineup(areaNumber, rng);
+    return buildEncounterFromIds(
+      'ELITE',
+      lineup.map((entry) => entry.id),
+      col,
+      areaNumber,
+      visitStep,
+      false,
+      rng
+    );
   }
 
-  if (fourEnemyFight && visitStep >= 2 && area.number !== 1) {
-    const poolChoices = col <= 1 ? enemyPools.normalEarly : enemyPools.normalMid;
-    const refPool = poolChoices[Math.floor(Math.random() * poolChoices.length)];
-    const colScale = col >= 3 ? 1.08 : col <= 1 ? 0.95 : 1;
-    const lineupIds = pickFourEnemyIds(area.number);
-    // Keep total fight gold about the same as a typical 2-3 enemy normal fight (~2.25x single enemy)
-    const goldRatio = 0.56;
-    return {
-      title: refPool.title,
-      enemies: lineupIds.map((id) =>
-        instantiateEnemy(
-          id,
-          colScale * hpMultiplier,
-          damageMultiplier,
-          goldMultiplier,
-          0.6,
-          goldRatio,
-          visitStep
-        )
-      ),
-    };
-  }
-
-  if (col <= 1) {
-    const chosen =
-      enemyPools.normalEarly[
-        Math.floor(Math.random() * enemyPools.normalEarly.length)
-      ];
-    return {
-      title: chosen.title,
-      enemies: chosen.ids.map((id, i) =>
-        instantiateEnemy(
-          id,
-          (chosen.hpScales?.[i] ?? 1) * hpMultiplier,
-          damageMultiplier,
-          goldMultiplier,
-          1,
-          1,
-          visitStep
-        )
-      ),
-    };
-  }
-
-  const chosen =
-    enemyPools.normalMid[
-      Math.floor(Math.random() * enemyPools.normalMid.length)
-    ];
-  const colScale = col >= 3 ? 1.08 : 1;
-  return {
-    title: chosen.title,
-    enemies: chosen.ids.map((id, i) =>
-      instantiateEnemy(
-        id,
-        (chosen.hpScales?.[i] ?? 1) * colScale * hpMultiplier,
-        damageMultiplier,
-        goldMultiplier,
-        1,
-        1,
-        visitStep
-      )
-    ),
-  };
+  const effectiveFourEnemy = Boolean(
+    fourEnemyFight && visitStep >= 2 && area.number !== 1
+  );
+  const lineup = rollNormalLineup(areaNumber, col, effectiveFourEnemy, rng);
+  return buildEncounterFromIds(
+    'BATTLE',
+    lineup.map((entry) => entry.id),
+    col,
+    areaNumber,
+    visitStep,
+    effectiveFourEnemy,
+    rng
+  );
 }
 
 export function buildMiniBossEncounter(
   areaNumber = 1,
-  visitStep = 1
+  visitStep = 1,
+  rng: () => number = Math.random
 ): { title: string; enemies: EnemyInstance[] } {
-  const area = getArea(areaNumber);
   const tier = getTierForVisitStep(visitStep);
-  const { enemyPools } = area;
   const { hpMultiplier, damageMultiplier, goldMultiplier } = tier;
-  const chosen =
-    enemyPools.elite[Math.floor(Math.random() * enemyPools.elite.length)];
-  const eliteIdx = chosen.ids.findIndex((id) => ENEMY_TEMPLATES[id]?.tier === 'ELITE');
-  const idx = eliteIdx >= 0 ? eliteIdx : 0;
-  const eliteId = chosen.ids[idx];
-  const baseScale = chosen.hpScales?.[idx] ?? 1;
+  const lineup = rollEliteLineup(areaNumber, rng);
+  const eliteEntry =
+    lineup.find((entry) => ENEMY_TEMPLATES[entry.id]?.tier === 'ELITE') ??
+    lineup[0];
+  const supportEntries = lineup.filter((entry) => entry !== eliteEntry);
+
   const miniBoss = instantiateEnemy(
-    eliteId,
-    baseScale * hpMultiplier * 1.25,
+    eliteEntry.id,
+    hpMultiplier * 1.25,
     damageMultiplier,
     goldMultiplier,
     1,
     1,
-    visitStep
+    visitStep,
+    rng
   );
   miniBoss.breakMax = getBreakMaxForVisitStep(3, visitStep);
+
+  const supports = supportEntries.map((entry) =>
+    instantiateEnemy(
+      entry.id,
+      hpMultiplier,
+      damageMultiplier,
+      goldMultiplier,
+      1,
+      1,
+      visitStep,
+      rng
+    )
+  );
+
   return {
     title: miniBoss.name,
-    enemies: [miniBoss],
+    enemies: [miniBoss, ...supports],
   };
 }
 
@@ -1393,12 +1525,13 @@ export const STICKER_POOL: UpgradeSticker[] = [
 
 export function pickRandomStickers(
   ownedIds: string[],
-  count: number
+  count: number,
+  rng: () => number = Math.random
 ): UpgradeSticker[] {
   const pool = STICKER_POOL.filter((s) => !ownedIds.includes(s.id));
   const copy = [...(pool.length >= count ? pool : STICKER_POOL)];
   for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy.slice(0, count);
@@ -1408,8 +1541,11 @@ export function pickRandomStickers(
  * Generates the Stage 1 branching web map:
  * 6 columns deep, branching into 2-3 paths and reconverging before the Boss.
  */
-export function generateStageMap(areaNumber = 1): MapNode[] {
-  return generateAreaMap(areaNumber);
+export function generateStageMap(
+  areaNumber = 1,
+  rng: () => number = Math.random
+): MapNode[] {
+  return generateAreaMap(areaNumber, 1, rng);
 }
 
 export function sumStickerEffects(stickers: UpgradeSticker[]) {
