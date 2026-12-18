@@ -18,6 +18,29 @@ export type NodeType = 'START' | 'BATTLE' | 'ELITE' | 'SHOP' | 'EVENT' | 'BOSS';
 
 export type DioramaMood = 'DAY_ALLEY' | 'DUSK_ELITE' | 'MIDNIGHT_BOSS' | 'WARM_SHOP';
 
+export type StatusId = 'burn' | 'bleed' | 'mark';
+
+export type StatusStacks = Partial<Record<StatusId, number>>;
+
+export type StatusTrigger = 'TURN_START' | 'ON_ATTACK' | 'ON_HIT_RECEIVED';
+
+export type StatusDecayRule = 'HALF_ROUND_UP' | 'MINUS_ONE' | 'CONSUME_ALL';
+
+export interface StatusDefinition {
+  id: StatusId;
+  name: string;
+  icon: 'flame' | 'droplet' | 'crosshair';
+  maxStacks: number;
+  trigger: StatusTrigger;
+  triggerLabel: string;
+  decayRule: StatusDecayRule;
+  decayLabel: string;
+  description: string;
+  color: string;
+  bg: string;
+  border: string;
+}
+
 export interface Ability {
   id: string;
   name: string;
@@ -33,6 +56,7 @@ export interface Ability {
   damagePerActionThisTurn?: number;
   useBlockAsDamage?: boolean;
   retaliateDamage?: number;
+  applyStatuses?: StatusStacks;
   description: string;
 }
 
@@ -81,6 +105,7 @@ export interface EnemyTemplate {
   name: string;
   tier: 'NORMAL' | 'ELITE' | 'BOSS';
   maxHp: number;
+  breakMax: number;
   weakness: ElementType;
   goldValue: number;
   intents: EnemyIntent[];
@@ -90,6 +115,8 @@ export interface EnemyInstance extends EnemyTemplate {
   uid: string;
   hp: number;
   block: number;
+  breakCount?: number;
+  statuses?: StatusStacks;
   intentIndex: number;
   downed: boolean;
   defeated: boolean;

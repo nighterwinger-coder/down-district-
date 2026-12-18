@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
+  Flame,
   Gem,
   Heart,
   HelpCircle,
@@ -15,13 +16,14 @@ import {
   buildCompendiumCatalog,
   CompendiumProgress,
 } from '../game/compendium';
-import { ELEMENT_META } from '../game/data';
+import { defaultBreakMaxForTier, ELEMENT_META } from '../game/data';
 import { EnemyIntent } from '../game/types';
 import { ArtifactIcon } from './ArtifactBar';
-import { ElementIcon, EnemyIllustration, HeroPortrait, StickerIcon } from './CardArt';
+import { ElementIcon, EnemyIllustration, hasRasterEnemyArt, HeroPortrait, StickerIcon } from './CardArt';
 import { SkillBadgeRow } from './SkillReplaceModal';
+import { StatusIcon } from './StatusBadge';
 
-export type CompendiumTab = 'ENEMIES' | 'STICKERS' | 'ARTIFACTS' | 'SKILLS';
+export type CompendiumTab = 'ENEMIES' | 'STICKERS' | 'ARTIFACTS' | 'SKILLS' | 'STATUSES';
 
 interface CompendiumModalProps {
   progress: CompendiumProgress;
@@ -110,6 +112,12 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
       countText: `${unlockedSkillCount}/${catalog.skills.length}`,
       icon: <Swords className="h-3.5 w-3.5" />,
     },
+    {
+      id: 'STATUSES',
+      label: 'Statuses',
+      countText: `${catalog.statuses.length}`,
+      icon: <Flame className="h-3.5 w-3.5" />,
+    },
   ];
 
   return (
@@ -150,7 +158,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
         <div
           role="tablist"
           aria-label="Compendium categories"
-          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 border-b-2 border-dashed border-[#a69274] bg-[#efe3c8] px-3 py-2 sm:px-5"
+          className="flex flex-wrap sm:grid sm:grid-cols-5 gap-1.5 sm:gap-2 border-b-2 border-dashed border-[#a69274] bg-[#efe3c8] px-3 py-2 sm:px-5"
         >
           {tabs.map((item) => {
             const active = tab === item.id;
@@ -161,7 +169,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                 type="button"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`flex min-h-[44px] items-center justify-center gap-1.5 border-2 px-2.5 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
+                className={`flex min-h-[44px] flex-1 basis-[calc(50%-0.25rem)] sm:basis-auto items-center justify-center gap-1.5 border-2 px-2 py-1.5 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
                   active
                     ? 'paper-shadow-sm border-[#2a1f18] bg-[#f4cb58] text-[#2a1f18]'
                     : 'border-[#9e896b] bg-[#fbf4e4] text-[#4d3c30] hover:bg-[#f5ebd2]'
@@ -214,7 +222,11 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                     className="paper-shadow-sm flex flex-col justify-between gap-2.5 rounded-[5px] border-2 border-[#2a1f18] bg-[#fbf4e4] p-3"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="flex h-24 w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] border-2 border-[#2a1f18] bg-[#ede4ef] p-1">
+                      <div
+                        className={`flex h-24 w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] border-2 border-[#2a1f18] ${
+                          hasRasterEnemyArt(template.artId) ? 'bg-[#e7dfec] p-0' : 'bg-[#ede4ef] p-1'
+                        }`}
+                      >
                         <EnemyIllustration
                           artId={template.artId}
                           className="h-full w-full"
@@ -257,6 +269,9 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                           <span className="inline-flex items-center gap-1 text-[#7a311e]">
                             <Swords className="h-3 w-3" />
                             Dmg {baseDmgSummary}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[#8a5514]">
+                            Break {template.breakMax ?? defaultBreakMaxForTier(template.tier)}
                           </span>
                         </div>
                       </div>
@@ -478,6 +493,63 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {tab === 'STATUSES' && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {catalog.statuses.map((status) => (
+                <div
+                  key={status.id}
+                  className="paper-shadow-sm flex flex-col justify-between gap-2.5 rounded-[5px] border-2 border-[#2a1f18] bg-[#fbf4e4] p-3.5"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border-2 border-[#2a1f18]"
+                          style={{
+                            backgroundColor: status.bg,
+                            color: status.color,
+                          }}
+                        >
+                          <StatusIcon icon={status.icon} className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[9px] font-extrabold tracking-widest uppercase text-[#7d6550]">
+                            STATUS EFFECT
+                          </div>
+                          <h3 className="font-display text-lg font-extrabold leading-tight text-[#2a1f18]">
+                            {status.name}
+                          </h3>
+                        </div>
+                      </div>
+                      <span className="shrink-0 border border-[#2a1f18] bg-[#f3ead5] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#4a392d] tabular-nums">
+                        Max {status.maxStacks}
+                      </span>
+                    </div>
+
+                    <p className="mt-2.5 text-xs font-medium leading-relaxed text-[#4d3c30]">
+                      {status.description}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1 border-t border-dashed border-[#c2ae8c] pt-2 text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#6e5847]">Trigger</span>
+                      <span className="font-extrabold text-[#2a1f18] text-right">
+                        {status.triggerLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[#6e5847]">Decay</span>
+                      <span className="font-extrabold text-[#2a1f18] text-right">
+                        {status.decayLabel}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

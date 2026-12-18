@@ -57,8 +57,8 @@ export const CharacterSelect: React.FC<CharacterSelectProps> = ({
             >
               {/* Card inner portrait & header */}
               <div className="flex gap-3 items-stretch">
-                <div className="relative h-[126px] w-[96px] shrink-0 overflow-hidden rounded-[3px] border-2 border-[#2a1f18] bg-[#efe3ca]">
-                  <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
+                <div className="relative h-[126px] w-[96px] shrink-0 overflow-hidden rounded-[3px] border-2 border-[#2a1f18] bg-[#f4ebd3]">
+                  <HeroPortrait heroId={hero.id} fit="contain" className="h-full w-full" />
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">

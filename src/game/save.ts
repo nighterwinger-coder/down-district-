@@ -1,7 +1,39 @@
 import { isArtifactId } from './artifacts';
-import { ArtifactId, SavedRun } from './types';
+import { defaultBreakMaxForTier, ENEMY_TEMPLATES } from './data';
+import { sanitizeStatusStacks } from './statuses';
+import { ArtifactId, BattleSnapshot, EnemyInstance, SavedRun } from './types';
 
 const SAVED_RUN_KEY = 'shadowbox_district_saved_run';
+
+function sanitizeSavedEnemies(enemies: EnemyInstance[]): EnemyInstance[] {
+  return enemies.map((enemy) => {
+    const tpl = ENEMY_TEMPLATES[enemy.id];
+    const breakMax =
+      typeof enemy.breakMax === 'number' && enemy.breakMax > 0
+        ? Math.floor(enemy.breakMax)
+        : tpl?.breakMax ?? defaultBreakMaxForTier(enemy.tier);
+    const rawBreak =
+      typeof enemy.breakCount === 'number' && Number.isFinite(enemy.breakCount)
+        ? Math.floor(enemy.breakCount)
+        : 0;
+    return {
+      ...enemy,
+      breakMax,
+      breakCount: Math.max(0, Math.min(breakMax - 1, rawBreak)),
+      statuses: sanitizeStatusStacks(enemy.statuses),
+    };
+  });
+}
+
+function sanitizeBattleSnapshot(
+  snapshot: BattleSnapshot | undefined
+): BattleSnapshot | undefined {
+  if (!snapshot || !Array.isArray(snapshot.enemies)) return snapshot;
+  return {
+    ...snapshot,
+    enemies: sanitizeSavedEnemies(snapshot.enemies),
+  };
+}
 
 export function loadSavedRun(): SavedRun | null {
   try {
@@ -74,6 +106,7 @@ export function loadSavedRun(): SavedRun | null {
       skillDraftIds,
       pendingSkillDraft: Boolean(parsed.pendingSkillDraft),
       shopSkillId,
+      battleSnapshot: sanitizeBattleSnapshot(parsed.battleSnapshot),
     };
   } catch {
     return null;

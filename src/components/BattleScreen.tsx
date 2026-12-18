@@ -10,8 +10,16 @@ import {
   Swords,
 } from 'lucide-react';
 import { hasArtifact } from '../game/artifacts';
-import { ELEMENT_META, sumStickerEffects } from '../game/data';
+import { ELEMENT_META, getEnemyBreakMax, sumStickerEffects } from '../game/data';
 import { sfx } from '../game/sound';
+import {
+  addStatusStacks,
+  consumeMarkOnHit,
+  getActiveStatusEntries,
+  getStatusStacks,
+  triggerBleedOnAttack,
+  triggerBurnOnTurnStart,
+} from '../game/statuses';
 import {
   Ability,
   ArtifactId,
@@ -20,11 +28,13 @@ import {
   EnemyInstance,
   HeroDefinition,
   MapNode,
+  StatusId,
   UpgradeSticker,
 } from '../game/types';
 import { ArtifactBar } from './ArtifactBar';
 import { ElementIcon, HeroPortrait } from './CardArt';
 import { EnemyCombatCard, HeroCombatCard } from './CombatCard';
+import { StatusTooltipCard } from './StatusBadge';
 
 interface BattleScreenProps {
   hero: HeroDefinition;
@@ -174,6 +184,69 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   const [heroLastAnim, setHeroLastAnim] = useState<'idle' | 'lunge' | 'hit' | 'guard'>('idle');
   const [popups, setPopups] = useState<DamagePopup[]>([]);
   const [bannerText, setBannerText] = useState<string | null>(null);
+  const [inspectedStatus, setInspectedStatus] = useState<{
+    enemyUid: string;
+    enemyName: string;
+    statusId: StatusId;
+    stacks: number;
+    pinned: boolean;
+  } | null>(null);
+
+  const handleInspectStatus = useCallback(
+    (
+      enemyUid: string,
+      enemyName: string,
+      statusId: StatusId,
+      stacks: number,
+      mode: 'hover' | 'tap'
+    ) => {
+      setInspectedStatus((cur) => {
+        if (mode === 'tap') {
+          if (
+            cur &&
+            cur.pinned &&
+            cur.enemyUid === enemyUid &&
+            cur.statusId === statusId
+          ) {
+            return null;
+          }
+          return { enemyUid, enemyName, statusId, stacks, pinned: true };
+        }
+        if (cur?.pinned) return cur;
+        return { enemyUid, enemyName, statusId, stacks, pinned: false };
+      });
+    },
+    []
+  );
+
+  const handleLeaveStatus = useCallback((enemyUid: string, statusId: StatusId) => {
+    setInspectedStatus((cur) => {
+      if (
+        cur &&
+        !cur.pinned &&
+        cur.enemyUid === enemyUid &&
+        cur.statusId === statusId
+      ) {
+        return null;
+      }
+      return cur;
+    });
+  }, []);
+
+  const liveInspectedStatus = useMemo(() => {
+    if (!inspectedStatus) return null;
+    const enemy = enemies.find(
+      (e) => e.uid === inspectedStatus.enemyUid && !e.defeated
+    );
+    if (!enemy) return null;
+    const liveStacks = getStatusStacks(enemy.statuses, inspectedStatus.statusId);
+    if (liveStacks <= 0) return null;
+    return {
+      ...inspectedStatus,
+      enemyName: enemy.name,
+      stacks: liveStacks,
+    };
+  }, [enemies, inspectedStatus]);
 
   const taskIdRef = useRef(1);
   const tasksRef = useRef<
@@ -480,7 +553,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const rawDmg = Math.round(precomputedBaseDmg * mult);
           const dealsDamage = rawDmg > 0;
 
-          const absorbed = Math.min(enemy.block, rawDmg);
+          // Mark: next damaging hit ignores Block and uses up all Mark stacks
+          const markResult = dealsDamage
+            ? consumeMarkOnHit(enemy.statuses)
+            : { markUsed: 0, nextStatuses: enemy.statuses ?? {} };
+          const markIgnoredBlock = markResult.markUsed > 0;
+          const absorbed = markIgnoredBlock ? 0 : Math.min(enemy.block, rawDmg);
           const hpDmg = Math.max(0, rawDmg - absorbed);
           const nextBlock = enemy.block - absorbed;
           const nextHp = Math.max(0, enemy.hp - hpDmg);
@@ -488,26 +566,32 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const nextWeakness =
             ability.setWeakness && !isDefeated ? ability.setWeakness : enemy.weakness;
 
+          // Break meter: weakness hits add 1 Break (unless Down or Steady); full meter triggers Down & resets
+          const breakMax = getEnemyBreakMax(enemy);
+          const prevBreak = Math.min(
+            breakMax - 1,
+            Math.max(0, enemy.breakCount ?? 0)
+          );
+          let nextBreakCount = prevBreak;
           const alreadyTriggeredOneMore = Boolean(enemy.oneMoreTriggeredThisTurn);
           let nextOneMoreTriggered = alreadyTriggeredOneMore;
           let nextDowned = enemy.downed;
-          const canTriggerKnockdown =
-            hitsWeakness && dealsDamage && !wasDowned && !wasSteady;
+          let triggersDown = false;
 
-          if (canTriggerKnockdown && !isDefeated) {
-            nextDowned = true;
-            heavyHit = true;
-            onStatEvent('knockdown');
-            if (hasKnockdownHeal && healsUsedSoFar < 2) {
-              healsUsedSoFar += 1;
-              healsApplied += 1;
+          if (hitsWeakness && dealsDamage && !wasDowned && !wasSteady) {
+            const candidateBreak = prevBreak + 1;
+            if (candidateBreak >= breakMax) {
+              nextBreakCount = 0;
+              triggersDown = true;
+            } else {
+              nextBreakCount = candidateBreak;
             }
-            if (!alreadyTriggeredOneMore) {
-              triggeredNewDown = true;
-              nextOneMoreTriggered = true;
+          }
+
+          if (triggersDown) {
+            if (!isDefeated) {
+              nextDowned = true;
             }
-          } else if (canTriggerKnockdown && isDefeated) {
-            // Knocking out with a weakness strike also grants ONE MORE once per turn (unless Steady or 0 damage)
             heavyHit = true;
             onStatEvent('knockdown');
             if (hasKnockdownHeal && healsUsedSoFar < 2) {
@@ -519,6 +603,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               nextOneMoreTriggered = true;
             }
           }
+
+          // Apply skill status stacks after hit resolution (AoE hits apply to every target)
+          const nextStatuses =
+            dealsDamage && !isDefeated
+              ? addStatusStacks(markResult.nextStatuses, ability.applyStatuses)
+              : markResult.nextStatuses;
 
           if (isDefeated) {
             onStatEvent('enemy');
@@ -528,17 +618,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const popupSubtext = !dealsDamage
             ? undefined
             : hitsWeakness
-            ? wasSteady
-              ? isDefeated
-                ? 'CRITICAL!'
-                : 'WEAK! STEADY'
-              : wasDowned
-              ? isDefeated
-                ? 'CRITICAL!'
-                : 'DOWN HIT'
-              : isDefeated
+            ? isDefeated
               ? 'CRITICAL!'
-              : 'WEAK! DOWN!'
+              : triggersDown
+              ? 'WEAK! DOWN!'
+              : wasSteady
+              ? 'WEAK! STEADY'
+              : wasDowned
+              ? 'DOWN HIT'
+              : `BREAK ${nextBreakCount}/${breakMax}`
+            : markIgnoredBlock
+            ? 'MARKED!'
             : wasDowned
             ? 'DOWN HIT'
             : ability.setWeakness && !isDefeated
@@ -557,6 +647,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             weakness: nextWeakness,
             hp: nextHp,
             block: nextBlock,
+            breakMax,
+            breakCount: nextBreakCount,
+            statuses: nextStatuses,
             downed: nextDowned,
             defeated: isDefeated,
             hitAnimKey: enemy.hitAnimKey + 1,
@@ -565,6 +658,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           };
         });
 
+        enemiesRef.current = nextEnemies;
         setEnemies(nextEnemies);
 
         if (healsApplied > 0) {
@@ -723,7 +817,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     schedule(() => {
       const nextEnemies = enemiesRef.current.map((enemy) => {
         if (enemy.defeated) return enemy;
-        const absorbed = Math.min(enemy.block, allOutDmg);
+        const markResult =
+          allOutDmg > 0
+            ? consumeMarkOnHit(enemy.statuses)
+            : { markUsed: 0, nextStatuses: enemy.statuses ?? {} };
+        const absorbed =
+          markResult.markUsed > 0 ? 0 : Math.min(enemy.block, allOutDmg);
         const hpDmg = Math.max(0, allOutDmg - absorbed);
         const nextHp = Math.max(0, enemy.hp - hpDmg);
         const isDefeated = nextHp <= 0;
@@ -735,6 +834,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           ...enemy,
           hp: nextHp,
           block: enemy.block - absorbed,
+          statuses: markResult.nextStatuses,
           downed: isDefeated ? true : false, // Standing back up after taking the All-Out rush
           defeated: isDefeated,
           hitAnimKey: enemy.hitAnimKey + 1,
@@ -742,6 +842,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         };
       });
 
+      enemiesRef.current = nextEnemies;
       setEnemies(nextEnemies);
       if (checkVictory(nextEnemies)) {
         return;
@@ -785,48 +886,123 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     actingIds.forEach((uid) => {
       schedule(() => {
         if (endingRef.current) return;
-        const enemy = enemiesRef.current.find((e) => e.uid === uid && !e.defeated);
+        let enemy = enemiesRef.current.find((e) => e.uid === uid && !e.defeated);
         if (!enemy) return;
 
-        // Downed enemy skips attack, recovers, and becomes Steady for the next player turn
-        if (enemy.downed) {
-          pushPopup(enemy.uid, 'RECOVER', 'energy', 'STEADY');
-          setEnemies((prev) =>
-            prev.map((e) =>
-              e.uid === uid
-                ? {
-                    ...e,
-                    downed: false,
-                    steady: true,
-                    intentIndex: (e.intentIndex + 1) % e.intents.length,
-                  }
-                : e
-            )
-          );
-          return;
-        }
-
-        const intent = enemy.intents[enemy.intentIndex % enemy.intents.length];
-        // Clear old enemy block at start of its turn, then act
-        setEnemies((prev) =>
-          prev.map((e) =>
+        // Clear old enemy block at start of its turn, then trigger Burn
+        const burnResult = triggerBurnOnTurnStart(enemy.hp, enemy.statuses);
+        if (burnResult.damage > 0) {
+          const defeatedByBurn = burnResult.nextHp <= 0;
+          pushPopup(enemy.uid, `-${burnResult.damage} BURN`, 'damage');
+          if (defeatedByBurn) {
+            onStatEvent('enemy');
+            schedule(() => sfx.enemyDefeat(), 80);
+          } else {
+            sfx.attack('FIRE');
+          }
+          const afterBurn = enemiesRef.current.map((e) =>
             e.uid === uid
               ? {
                   ...e,
                   block: 0,
-                  lungeAnimKey: intent.damage ? e.lungeAnimKey + 1 : e.lungeAnimKey,
-                  guardAnimKey: intent.block && !intent.damage ? e.guardAnimKey + 1 : e.guardAnimKey,
-                  lastAnim: intent.damage ? ('lunge' as const) : ('guard' as const),
+                  hp: burnResult.nextHp,
+                  statuses: burnResult.nextStatuses,
+                  defeated: defeatedByBurn,
+                  hitAnimKey: e.hitAnimKey + 1,
+                  lastAnim: 'hit' as const,
                 }
               : e
-          )
+          );
+          enemiesRef.current = afterBurn;
+          setEnemies(afterBurn);
+          if (defeatedByBurn) {
+            checkVictory(afterBurn);
+            return;
+          }
+          const refreshed = afterBurn.find((e) => e.uid === uid && !e.defeated);
+          if (!refreshed) return;
+          enemy = refreshed;
+        } else if (enemy.block !== 0) {
+          const clearedBlock = enemiesRef.current.map((e) =>
+            e.uid === uid ? { ...e, block: 0 } : e
+          );
+          enemiesRef.current = clearedBlock;
+          setEnemies(clearedBlock);
+          enemy = clearedBlock.find((e) => e.uid === uid) ?? enemy;
+        }
+
+        // Downed enemy skips attack, recovers, and becomes Steady for the next player turn (Break does not decay when Down)
+        if (enemy.downed) {
+          pushPopup(enemy.uid, 'RECOVER', 'energy', 'STEADY');
+          const afterRecover = enemiesRef.current.map((e) =>
+            e.uid === uid
+              ? {
+                  ...e,
+                  downed: false,
+                  steady: true,
+                  intentIndex: (e.intentIndex + 1) % e.intents.length,
+                }
+              : e
+          );
+          enemiesRef.current = afterRecover;
+          setEnemies(afterRecover);
+          return;
+        }
+
+        const intent = enemy.intents[enemy.intentIndex % enemy.intents.length];
+        const isAttacking = Boolean(intent.damage && intent.damage > 0);
+
+        // Bleed: when the enemy attacks, it takes 2 damage per stack, then loses 1
+        if (isAttacking) {
+          const bleedResult = triggerBleedOnAttack(enemy.hp, enemy.statuses);
+          if (bleedResult.damage > 0) {
+            const defeatedByBleed = bleedResult.nextHp <= 0;
+            pushPopup(enemy.uid, `-${bleedResult.damage} BLEED`, 'damage');
+            if (defeatedByBleed) {
+              onStatEvent('enemy');
+              schedule(() => sfx.enemyDefeat(), 80);
+            }
+            const afterBleed = enemiesRef.current.map((e) =>
+              e.uid === uid
+                ? {
+                    ...e,
+                    hp: bleedResult.nextHp,
+                    statuses: bleedResult.nextStatuses,
+                    defeated: defeatedByBleed,
+                    hitAnimKey: e.hitAnimKey + 1,
+                    lastAnim: 'hit' as const,
+                  }
+                : e
+            );
+            enemiesRef.current = afterBleed;
+            setEnemies(afterBleed);
+            if (defeatedByBleed) {
+              checkVictory(afterBleed);
+              return;
+            }
+          }
+        }
+
+        // Perform intent (block + attack anim) and decay Break by 1 at end of enemy turn
+        const afterIntentSetup = enemiesRef.current.map((e) =>
+          e.uid === uid
+            ? {
+                ...e,
+                block: intent.block ?? 0,
+                breakCount: Math.max(0, (e.breakCount ?? 0) - 1),
+                intentIndex: (e.intentIndex + 1) % e.intents.length,
+                lungeAnimKey: intent.damage ? e.lungeAnimKey + 1 : e.lungeAnimKey,
+                guardAnimKey:
+                  intent.block && !intent.damage ? e.guardAnimKey + 1 : e.guardAnimKey,
+                lastAnim: intent.damage ? ('lunge' as const) : ('guard' as const),
+              }
+            : e
         );
+        enemiesRef.current = afterIntentSetup;
+        setEnemies(afterIntentSetup);
 
         if (intent.block) {
           pushPopup(enemy.uid, `+${intent.block}`, 'block');
-          setEnemies((prev) =>
-            prev.map((e) => (e.uid === uid ? { ...e, block: intent.block! } : e))
-          );
         }
 
         if (intent.damage) {
@@ -875,7 +1051,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               if (retDmg > 0) {
                 const updatedAfterCounter = enemiesRef.current.map((e) => {
                   if (e.uid !== uid || e.defeated) return e;
-                  const retAbsorbed = Math.min(e.block, retDmg);
+                  const markResult = consumeMarkOnHit(e.statuses);
+                  const retAbsorbed =
+                    markResult.markUsed > 0 ? 0 : Math.min(e.block, retDmg);
                   const retHpDmg = Math.max(0, retDmg - retAbsorbed);
                   const nextEnemyHp = Math.max(0, e.hp - retHpDmg);
                   const retDefeated = nextEnemyHp <= 0;
@@ -888,6 +1066,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                     ...e,
                     hp: nextEnemyHp,
                     block: e.block - retAbsorbed,
+                    statuses: markResult.nextStatuses,
                     defeated: retDefeated,
                     hitAnimKey: e.hitAnimKey + 1,
                     lastAnim: 'hit' as const,
@@ -900,15 +1079,6 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             }, 140 + h * 200);
           }
         }
-
-        // Advance enemy intent
-        setEnemies((prev) =>
-          prev.map((e) =>
-            e.uid === uid
-              ? { ...e, intentIndex: (e.intentIndex + 1) % e.intents.length }
-              : e
-          )
-        );
       }, delay);
 
       delay += 640;
@@ -937,9 +1107,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       setFreeActionsLeft(0);
       oneMoresThisTurnRef.current = 0;
       setOneMoresThisTurn(0);
-      setEnemies((prev) =>
-        prev.map((e) => ({ ...e, oneMoreTriggeredThisTurn: false }))
-      );
+      const resetTurnEnemies = enemiesRef.current.map((e) => ({
+        ...e,
+        oneMoreTriggeredThisTurn: false,
+      }));
+      enemiesRef.current = resetTurnEnemies;
+      setEnemies(resetTurnEnemies);
       setPhase('PLAYER');
       flashBanner('PLAYER TURN');
     }, delay + 140);
@@ -1154,10 +1327,29 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
 
       {/* Main Battle Field: Enemies 2x2 grid above Hero on phones; Hero left, 1-row Enemies right on desktop, grounded above action deck */}
       <div
+        onClick={() => {
+          if (inspectedStatus?.pinned) setInspectedStatus(null);
+        }}
         className={`relative z-10 flex flex-1 flex-col-reverse sm:flex-row items-center justify-start sm:items-end sm:justify-between sm:gap-3 md:gap-6 px-1 sm:px-3 md:px-10 lg:px-14 pb-0.5 sm:pb-4 md:pb-5 min-h-0 ${
           enemies.length >= 4 ? 'gap-1' : 'gap-1.5'
         }`}
       >
+        {/* Floating Status Inspector Tooltip (safe on 360px phones and desktop) */}
+        {liveInspectedStatus && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="pointer-events-none absolute left-1/2 top-1 z-40 -translate-x-1/2"
+          >
+            <StatusTooltipCard
+              enemyName={liveInspectedStatus.enemyName}
+              statusId={liveInspectedStatus.statusId}
+              stacks={liveInspectedStatus.stacks}
+              pinned={liveInspectedStatus.pinned}
+              onClose={() => setInspectedStatus(null)}
+            />
+          </div>
+        )}
+
         {/* Player Hero Card (bottom on mobile, grounded left on desktop) */}
         <div className="flex shrink-0 items-end justify-center">
           <HeroCombatCard
@@ -1192,6 +1384,9 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               totalEnemies={enemies.length}
               selected={enemy.uid === selectedEnemyUid}
               canTarget={!isPaused && phase === 'PLAYER'}
+              inspectedStatus={liveInspectedStatus}
+              onInspectStatus={handleInspectStatus}
+              onLeaveStatus={handleLeaveStatus}
               className={
                 enemies.length === 3 && idx === 2
                   ? 'col-span-2 justify-self-center sm:col-span-1'
@@ -1302,7 +1497,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   </span>
                 </div>
 
-                <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#523f31] whitespace-nowrap">
+                <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#523f31] whitespace-nowrap truncate max-w-full">
                   {dmg} {meta2 ? `${meta.label}/${meta2.label}` : meta.label}
                   {forceFirstAttackAoe && !ab.aoe
                     ? ' · All (1st)'
@@ -1311,6 +1506,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                     : ''}
                   {ab.bonusBlock ? ` · +${ab.bonusBlock}B` : ''}
                   {ab.retaliateDamage ? ` · C${ab.retaliateDamage}` : ''}
+                  {(() => {
+                    const statusEntries = getActiveStatusEntries(ab.applyStatuses);
+                    if (statusEntries.length === 0) return '';
+                    return ` · ${statusEntries
+                      .map(({ def, stacks }) => `+${stacks} ${def.name}`)
+                      .join(' ')}`;
+                  })()}
                 </div>
               </button>
             );

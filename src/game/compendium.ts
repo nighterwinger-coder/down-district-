@@ -1,11 +1,13 @@
 import { AREAS } from './areas';
 import { ARTIFACTS } from './artifacts';
 import { ENEMY_TEMPLATES, getAllHeroSkills, HEROES, STICKER_POOL } from './data';
+import { STATUSES } from './statuses';
 import {
   Ability,
   ArtifactDefinition,
   EnemyTemplate,
   HeroDefinition,
+  StatusDefinition,
   UpgradeSticker,
 } from './types';
 
@@ -40,6 +42,7 @@ export interface CompendiumCatalog {
   stickers: UpgradeSticker[];
   artifacts: ArtifactDefinition[];
   skills: CompendiumSkillEntry[];
+  statuses: StatusDefinition[];
 }
 
 function uniqueStrings(values: unknown): string[] {
@@ -148,5 +151,6 @@ export function buildCompendiumCatalog(): CompendiumCatalog {
     stickers: STICKER_POOL,
     artifacts: ARTIFACTS,
     skills,
+    statuses: STATUSES,
   };
 }

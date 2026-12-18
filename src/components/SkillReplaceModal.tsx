@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, Shield, Sparkles, Swords, X } from 'lucide-react';
 import { ELEMENT_META } from '../game/data';
+import { getActiveStatusEntries } from '../game/statuses';
 import { Ability } from '../game/types';
 import { ElementIcon } from './CardArt';
+import { StatusIcon } from './StatusBadge';
 
 export const SkillBadgeRow: React.FC<{ ability: Ability }> = ({ ability }) => {
   const el1 = ELEMENT_META[ability.element];
   const el2 = ability.secondaryElement ? ELEMENT_META[ability.secondaryElement] : null;
+  const statusEntries = getActiveStatusEntries(ability.applyStatuses);
 
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold">
@@ -71,6 +74,20 @@ export const SkillBadgeRow: React.FC<{ ability: Ability }> = ({ ability }) => {
           Weak → {ELEMENT_META[ability.setWeakness].label}
         </span>
       )}
+      {statusEntries.map(({ def, stacks }) => (
+        <span
+          key={def.id}
+          className="inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono tabular-nums"
+          style={{
+            backgroundColor: def.bg,
+            color: def.color,
+            borderColor: def.border,
+          }}
+        >
+          <StatusIcon icon={def.icon} className="h-3 w-3 shrink-0" />
+          +{stacks} {def.name}
+        </span>
+      ))}
     </div>
   );
 };

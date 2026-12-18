@@ -1,8 +1,10 @@
 import React from 'react';
 import { Anchor, Shield, Skull, Star, Sword } from 'lucide-react';
-import { ELEMENT_META } from '../game/data';
-import { DamagePopup, EnemyInstance, HeroDefinition } from '../game/types';
-import { ElementIcon, EnemyIllustration, HeroPortrait } from './CardArt';
+import { ELEMENT_META, getEnemyBreakMax } from '../game/data';
+import { getActiveStatusEntries } from '../game/statuses';
+import { DamagePopup, EnemyInstance, HeroDefinition, StatusId } from '../game/types';
+import { ElementIcon, EnemyIllustration, hasRasterEnemyArt, HeroPortrait } from './CardArt';
+import { StatusIcon } from './StatusBadge';
 
 interface FloatingPopupsProps {
   popups: DamagePopup[];
@@ -199,15 +201,11 @@ export const HeroCombatCard: React.FC<HeroCombatCardProps> = ({
             }`}
           >
             {/* Double tarot inner border */}
-            <div
-              className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94] ${
-                hero.id === 'mina' ? 'bg-[#f4ebd3]' : 'bg-[#efe3ca]'
-              }`}
-            >
+            <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94] bg-[#f4ebd3]">
               <div className="relative flex-1 overflow-hidden">
                 <HeroPortrait
                   heroId={hero.id}
-                  fit={hero.id === 'mina' ? 'contain' : 'cover'}
+                  fit="contain"
                   className="h-full w-full"
                 />
                 <span className="absolute left-1 top-0.5 text-[7px] sm:text-[9px] font-bold text-[#3f6a86]">
@@ -329,6 +327,15 @@ interface EnemyCombatCardProps {
   onSelect: () => void;
   popups: DamagePopup[];
   className?: string;
+  inspectedStatus?: { enemyUid: string; statusId: StatusId } | null;
+  onInspectStatus?: (
+    enemyUid: string,
+    enemyName: string,
+    statusId: StatusId,
+    stacks: number,
+    mode: 'hover' | 'tap'
+  ) => void;
+  onLeaveStatus?: (enemyUid: string, statusId: StatusId) => void;
 }
 
 export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
@@ -340,10 +347,16 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
   onSelect,
   popups,
   className = '',
+  inspectedStatus,
+  onInspectStatus,
+  onLeaveStatus,
 }) => {
   const hpPct = Math.max(0, Math.min(100, (enemy.hp / enemy.maxHp) * 100));
   const intent = enemy.intents[enemy.intentIndex % enemy.intents.length];
   const weakMeta = ELEMENT_META[enemy.weakness];
+  const breakMax = getEnemyBreakMax(enemy);
+  const breakCount = Math.max(0, Math.min(breakMax, enemy.breakCount ?? 0));
+  const activeStatuses = getActiveStatusEntries(enemy.statuses);
 
   const hasDamage = Boolean(intent.damage);
   const hasBlock = Boolean(intent.block);
@@ -373,17 +386,17 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
     >
       {/* Target selection chevron above HP bar */}
       {selected && !enemy.defeated && (
-        <div className="pointer-events-none absolute -top-4 sm:-top-5 left-1/2 z-30 -translate-x-1/2">
+        <div className="pointer-events-none absolute -top-3.5 sm:-top-5 left-1/2 z-30 -translate-x-1/2">
           <div className="paper-shadow-sm border-[1.5px] border-[#2a1f18] bg-[#f4cb58] px-1 sm:px-1.5 py-[1px] text-[7px] sm:text-[8.5px] font-extrabold text-[#2a1f18] whitespace-nowrap leading-none">
             TARGET ▼
           </div>
         </div>
       )}
 
-      {/* Scaled Enemy HP Bar — two rows so enemy names are never cut off */}
+      {/* Scaled Enemy HP Bar + Break Pips */}
       <div
         className={`flex flex-col items-center w-full ${
-          totalEnemies >= 4 ? 'mb-0.5 sm:mb-2' : 'mb-1 sm:mb-2'
+          totalEnemies >= 4 ? 'mb-0.5 sm:mb-1.5' : 'mb-1 sm:mb-1.5'
         }`}
       >
         <div
@@ -409,15 +422,97 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
               {enemy.hp}/{enemy.maxHp}
             </span>
           </div>
+          {/* Break meter pips */}
+          <div
+            className="mt-0.5 flex items-center justify-center gap-1"
+            aria-label={`Break ${breakCount} of ${breakMax}${enemy.steady ? ' (Steady)' : ''}`}
+            title={
+              enemy.steady
+                ? `Break ${breakCount}/${breakMax} (Steady: gains no Break this turn)`
+                : `Break ${breakCount}/${breakMax}: Weakness hits add 1 Break; full meter triggers Down!`
+            }
+          >
+            <span className="text-[6.5px] sm:text-[7.5px] font-extrabold tracking-wider uppercase text-[#6e5847] leading-none">
+              BRK
+            </span>
+            <div className="flex items-center gap-0.5 sm:gap-1">
+              {Array.from({ length: breakMax }).map((_, pipIdx) => {
+                const filled = pipIdx < breakCount;
+                return (
+                  <span
+                    key={pipIdx}
+                    className={`h-1.5 w-2.5 sm:h-2 sm:w-3 border border-[#2a1f18] transition-colors ${
+                      enemy.steady
+                        ? 'bg-[#b6c3cd] opacity-65'
+                        : filled
+                        ? 'bg-[#e89c28]'
+                        : 'bg-[#d9cbb2]'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Active Status Badges Strip (sibling of card button so badges tap/hover cleanly) */}
+      {activeStatuses.length > 0 && !enemy.defeated && (
+        <div
+          role="list"
+          aria-label={`${enemy.name} active statuses`}
+          className="mb-0.5 sm:mb-1 flex flex-wrap items-center justify-center gap-1 max-w-full z-20"
+        >
+          {activeStatuses.map(({ def, stacks }) => {
+            const isInspected =
+              inspectedStatus?.enemyUid === enemy.uid &&
+              inspectedStatus.statusId === def.id;
+            return (
+              <button
+                key={def.id}
+                type="button"
+                role="listitem"
+                aria-label={`${def.name} ${stacks}/${def.maxStacks}. ${def.description}`}
+                aria-pressed={isInspected}
+                title={`${def.name} (${stacks}/${def.maxStacks}): ${def.description}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onInspectStatus?.(enemy.uid, enemy.name, def.id, stacks, 'tap');
+                }}
+                onMouseEnter={() =>
+                  onInspectStatus?.(enemy.uid, enemy.name, def.id, stacks, 'hover')
+                }
+                onMouseLeave={() => onLeaveStatus?.(enemy.uid, def.id)}
+                onFocus={() =>
+                  onInspectStatus?.(enemy.uid, enemy.name, def.id, stacks, 'hover')
+                }
+                onBlur={() => onLeaveStatus?.(enemy.uid, def.id)}
+                className={`paper-shadow-sm inline-flex items-center gap-0.5 border-[1.5px] px-1 sm:px-1.5 py-[1px] font-mono text-[8px] sm:text-[10px] font-extrabold leading-none tabular-nums cursor-pointer transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
+                  isInspected ? 'ring-2 ring-[#f4cb58] scale-105' : 'hover:scale-105'
+                }`}
+                style={{
+                  backgroundColor: def.bg,
+                  color: def.color,
+                  borderColor: '#2a1f18',
+                }}
+              >
+                <StatusIcon
+                  icon={def.icon}
+                  className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0"
+                />
+                <span>{stacks}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Clickable Upright Enemy Card Container */}
       <button
         type="button"
         onClick={onSelect}
         disabled={!canTarget || enemy.defeated}
-        aria-label={`Target ${enemy.name}, ${enemy.hp} HP, weak to ${enemy.weakness}${
+        aria-label={`Target ${enemy.name}, ${enemy.hp} HP, Break ${breakCount} of ${breakMax}, weak to ${enemy.weakness}${
           enemy.steady ? ', steady' : ''
         }`}
         className={`group relative text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] rounded-[5px] sm:rounded-[6px] ${
@@ -455,8 +550,8 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
               isBoss
                 ? 'h-[clamp(92px,14.6dvh,120px)] sm:h-[clamp(138px,24dvh,188px)]'
                 : totalEnemies >= 4
-                ? 'h-[clamp(66px,10.5dvh,92px)] sm:h-[clamp(124px,22dvh,172px)]'
-                : 'h-[clamp(82px,13.2dvh,110px)] sm:h-[clamp(124px,22dvh,172px)]'
+                ? 'h-[clamp(62px,9.8dvh,88px)] sm:h-[clamp(124px,22dvh,172px)]'
+                : 'h-[clamp(80px,12.8dvh,108px)] sm:h-[clamp(124px,22dvh,172px)]'
             } ${
               enemy.downed
                 ? 'card-down-state border-[#594638]'
@@ -468,12 +563,12 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             {/* Inner decorative tarot frame */}
             <div
               className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#826491] ${
-                enemy.artId === 'alley_imp' ? 'bg-[#e7dfec]' : 'bg-[#ede4ef]'
+                hasRasterEnemyArt(enemy.artId) ? 'bg-[#e7dfec]' : 'bg-[#ede4ef]'
               }`}
             >
               <div
                 className={`relative flex-1 flex items-center justify-center overflow-hidden ${
-                  enemy.artId === 'alley_imp' ? 'p-0' : 'p-0.5'
+                  hasRasterEnemyArt(enemy.artId) ? 'p-0' : 'p-0.5'
                 }`}
               >
                 <EnemyIllustration

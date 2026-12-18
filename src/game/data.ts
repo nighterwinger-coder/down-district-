@@ -51,7 +51,8 @@ export const HEROES: HeroDefinition[] = [
         element: 'SLASH',
         cost: 1,
         damage: 12,
-        description: 'Crisp staff sweep for 12 Slash damage.',
+        applyStatuses: { bleed: 1 },
+        description: 'Crisp staff sweep for 12 Slash damage and 1 Bleed.',
       },
       {
         id: 'mina-cinder',
@@ -60,7 +61,8 @@ export const HEROES: HeroDefinition[] = [
         element: 'FIRE',
         cost: 1,
         damage: 19,
-        description: 'Flings lamp-ember for 19 Fire damage.',
+        applyStatuses: { burn: 2 },
+        description: 'Flings lamp-ember for 19 Fire damage and 2 Burn.',
       },
       {
         id: 'mina-lance',
@@ -69,7 +71,8 @@ export const HEROES: HeroDefinition[] = [
         element: 'PIERCE',
         cost: 2,
         damage: 30,
-        description: 'Focused needle bolt for 30 Pierce damage.',
+        applyStatuses: { mark: 1 },
+        description: 'Focused needle bolt for 30 Pierce damage and 1 Mark.',
       },
     ],
   },
@@ -90,7 +93,8 @@ export const HEROES: HeroDefinition[] = [
         element: 'PIERCE',
         cost: 1,
         damage: 11,
-        description: 'Swift dart flick for 11 Pierce damage.',
+        applyStatuses: { mark: 1 },
+        description: 'Swift dart flick for 11 Pierce damage and 1 Mark.',
       },
       {
         id: 'cole-special',
@@ -99,7 +103,8 @@ export const HEROES: HeroDefinition[] = [
         element: 'SLASH',
         cost: 1,
         damage: 18,
-        description: 'Paper-edge arc for 18 Slash damage.',
+        applyStatuses: { bleed: 1 },
+        description: 'Paper-edge arc for 18 Slash damage and 1 Bleed.',
       },
       {
         id: 'cole-heavy',
@@ -109,7 +114,8 @@ export const HEROES: HeroDefinition[] = [
         cost: 2,
         damage: 29,
         bonusBlock: 5,
-        description: '29 Fire damage and gain 5 Block.',
+        applyStatuses: { burn: 2 },
+        description: '29 Fire damage, 2 Burn, and gain 5 Block.',
       },
     ],
   },
@@ -131,7 +137,8 @@ export const HEROES: HeroDefinition[] = [
         cost: 1,
         damage: 10,
         bonusBlock: 4,
-        description: '10 Fire damage and gain 4 Block.',
+        applyStatuses: { burn: 2 },
+        description: '10 Fire damage, 2 Burn, and gain 4 Block.',
       },
       {
         id: 'bram-special',
@@ -141,7 +148,8 @@ export const HEROES: HeroDefinition[] = [
         cost: 1,
         damage: 18,
         bonusBlock: 4,
-        description: '18 Pierce damage and gain 4 Block.',
+        applyStatuses: { mark: 1 },
+        description: '18 Pierce damage, 1 Mark, and gain 4 Block.',
       },
       {
         id: 'bram-heavy',
@@ -151,7 +159,8 @@ export const HEROES: HeroDefinition[] = [
         cost: 2,
         damage: 21,
         aoe: true,
-        description: '21 Slash damage to ALL enemies.',
+        applyStatuses: { bleed: 1 },
+        description: '21 Slash damage and 1 Bleed to ALL enemies.',
       },
     ],
   },
@@ -168,7 +177,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       damage: 14,
       setWeakness: 'FIRE',
       setWeaknessBeforeHit: true,
-      description: 'Sets target weakness to Fire, then deals 14 Fire damage.',
+      applyStatuses: { burn: 2 },
+      description: 'Sets target weakness to Fire, then deals 14 Fire damage and 2 Burn.',
     },
     {
       id: 'mina-needle-hex',
@@ -179,7 +189,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       damage: 15,
       setWeakness: 'PIERCE',
       setWeaknessBeforeHit: true,
-      description: 'Sets target weakness to Pierce, then deals 15 Pierce damage.',
+      applyStatuses: { mark: 1 },
+      description: 'Sets target weakness to Pierce, then deals 15 Pierce damage and 1 Mark.',
     },
     {
       id: 'mina-twin-spark',
@@ -189,7 +200,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       secondaryElement: 'SLASH',
       cost: 1,
       damage: 18,
-      description: 'Deals 18 damage using both Fire and Slash.',
+      applyStatuses: { burn: 2, bleed: 1 },
+      description: 'Deals 18 damage using Fire & Slash, applying 2 Burn and 1 Bleed.',
     },
     {
       id: 'mina-lantern-cross',
@@ -200,7 +212,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       cost: 2,
       damage: 24,
       aoe: true,
-      description: 'Deals 24 damage to ALL enemies using both Slash and Pierce.',
+      applyStatuses: { bleed: 1, mark: 1 },
+      description: 'Deals 24 Slash & Pierce damage, 1 Bleed, and 1 Mark to ALL enemies.',
     },
     {
       id: 'mina-prism-resonance',
@@ -211,7 +224,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       cost: 2,
       damage: 32,
       setWeakness: 'SLASH',
-      description: 'Deals 32 Fire & Pierce damage, then sets target weakness to Slash.',
+      applyStatuses: { burn: 2, mark: 1 },
+      description: 'Deals 32 Fire & Pierce damage, 2 Burn, 1 Mark, then sets target weakness to Slash.',
     },
   ],
   cole: [
@@ -223,7 +237,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       cost: 1,
       damage: 8,
       damagePerActionThisTurn: 5,
-      description: '8 Pierce damage, +5 per action already taken this turn.',
+      applyStatuses: { mark: 1 },
+      description: '8 Pierce damage (+5 per action earlier this turn) and 1 Mark.',
     },
     {
       id: 'cole-windup-slash',
@@ -233,7 +248,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       cost: 1,
       damage: 10,
       damagePerActionThisTurn: 6,
-      description: '10 Slash damage, +6 per action already taken this turn.',
+      applyStatuses: { bleed: 1 },
+      description: '10 Slash damage (+6 per action earlier this turn) and 1 Bleed.',
     },
     {
       id: 'cole-spark-dash',
@@ -244,7 +260,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       damage: 9,
       bonusBlock: 3,
       damagePerActionThisTurn: 5,
-      description: '9 Fire damage (+5 per action earlier this turn) and gain 3 Block.',
+      applyStatuses: { burn: 2 },
+      description: '9 Fire damage (+5 per action earlier this turn), 2 Burn, and gain 3 Block.',
     },
     {
       id: 'cole-ricochet-fan',
@@ -255,7 +272,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       damage: 7,
       aoe: true,
       damagePerActionThisTurn: 4,
-      description: '7 Pierce damage to ALL enemies, +4 per action earlier this turn.',
+      applyStatuses: { mark: 1 },
+      description: '7 Pierce damage (+4 per action earlier this turn) and 1 Mark to ALL enemies.',
     },
     {
       id: 'cole-alley-finale',
@@ -265,7 +283,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       cost: 1,
       damage: 12,
       damagePerActionThisTurn: 7,
-      description: '12 Fire damage, +7 per action already taken this turn.',
+      applyStatuses: { burn: 2 },
+      description: '12 Fire damage (+7 per action earlier this turn) and 2 Burn.',
     },
   ],
   bram: [
@@ -277,7 +296,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       cost: 1,
       damage: 0,
       useBlockAsDamage: true,
-      description: 'Deals Pierce damage equal to your current Block.',
+      applyStatuses: { mark: 1 },
+      description: 'Deals Pierce damage equal to your current Block and applies 1 Mark.',
     },
     {
       id: 'bram-iron-stance',
@@ -288,7 +308,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       damage: 6,
       bonusBlock: 10,
       retaliateDamage: 8,
-      description: '6 Slash damage, gain 10 Block, and retaliate for 8 when hit this turn.',
+      applyStatuses: { bleed: 1 },
+      description: '6 Slash damage, 1 Bleed, gain 10 Block, and retaliate for 8 when hit this turn.',
     },
     {
       id: 'bram-bulwark-crush',
@@ -300,7 +321,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       bonusBlock: 8,
       useBlockAsDamage: true,
       aoe: true,
-      description: 'Gain 8 Block, then deal Fire damage equal to your Block to ALL enemies.',
+      applyStatuses: { burn: 2 },
+      description: 'Gain 8 Block, then deal Fire damage equal to Block and 2 Burn to ALL enemies.',
     },
     {
       id: 'bram-thorn-spike',
@@ -311,7 +333,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       damage: 8,
       bonusBlock: 10,
       retaliateDamage: 10,
-      description: '8 Pierce damage, gain 10 Block, and retaliate for 10 when hit this turn.',
+      applyStatuses: { mark: 1 },
+      description: '8 Pierce damage, 1 Mark, gain 10 Block, and retaliate for 10 when hit this turn.',
     },
     {
       id: 'bram-bastion-counter',
@@ -322,7 +345,8 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
       damage: 14,
       bonusBlock: 12,
       retaliateDamage: 14,
-      description: '14 Slash damage, gain 12 Block, and retaliate for 14 when hit this turn.',
+      applyStatuses: { bleed: 1 },
+      description: '14 Slash damage, 1 Bleed, gain 12 Block, and retaliate for 14 when hit this turn.',
     },
   ],
 };
@@ -404,6 +428,20 @@ export function getSkillShopCost(skill: Ability): number {
   return skill.cost >= 2 || skill.aoe ? 95 : 75;
 }
 
+export function defaultBreakMaxForTier(tier: EnemyTemplate['tier']): number {
+  if (tier === 'BOSS') return 4;
+  if (tier === 'ELITE') return 3;
+  return 2;
+}
+
+export function getEnemyBreakMax(
+  enemy: Pick<EnemyTemplate, 'tier'> & { breakMax?: number }
+): number {
+  return typeof enemy.breakMax === 'number' && enemy.breakMax > 0
+    ? Math.floor(enemy.breakMax)
+    : defaultBreakMaxForTier(enemy.tier);
+}
+
 export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
   alley_imp: {
     id: 'alley_imp',
@@ -411,6 +449,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Alley Imp',
     tier: 'NORMAL',
     maxHp: 76,
+    breakMax: 2,
     weakness: 'SLASH',
     goldValue: 20,
     intents: [
@@ -425,6 +464,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Tin Hound',
     tier: 'NORMAL',
     maxHp: 92,
+    breakMax: 2,
     weakness: 'FIRE',
     goldValue: 24,
     intents: [
@@ -438,6 +478,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Soot Moth',
     tier: 'NORMAL',
     maxHp: 68,
+    breakMax: 2,
     weakness: 'PIERCE',
     goldValue: 22,
     intents: [
@@ -452,6 +493,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Slate Stalker',
     tier: 'NORMAL',
     maxHp: 104,
+    breakMax: 2,
     weakness: 'SLASH',
     goldValue: 28,
     intents: [
@@ -465,6 +507,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Gutter Brute',
     tier: 'ELITE',
     maxHp: 176,
+    breakMax: 3,
     weakness: 'FIRE',
     goldValue: 52,
     intents: [
@@ -479,6 +522,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Lamp Phantom',
     tier: 'ELITE',
     maxHp: 156,
+    breakMax: 3,
     weakness: 'PIERCE',
     goldValue: 50,
     intents: [
@@ -493,6 +537,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Lampblack Sovereign',
     tier: 'BOSS',
     maxHp: 296,
+    breakMax: 4,
     weakness: 'SLASH',
     goldValue: 120,
     intents: [
@@ -509,6 +554,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Rustback Crab',
     tier: 'NORMAL',
     maxHp: 88,
+    breakMax: 2,
     weakness: 'PIERCE',
     goldValue: 26,
     intents: [
@@ -523,6 +569,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Canal Eel',
     tier: 'NORMAL',
     maxHp: 78,
+    breakMax: 2,
     weakness: 'SLASH',
     goldValue: 25,
     intents: [
@@ -537,6 +584,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Tar Gull',
     tier: 'NORMAL',
     maxHp: 72,
+    breakMax: 2,
     weakness: 'FIRE',
     goldValue: 24,
     intents: [
@@ -551,6 +599,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Crane Warden',
     tier: 'ELITE',
     maxHp: 170,
+    breakMax: 3,
     weakness: 'SLASH',
     goldValue: 56,
     intents: [
@@ -565,6 +614,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Canal Leviathan',
     tier: 'BOSS',
     maxHp: 280,
+    breakMax: 4,
     weakness: 'FIRE',
     goldValue: 135,
     intents: [
@@ -581,6 +631,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Bramble Sprite',
     tier: 'NORMAL',
     maxHp: 82,
+    breakMax: 2,
     weakness: 'FIRE',
     goldValue: 25,
     intents: [
@@ -595,6 +646,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Pottery Golem',
     tier: 'NORMAL',
     maxHp: 94,
+    breakMax: 2,
     weakness: 'PIERCE',
     goldValue: 27,
     intents: [
@@ -609,6 +661,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Gale Beetle',
     tier: 'NORMAL',
     maxHp: 76,
+    breakMax: 2,
     weakness: 'SLASH',
     goldValue: 24,
     intents: [
@@ -623,6 +676,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Trellis Knight',
     tier: 'ELITE',
     maxHp: 175,
+    breakMax: 3,
     weakness: 'FIRE',
     goldValue: 56,
     intents: [
@@ -637,6 +691,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     name: 'Glasshouse Monarch',
     tier: 'BOSS',
     maxHp: 285,
+    breakMax: 4,
     weakness: 'PIERCE',
     goldValue: 135,
     intents: [
@@ -682,6 +737,8 @@ function instantiateEnemy(
     intents: scaledIntents,
     uid: `${tpl.id}-${uidCounter++}`,
     block: 0,
+    breakCount: 0,
+    statuses: {},
     intentIndex: Math.floor(Math.random() * scaledIntents.length),
     downed: false,
     defeated: false,
@@ -860,6 +917,7 @@ export function buildMiniBossEncounter(
     damageMultiplier,
     goldMultiplier
   );
+  miniBoss.breakMax = 3;
   return {
     title: miniBoss.name,
     enemies: [miniBoss],

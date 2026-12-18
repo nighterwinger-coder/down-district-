@@ -34,15 +34,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       {/* Peeking live diorama cards flanking the street */}
       <div className="pointer-events-none hidden md:block absolute left-[11%] bottom-[13%] z-0">
         <div className="animate-float-hero card-paper-hero paper-shadow-lg w-[158px] aspect-[3/4] rounded-[6px] border-[3px] border-[#2a1f18] p-2 -rotate-6 opacity-95">
-          <div className="h-full w-full overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94]">
-            <HeroPortrait heroId={savedHero?.id ?? 'mina'} />
+          <div className="h-full w-full overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94] bg-[#f4ebd3]">
+            <HeroPortrait heroId={savedHero?.id ?? 'mina'} fit="contain" />
           </div>
         </div>
       </div>
 
       <div className="pointer-events-none hidden md:block absolute right-[11%] bottom-[14%] z-0">
         <div className="animate-float-enemy card-paper-enemy paper-shadow-lg w-[156px] aspect-[3/4] rounded-[6px] border-[3px] border-[#2a1f18] p-2 rotate-6 opacity-95">
-          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-[3px] border-[1.5px] border-[#826491] bg-[#ede4ef] p-1.5">
+          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-[3px] border-[1.5px] border-[#826491] bg-[#e7dfec]">
             <EnemyIllustration artId="lampblack_sovereign" />
           </div>
         </div>
@@ -55,7 +55,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           viewBox="0 0 640 165"
           className="w-[min(580px,90vw)] h-auto drop-shadow-[0_6px_0_rgba(26,18,12,0.55)]"
           role="img"
-          aria-label="Shadowbox District"
+          aria-label="Down District"
         >
           {/* Layered folded parchment ribbon */}
           <polygon
@@ -91,11 +91,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             textAnchor="middle"
             fontFamily="Fraunces, Georgia, serif"
             fontWeight="800"
-            fontSize="52"
+            fontSize="54"
             fill="#2a1f18"
-            letterSpacing="1"
+            letterSpacing="2"
           >
-            Shadowbox
+            Down
           </text>
           <text
             x="320"

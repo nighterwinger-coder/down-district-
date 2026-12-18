@@ -14,8 +14,32 @@ import {
   Wind,
 } from 'lucide-react';
 import heroMinaArt from '../assets/images/hero_mina_1797407605402.jpg';
+import heroColeArt from '../assets/images/hero_cole_1797477012692.jpg';
+import heroBramArt from '../assets/images/hero_bram_1797477010724.jpg';
 import enemyAlleyImpArt from '../assets/images/enemy_alley_imp_1797407605230.jpg';
+import enemyTinHoundArt from '../assets/images/enemy_tin_hound_1797477012418.jpg';
+import enemySootMothArt from '../assets/images/enemy_soot_moth_1797477011064.jpg';
+import enemyGutterBruteArt from '../assets/images/enemy_gutter_brute_1797477012787.jpg';
+import enemyLampblackSovereignArt from '../assets/images/enemy_lampblack_sovereign_1797477012870.jpg';
 import { ElementType, EnemyArtId, HeroDefinition, UpgradeSticker } from '../game/types';
+
+const HERO_ART_SRC: Record<HeroDefinition['id'], { src: string; alt: string }> = {
+  mina: { src: heroMinaArt, alt: 'Mina Vance' },
+  cole: { src: heroColeArt, alt: 'Cole Reyes' },
+  bram: { src: heroBramArt, alt: 'Bram Mercer' },
+};
+
+const ENEMY_RASTER_ART: Partial<Record<EnemyArtId, { src: string; alt: string }>> = {
+  alley_imp: { src: enemyAlleyImpArt, alt: 'Alley Imp' },
+  tin_hound: { src: enemyTinHoundArt, alt: 'Tin Hound' },
+  cinder_moth: { src: enemySootMothArt, alt: 'Soot Moth' },
+  gutter_brute: { src: enemyGutterBruteArt, alt: 'Gutter Brute' },
+  lampblack_sovereign: { src: enemyLampblackSovereignArt, alt: 'Lampblack Sovereign' },
+};
+
+export function hasRasterEnemyArt(artId: EnemyArtId): boolean {
+  return Boolean(ENEMY_RASTER_ART[artId]);
+}
 
 export const ElementIcon: React.FC<{ element: ElementType; className?: string }> = ({
   element,
@@ -68,119 +92,17 @@ export const HeroPortrait: React.FC<{
   className = 'w-full h-full',
   fit = 'cover',
 }) => {
-  if (heroId === 'mina') {
-    return (
-      <img
-        src={heroMinaArt}
-        alt="Mina Vance"
-        referrerPolicy="no-referrer"
-        draggable={false}
-        className={`${className} select-none ${
-          fit === 'contain' ? 'object-contain object-center bg-[#f4ebd3]' : 'object-cover object-top'
-        }`}
-      />
-    );
-  }
-
-  if (heroId === 'cole') {
-    // Rooftop Runner with crimson scarf, dual paper-edge daggers & trench coat
-    return (
-      <svg viewBox="0 0 180 220" className={className} aria-label="Cole Reyes portrait">
-        <rect width="180" height="220" fill="#efe3ca" />
-        <circle cx="90" cy="106" r="68" fill="#ecd5cd" opacity="0.9" />
-        <path d="M22 196 Q90 172 158 196 L158 220 L22 220 Z" fill="#dccbb0" />
-        {/* Dramatic windswept crimson scarf */}
-        <path
-          d="M70 86 Q40 90 18 118 Q44 114 66 112 L52 136 Q78 124 96 106 Z"
-          fill="#b83b32"
-          stroke="#2a1f18"
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-        />
-        {/* Legs in crouched dash stance */}
-        <path d="M72 156 L50 202 L68 202 L86 164 Z" fill="#3a3d40" stroke="#2a1f18" strokeWidth="2.5" />
-        <path d="M98 156 L116 202 L134 202 L112 156 Z" fill="#3a3d40" stroke="#2a1f18" strokeWidth="2.5" />
-        {/* Cropped dark trench jacket */}
-        <path
-          d="M58 94 L118 92 L124 158 L62 158 Z"
-          fill="#4a4e52"
-          stroke="#2a1f18"
-          strokeWidth="2.6"
-          strokeLinejoin="round"
-        />
-        <polygon points="82,94 98,94 102,158 78,158" fill="#dfd2b8" stroke="#2a1f18" strokeWidth="2" />
-        <path d="M62 132 L122 132" stroke="#b83b32" strokeWidth="7" />
-        {/* Scarf wrap */}
-        <rect x="66" y="84" width="48" height="16" rx="5" fill="#b83b32" stroke="#2a1f18" strokeWidth="2.4" />
-        {/* Head & spiky dark hair */}
-        <ellipse cx="92" cy="64" rx="21" ry="22" fill="#e8bfa0" stroke="#2a1f18" strokeWidth="2.5" />
-        <path
-          d="M66 64 L60 46 L76 48 L84 28 L96 42 L114 34 L110 52 L122 56 L110 68 Q98 48 80 54 Z"
-          fill="#2d2624"
-          stroke="#2a1f18"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-        />
-        {/* Confident eyes & grin */}
-        <line x1="79" y1="62" x2="88" y2="65" stroke="#2a1f18" strokeWidth="2.8" strokeLinecap="round" />
-        <line x1="106" y1="62" x2="97" y2="65" stroke="#2a1f18" strokeWidth="2.8" strokeLinecap="round" />
-        <circle cx="84" cy="69" r="2.6" fill="#2a1f18" />
-        <circle cx="101" cy="69" r="2.6" fill="#2a1f18" />
-        <path d="M86 78 Q94 82 100 76" fill="none" stroke="#6c3a2f" strokeWidth="2.2" strokeLinecap="round" />
-        {/* Left raised throwing dart / blade */}
-        <polygon points="34,116 62,130 56,140 28,124" fill="#d9e4eb" stroke="#2a1f18" strokeWidth="2.2" />
-        <circle cx="58" cy="132" r="7" fill="#e8bfa0" stroke="#2a1f18" strokeWidth="2.2" />
-        {/* Right crimson-edged blade */}
-        <polygon points="154,84 128,128 138,136 160,90" fill="#e7eff4" stroke="#2a1f18" strokeWidth="2.4" />
-        <line x1="133" y1="132" x2="156" y2="88" stroke="#b83b32" strokeWidth="2.4" />
-        <circle cx="128" cy="132" r="7.5" fill="#e8bfa0" stroke="#2a1f18" strokeWidth="2.2" />
-      </svg>
-    );
-  }
-
-  // Bram Mercer — Iron Watch sentinel with forest green coat & glowing street-lantern hammer
+  const art = HERO_ART_SRC[heroId] ?? HERO_ART_SRC.mina;
   return (
-    <svg viewBox="0 0 180 220" className={className} aria-label="Bram Mercer portrait">
-      <rect width="180" height="220" fill="#efe3ca" />
-      <circle cx="90" cy="108" r="68" fill="#d5e0d4" opacity="0.92" />
-      <path d="M20 198 Q90 174 160 198 L160 220 L20 220 Z" fill="#d8cbb0" />
-      {/* Heavy watchman boots */}
-      <rect x="60" y="164" width="24" height="38" rx="4" fill="#463226" stroke="#261c15" strokeWidth="2.6" />
-      <rect x="96" y="164" width="24" height="38" rx="4" fill="#463226" stroke="#261c15" strokeWidth="2.6" />
-      {/* Broad forest-green greatcoat */}
-      <path
-        d="M44 92 L134 92 L140 172 L40 172 Z"
-        fill="#496b50"
-        stroke="#261c15"
-        strokeWidth="2.8"
-        strokeLinejoin="round"
-      />
-      <rect x="44" y="130" width="92" height="12" fill="#6b442b" stroke="#261c15" strokeWidth="2.3" />
-      <rect x="82" y="128" width="16" height="16" rx="2" fill="#e6b655" stroke="#261c15" strokeWidth="2.2" />
-      {/* Brass shoulder pauldrons */}
-      <path d="M36 96 Q54 78 72 94 L68 112 L38 112 Z" fill="#9c7e4e" stroke="#261c15" strokeWidth="2.4" />
-      <path d="M108 94 Q126 78 144 96 L142 112 L112 112 Z" fill="#9c7e4e" stroke="#261c15" strokeWidth="2.4" />
-      {/* Warm ochre muffler */}
-      <path d="M62 82 Q90 98 118 82 L114 98 Q90 110 66 98 Z" fill="#c38c46" stroke="#261c15" strokeWidth="2.4" />
-      {/* Head, beard & flat watch cap */}
-      <ellipse cx="90" cy="64" rx="22" ry="22" fill="#dfb18e" stroke="#261c15" strokeWidth="2.5" />
-      <path
-        d="M68 68 Q70 88 90 90 Q110 88 112 68 Q102 74 90 74 Q78 74 68 68 Z"
-        fill="#593f2e"
-        stroke="#261c15"
-        strokeWidth="2.2"
-      />
-      <circle cx="82" cy="60" r="2.8" fill="#261c15" />
-      <circle cx="98" cy="60" r="2.8" fill="#261c15" />
-      <path d="M64 46 Q90 30 116 46 L112 54 L68 54 Z" fill="#3a4c3e" stroke="#261c15" strokeWidth="2.4" />
-      <rect x="64" y="48" width="52" height="7" fill="#c38c46" stroke="#261c15" strokeWidth="1.8" />
-      {/* Heavy iron lantern hammer */}
-      <line x1="142" y1="62" x2="128" y2="196" stroke="#5b3d28" strokeWidth="8" strokeLinecap="round" />
-      <line x1="142" y1="62" x2="128" y2="196" stroke="#261c15" strokeWidth="2.2" strokeLinecap="round" />
-      <rect x="116" y="44" width="52" height="32" rx="4" fill="#4f5457" stroke="#261c15" strokeWidth="2.6" />
-      <rect x="130" y="50" width="24" height="20" rx="2" fill="#f7cf73" stroke="#261c15" strokeWidth="2" />
-      <circle cx="134" cy="126" r="9" fill="#dfb18e" stroke="#261c15" strokeWidth="2.4" />
-    </svg>
+    <img
+      src={art.src}
+      alt={art.alt}
+      referrerPolicy="no-referrer"
+      draggable={false}
+      className={`${className} select-none ${
+        fit === 'contain' ? 'object-contain object-center bg-[#f4ebd3]' : 'object-cover object-top'
+      }`}
+    />
   );
 };
 
@@ -188,18 +110,20 @@ export const EnemyIllustration: React.FC<{ artId: EnemyArtId; className?: string
   artId,
   className = 'w-full h-full',
 }) => {
-  switch (artId) {
-    case 'alley_imp':
-      return (
-        <img
-          src={enemyAlleyImpArt}
-          alt="Alley Imp"
-          referrerPolicy="no-referrer"
-          draggable={false}
-          className={`${className} select-none object-contain object-center`}
-        />
-      );
+  const raster = ENEMY_RASTER_ART[artId];
+  if (raster) {
+    return (
+      <img
+        src={raster.src}
+        alt={raster.alt}
+        referrerPolicy="no-referrer"
+        draggable={false}
+        className={`${className} select-none object-contain object-center`}
+      />
+    );
+  }
 
+  switch (artId) {
     case 'tin_hound':
       return (
         <svg viewBox="0 0 180 200" className={className} aria-label="Tin Hound">
