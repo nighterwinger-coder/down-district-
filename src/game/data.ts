@@ -31,7 +31,38 @@ export const ELEMENT_META: Record<
     bg: '#e6d8ee',
     border: '#81579a',
   },
+  ICE: {
+    label: 'ICE',
+    color: '#1d5582',
+    bg: '#d6eefc',
+    border: '#498ec2',
+  },
+  LIGHTNING: {
+    label: 'LIGHTNING',
+    color: '#7a5108',
+    bg: '#fbf0bd',
+    border: '#c49520',
+  },
+  WIND: {
+    label: 'WIND',
+    color: '#1c634e',
+    bg: '#d4efe4',
+    border: '#43947a',
+  },
 };
+
+export const NEW_ELEMENTS: ElementType[] = ['ICE', 'LIGHTNING', 'WIND'];
+
+export function isNewElement(element: ElementType): boolean {
+  return element === 'ICE' || element === 'LIGHTNING' || element === 'WIND';
+}
+
+export function isNewElementSkill(skill: Ability): boolean {
+  return (
+    isNewElement(skill.element) ||
+    Boolean(skill.secondaryElement && isNewElement(skill.secondaryElement))
+  );
+}
 
 export const HEROES: HeroDefinition[] = [
   {
@@ -351,10 +382,77 @@ export const HERO_EXTRA_SKILLS: Record<string, Ability[]> = {
   ],
 };
 
+export const GENERAL_EXTRA_SKILLS: Ability[] = [
+  {
+    id: 'gen-frost-shard',
+    name: 'Frost Shard',
+    slot: 'SPECIAL',
+    element: 'ICE',
+    cost: 1,
+    damage: 15,
+    applyStatuses: { chill: 1 },
+    description: '15 Ice damage and 1 Chill. Freezes non-bosses at 4 Chill.',
+  },
+  {
+    id: 'gen-sleet-burst',
+    name: 'Sleet Sweep',
+    slot: 'HEAVY',
+    element: 'ICE',
+    cost: 2,
+    damage: 19,
+    aoe: true,
+    bonusBlock: 5,
+    applyStatuses: { chill: 1 },
+    description: '19 Ice damage and 1 Chill to ALL enemies, and gain 5 Block.',
+  },
+  {
+    id: 'gen-arc-snap',
+    name: 'Arc Snap',
+    slot: 'SPECIAL',
+    element: 'LIGHTNING',
+    cost: 1,
+    damage: 16,
+    applyStatuses: { shock: 1 },
+    description: '16 Lightning damage and 1 Shock. Discharges at 3 Shock for 15 + 8 splash.',
+  },
+  {
+    id: 'gen-coil-surge',
+    name: 'Coil Surge',
+    slot: 'HEAVY',
+    element: 'LIGHTNING',
+    cost: 2,
+    damage: 21,
+    aoe: true,
+    applyStatuses: { shock: 1 },
+    description: '21 Lightning damage and 1 Shock to ALL enemies.',
+  },
+  {
+    id: 'gen-zephyr-dart',
+    name: 'Zephyr Dart',
+    slot: 'STRIKE',
+    element: 'WIND',
+    cost: 1,
+    damage: 14,
+    applyStatuses: { gale: 1 },
+    description: '14 Wind damage and 1 Gale. Weakness hits add +1 Break while Gale holds.',
+  },
+  {
+    id: 'gen-updraft-gale',
+    name: 'Updraft Burst',
+    slot: 'HEAVY',
+    element: 'WIND',
+    cost: 2,
+    damage: 22,
+    aoe: true,
+    applyStatuses: { gale: 1 },
+    description: '22 Wind damage and 1 Gale to ALL enemies.',
+  },
+];
+
 export function getAllHeroSkills(heroId: string): Ability[] {
   const hero = HEROES.find((h) => h.id === heroId);
-  if (!hero) return [];
-  return [...hero.abilities, ...(HERO_EXTRA_SKILLS[heroId] ?? [])];
+  if (!hero) return [...GENERAL_EXTRA_SKILLS];
+  return [...hero.abilities, ...(HERO_EXTRA_SKILLS[heroId] ?? []), ...GENERAL_EXTRA_SKILLS];
 }
 
 export function getSkillById(heroId: string, skillId?: string): Ability | undefined {
@@ -364,6 +462,8 @@ export function getSkillById(heroId: string, skillId?: string): Ability | undefi
 
 export function findAnySkillById(skillId?: string): Ability | undefined {
   if (!skillId) return undefined;
+  const general = GENERAL_EXTRA_SKILLS.find((s) => s.id === skillId);
+  if (general) return general;
   for (const hero of HEROES) {
     const found = getSkillById(hero.id, skillId);
     if (found) return found;
@@ -404,12 +504,21 @@ export function resolveEquippedSkills(
   ];
 }
 
+function shuffleInPlace<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
 export function pickRandomHeroSkills(
   heroId: string,
   equippedIds: string[],
-  count: number
+  count: number,
+  options?: { ensureNewElement?: boolean }
 ): Ability[] {
-  const extras = HERO_EXTRA_SKILLS[heroId] ?? [];
+  const extras = [...(HERO_EXTRA_SKILLS[heroId] ?? []), ...GENERAL_EXTRA_SKILLS];
   const equippedSet = new Set(equippedIds);
   const unequippedExtras = extras.filter((s) => !equippedSet.has(s.id));
   const pool =
@@ -417,10 +526,20 @@ export function pickRandomHeroSkills(
       ? [...unequippedExtras]
       : [...getAllHeroSkills(heroId).filter((s) => !equippedSet.has(s.id))];
   const fallbackPool = pool.length >= count ? pool : [...extras];
-  for (let i = fallbackPool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [fallbackPool[i], fallbackPool[j]] = [fallbackPool[j], fallbackPool[i]];
+
+  if (options?.ensureNewElement && count > 0) {
+    const newElemCandidates = fallbackPool.filter((s) => isNewElementSkill(s));
+    if (newElemCandidates.length > 0) {
+      shuffleInPlace(newElemCandidates);
+      const guaranteed = newElemCandidates[0];
+      const remaining = shuffleInPlace(
+        fallbackPool.filter((s) => s.id !== guaranteed.id)
+      ).slice(0, Math.max(0, count - 1));
+      return shuffleInPlace([guaranteed, ...remaining]);
+    }
   }
+
+  shuffleInPlace(fallbackPool);
   return fallbackPool.slice(0, count);
 }
 
@@ -570,7 +689,7 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     tier: 'NORMAL',
     maxHp: 78,
     breakMax: 2,
-    weakness: 'SLASH',
+    weakness: 'LIGHTNING',
     goldValue: 25,
     intents: [
       { kind: 'MULTI', damage: 5, hits: 2, label: 'Static Lash' },
@@ -591,6 +710,21 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
       { kind: 'ATTACK', damage: 10, label: 'Ink Peck' },
       { kind: 'HEAVY', damage: 16, label: 'Pier Dive' },
       { kind: 'DEFEND_BUFF', block: 7, damage: 7, label: 'Wing Gust' },
+    ],
+  },
+  sleet_heron: {
+    id: 'sleet_heron',
+    artId: 'sleet_heron',
+    name: 'Sleet Heron',
+    tier: 'NORMAL',
+    maxHp: 80,
+    breakMax: 2,
+    weakness: 'ICE',
+    goldValue: 26,
+    intents: [
+      { kind: 'ATTACK', damage: 11, label: 'Frost Bill' },
+      { kind: 'DEFEND_BUFF', block: 9, damage: 7, label: 'Mist Plume' },
+      { kind: 'HEAVY', damage: 16, label: 'Rime Dive' },
     ],
   },
   crane_warden: {
@@ -662,12 +796,27 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
     tier: 'NORMAL',
     maxHp: 76,
     breakMax: 2,
-    weakness: 'SLASH',
+    weakness: 'WIND',
     goldValue: 24,
     intents: [
       { kind: 'MULTI', damage: 6, hits: 2, label: 'Wing Rush' },
       { kind: 'ATTACK', damage: 10, label: 'Horn Dart' },
       { kind: 'HEAVY', damage: 15, label: 'Gust Ram' },
+    ],
+  },
+  spark_mantis: {
+    id: 'spark_mantis',
+    artId: 'spark_mantis',
+    name: 'Storm Mantis',
+    tier: 'NORMAL',
+    maxHp: 80,
+    breakMax: 2,
+    weakness: 'LIGHTNING',
+    goldValue: 26,
+    intents: [
+      { kind: 'MULTI', damage: 6, hits: 2, label: 'Arc Forelegs' },
+      { kind: 'ATTACK', damage: 12, label: 'Volt Leap' },
+      { kind: 'DEFEND_BUFF', block: 8, damage: 7, label: 'Static Hiss' },
     ],
   },
   trellis_knight: {
@@ -683,6 +832,21 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
       { kind: 'HEAVY', damage: 19, label: 'Shears Cleave' },
       { kind: 'DEFEND_BUFF', block: 14, damage: 10, label: 'Lattice Guard' },
       { kind: 'MULTI', damage: 8, hits: 2, label: 'Twin Rake' },
+    ],
+  },
+  squall_sentinel: {
+    id: 'squall_sentinel',
+    artId: 'squall_sentinel',
+    name: 'Squall Sentinel',
+    tier: 'ELITE',
+    maxHp: 168,
+    breakMax: 3,
+    weakness: 'WIND',
+    goldValue: 56,
+    intents: [
+      { kind: 'HEAVY', damage: 18, label: 'Cyclone Hook' },
+      { kind: 'DEFEND_BUFF', block: 13, damage: 10, label: 'Weathervane' },
+      { kind: 'MULTI', damage: 8, hits: 2, label: 'Draft Cutter' },
     ],
   },
   greenhouse_monarch: {
@@ -703,6 +867,13 @@ export const ENEMY_TEMPLATES: Record<string, EnemyTemplate> = {
   },
 };
 
+export function getBreakMaxForVisitStep(
+  baseBreakMax: number,
+  visitStep: number
+): number {
+  return visitStep <= 2 ? Math.max(1, baseBreakMax - 1) : baseBreakMax;
+}
+
 let uidCounter = 1;
 function instantiateEnemy(
   templateId: string,
@@ -710,7 +881,8 @@ function instantiateEnemy(
   damageMult = 1,
   goldMult = 1,
   statRatio = 1,
-  goldRatio = 1
+  goldRatio = 1,
+  visitStep = 3
 ): EnemyInstance {
   const tpl = ENEMY_TEMPLATES[templateId];
   const usualHp = Math.round(tpl.maxHp * hpScale);
@@ -733,6 +905,7 @@ function instantiateEnemy(
     ...tpl,
     maxHp: scaledHp,
     hp: scaledHp,
+    breakMax: getBreakMaxForVisitStep(tpl.breakMax, visitStep),
     goldValue: scaledGold,
     intents: scaledIntents,
     uid: `${tpl.id}-${uidCounter++}`,
@@ -817,7 +990,10 @@ export function buildEncounter(
           id,
           (bossPool.hpScales?.[i] ?? 1) * hpMultiplier,
           damageMultiplier,
-          goldMultiplier
+          goldMultiplier,
+          1,
+          1,
+          visitStep
         )
       ),
     };
@@ -833,7 +1009,10 @@ export function buildEncounter(
           id,
           (chosen.hpScales?.[i] ?? 1) * hpMultiplier,
           damageMultiplier,
-          goldMultiplier
+          goldMultiplier,
+          1,
+          1,
+          visitStep
         )
       ),
     };
@@ -855,7 +1034,8 @@ export function buildEncounter(
           damageMultiplier,
           goldMultiplier,
           0.6,
-          goldRatio
+          goldRatio,
+          visitStep
         )
       ),
     };
@@ -873,7 +1053,10 @@ export function buildEncounter(
           id,
           (chosen.hpScales?.[i] ?? 1) * hpMultiplier,
           damageMultiplier,
-          goldMultiplier
+          goldMultiplier,
+          1,
+          1,
+          visitStep
         )
       ),
     };
@@ -891,7 +1074,10 @@ export function buildEncounter(
         id,
         (chosen.hpScales?.[i] ?? 1) * colScale * hpMultiplier,
         damageMultiplier,
-        goldMultiplier
+        goldMultiplier,
+        1,
+        1,
+        visitStep
       )
     ),
   };
@@ -915,9 +1101,12 @@ export function buildMiniBossEncounter(
     eliteId,
     baseScale * hpMultiplier * 1.25,
     damageMultiplier,
-    goldMultiplier
+    goldMultiplier,
+    1,
+    1,
+    visitStep
   );
-  miniBoss.breakMax = 3;
+  miniBoss.breakMax = getBreakMaxForVisitStep(3, visitStep);
   return {
     title: miniBoss.name,
     enemies: [miniBoss],

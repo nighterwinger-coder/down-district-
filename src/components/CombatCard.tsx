@@ -1,7 +1,7 @@
 import React from 'react';
-import { Anchor, Shield, Skull, Star, Sword } from 'lucide-react';
+import { Anchor, Shield, Skull, Snowflake, Star, Sword } from 'lucide-react';
 import { ELEMENT_META, getEnemyBreakMax } from '../game/data';
-import { getActiveStatusEntries } from '../game/statuses';
+import { getActiveStatusEntries, getChilledDamage, getStatusStacks } from '../game/statuses';
 import { DamagePopup, EnemyInstance, HeroDefinition, StatusId } from '../game/types';
 import { ElementIcon, EnemyIllustration, hasRasterEnemyArt, HeroPortrait } from './CardArt';
 import { StatusIcon } from './StatusBadge';
@@ -357,13 +357,18 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
   const breakMax = getEnemyBreakMax(enemy);
   const breakCount = Math.max(0, Math.min(breakMax, enemy.breakCount ?? 0));
   const activeStatuses = getActiveStatusEntries(enemy.statuses);
+  const chillStacks = getStatusStacks(enemy.statuses, 'chill');
+  const isFrozen = Boolean(enemy.frozen);
 
   const hasDamage = Boolean(intent.damage);
   const hasBlock = Boolean(intent.block);
+  const chilledDamage =
+    intent.damage !== undefined ? getChilledDamage(intent.damage, enemy.statuses) : undefined;
+  const isChilled = Boolean(hasDamage && chillStacks > 0 && chilledDamage !== intent.damage);
   const damageText =
-    intent.kind === 'MULTI' && intent.damage && intent.hits
-      ? `${intent.damage}×${intent.hits}`
-      : `${intent.damage ?? 0}`;
+    intent.kind === 'MULTI' && chilledDamage !== undefined && intent.hits
+      ? `${chilledDamage}×${intent.hits}`
+      : `${chilledDamage ?? 0}`;
   const intentNumber = hasDamage ? damageText : `+${intent.block ?? 0}`;
 
   const isBoss = enemy.tier === 'BOSS';
@@ -457,12 +462,26 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
       </div>
 
       {/* Active Status Badges Strip (sibling of card button so badges tap/hover cleanly) */}
-      {activeStatuses.length > 0 && !enemy.defeated && (
+      {(activeStatuses.length > 0 || isFrozen) && !enemy.defeated && (
         <div
           role="list"
           aria-label={`${enemy.name} active statuses`}
-          className="mb-0.5 sm:mb-1 flex flex-wrap items-center justify-center gap-1 max-w-full z-20"
+          className={`mb-0.5 sm:mb-1 flex flex-wrap items-center justify-center gap-0.5 sm:gap-1 z-20 ${
+            totalEnemies >= 4
+              ? 'max-w-[94px] sm:max-w-[136px]'
+              : 'max-w-[110px] sm:max-w-[148px]'
+          }`}
         >
+          {isFrozen && (
+            <span
+              role="listitem"
+              title="Frozen: skips its next attack and cannot gain Chill until it acts."
+              className="paper-shadow-sm inline-flex items-center gap-0.5 border-[1.5px] border-[#1d5582] bg-[#d6eefc] px-1 sm:px-1.5 py-[1px] font-mono text-[7.5px] sm:text-[9.5px] font-extrabold leading-none text-[#1d5582] whitespace-nowrap"
+            >
+              <Snowflake className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
+              <span>FROZEN</span>
+            </span>
+          )}
           {activeStatuses.map(({ def, stacks }) => {
             const isInspected =
               inspectedStatus?.enemyUid === enemy.uid &&
@@ -487,7 +506,7 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
                   onInspectStatus?.(enemy.uid, enemy.name, def.id, stacks, 'hover')
                 }
                 onBlur={() => onLeaveStatus?.(enemy.uid, def.id)}
-                className={`paper-shadow-sm inline-flex items-center gap-0.5 border-[1.5px] px-1 sm:px-1.5 py-[1px] font-mono text-[8px] sm:text-[10px] font-extrabold leading-none tabular-nums cursor-pointer transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
+                className={`paper-shadow-sm inline-flex items-center gap-0.5 border-[1.5px] px-1 sm:px-1.5 py-[1px] font-mono text-[7.5px] sm:text-[10px] font-extrabold leading-none tabular-nums cursor-pointer transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
                   isInspected ? 'ring-2 ring-[#f4cb58] scale-105' : 'hover:scale-105'
                 }`}
                 style={{
@@ -514,7 +533,7 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
         disabled={!canTarget || enemy.defeated}
         aria-label={`Target ${enemy.name}, ${enemy.hp} HP, Break ${breakCount} of ${breakMax}, weak to ${enemy.weakness}${
           enemy.steady ? ', steady' : ''
-        }`}
+        }${isFrozen ? ', frozen' : ''}`}
         className={`group relative text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] rounded-[5px] sm:rounded-[6px] ${
           canTarget && !enemy.defeated ? 'cursor-pointer' : 'cursor-default'
         }`}
@@ -555,6 +574,10 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             } ${
               enemy.downed
                 ? 'card-down-state border-[#594638]'
+                : isFrozen
+                ? selected
+                  ? 'border-[#256b9c] ring-2 sm:ring-3 ring-[#f4cb58]/80'
+                  : 'border-[#256b9c] ring-2 ring-[#7ec8f2]/75'
                 : selected
                 ? 'border-[#e3a73b] ring-2 sm:ring-3 ring-[#f4cb58]/70'
                 : 'border-[#2a1f18] hover:border-[#d99d3b]'
@@ -562,8 +585,12 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
           >
             {/* Inner decorative tarot frame */}
             <div
-              className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] border-[#826491] ${
-                hasRasterEnemyArt(enemy.artId) ? 'bg-[#e7dfec]' : 'bg-[#ede4ef]'
+              className={`relative flex h-full w-full flex-col overflow-hidden rounded-[3px] border-[1.5px] ${
+                isFrozen
+                  ? 'border-[#3a7ca8] bg-[#d6eefc]'
+                  : hasRasterEnemyArt(enemy.artId)
+                  ? 'border-[#826491] bg-[#e7dfec]'
+                  : 'border-[#826491] bg-[#ede4ef]'
               }`}
             >
               <div
@@ -575,6 +602,9 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
                   artId={enemy.artId}
                   className="h-full w-full object-contain"
                 />
+                {isFrozen && !enemy.defeated && (
+                  <div className="pointer-events-none absolute inset-0 bg-[#9bd6f7]/25" />
+                )}
                 {enemy.defeated && (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#1e1522]/45">
                     <Skull className="h-6 w-6 sm:h-9 sm:w-9 text-[#f3e9d4]" />
@@ -605,20 +635,36 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
             {!enemy.downed && !enemy.defeated && (
               <div
                 className={`paper-shadow-sm absolute -left-1.5 -top-1.5 sm:-left-2 sm:-top-2 z-20 flex flex-col items-center border-[1.5px] border-[#2a1f18] px-1 sm:px-1.5 py-0.5 leading-none ${
-                  intent.kind === 'DEFEND_BUFF'
+                  isFrozen
+                    ? 'bg-[#d6eefc] text-[#1d5582]'
+                    : intent.kind === 'DEFEND_BUFF'
                     ? 'bg-[#3f6a86] text-[#f5f0e2]'
                     : intent.kind === 'HEAVY'
                     ? 'bg-[#942620] text-[#fff2d9]'
                     : 'bg-[#b83b32] text-[#fff4e3]'
                 }`}
               >
-                {hasBlock && hasDamage ? (
+                {isFrozen ? (
+                  <>
+                    <span className="flex items-center gap-0.5 text-[6.5px] sm:text-[7.5px] font-bold tracking-wider uppercase">
+                      <Snowflake className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
+                      ICE
+                    </span>
+                    <span className="mt-0.5 font-mono text-[8.5px] sm:text-[10.5px] font-extrabold">
+                      SKIP
+                    </span>
+                  </>
+                ) : hasBlock && hasDamage ? (
                   <div className="flex flex-col items-center gap-0.5 font-mono text-[8px] sm:text-[10px] font-extrabold tabular-nums">
                     <span className="flex items-center gap-0.5 whitespace-nowrap">
                       <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0" />
                       +{intent.block}
                     </span>
-                    <span className="flex items-center gap-0.5 whitespace-nowrap">
+                    <span
+                      className={`flex items-center gap-0.5 whitespace-nowrap ${
+                        isChilled ? 'text-[#b5e6ff]' : ''
+                      }`}
+                    >
                       <Sword className="h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0" />
                       {damageText}
                     </span>
@@ -633,7 +679,11 @@ export const EnemyCombatCard: React.FC<EnemyCombatCardProps> = ({
                       )}
                       {hasBlock ? 'GUARD' : 'ATK'}
                     </span>
-                    <span className="mt-0.5 font-mono text-[9.5px] sm:text-xs font-extrabold tabular-nums">
+                    <span
+                      className={`mt-0.5 font-mono text-[9.5px] sm:text-xs font-extrabold tabular-nums ${
+                        isChilled ? 'text-[#b5e6ff]' : ''
+                      }`}
+                    >
                       {intentNumber}
                     </span>
                   </>

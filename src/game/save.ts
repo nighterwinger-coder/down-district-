@@ -20,6 +20,7 @@ function sanitizeSavedEnemies(enemies: EnemyInstance[]): EnemyInstance[] {
       ...enemy,
       breakMax,
       breakCount: Math.max(0, Math.min(breakMax - 1, rawBreak)),
+      frozen: Boolean(enemy.frozen),
       statuses: sanitizeStatusStacks(enemy.statuses),
     };
   });

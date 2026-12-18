@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crosshair, Droplet, Flame, X } from 'lucide-react';
+import { Crosshair, Droplet, Flame, Snowflake, Wind, X, Zap } from 'lucide-react';
 import { getStatusDefinition } from '../game/statuses';
 import { StatusDefinition, StatusId } from '../game/types';
 
@@ -14,6 +14,12 @@ export const StatusIcon: React.FC<{
       return <Droplet className={className} />;
     case 'crosshair':
       return <Crosshair className={className} />;
+    case 'snowflake':
+      return <Snowflake className={className} />;
+    case 'zap':
+      return <Zap className={className} />;
+    case 'wind':
+      return <Wind className={className} />;
   }
 };
 

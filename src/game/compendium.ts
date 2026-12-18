@@ -1,13 +1,22 @@
 import { AREAS } from './areas';
 import { ARTIFACTS } from './artifacts';
-import { ENEMY_TEMPLATES, getAllHeroSkills, HEROES, STICKER_POOL } from './data';
+import {
+  ELEMENT_META,
+  ENEMY_TEMPLATES,
+  GENERAL_EXTRA_SKILLS,
+  HERO_EXTRA_SKILLS,
+  HEROES,
+  STICKER_POOL,
+} from './data';
 import { STATUSES } from './statuses';
 import {
   Ability,
   ArtifactDefinition,
+  ElementType,
   EnemyTemplate,
   HeroDefinition,
   StatusDefinition,
+  StatusId,
   UpgradeSticker,
 } from './types';
 
@@ -33,8 +42,18 @@ export interface CompendiumEnemyEntry {
 }
 
 export interface CompendiumSkillEntry {
-  hero: HeroDefinition;
+  hero?: HeroDefinition;
   ability: Ability;
+}
+
+export interface CompendiumElementEntry {
+  element: ElementType;
+  label: string;
+  color: string;
+  bg: string;
+  border: string;
+  pairedStatus: StatusDefinition;
+  areaNote: string;
 }
 
 export interface CompendiumCatalog {
@@ -43,6 +62,7 @@ export interface CompendiumCatalog {
   artifacts: ArtifactDefinition[];
   skills: CompendiumSkillEntry[];
   statuses: StatusDefinition[];
+  elements: CompendiumElementEntry[];
 }
 
 function uniqueStrings(values: unknown): string[] {
@@ -134,6 +154,15 @@ export function getEnemyAreaNames(enemyId: string): string[] {
   return areaNames.length > 0 ? areaNames : ['District'];
 }
 
+const ELEMENT_STATUS_MAP: Record<ElementType, StatusId> = {
+  FIRE: 'burn',
+  SLASH: 'bleed',
+  PIERCE: 'mark',
+  ICE: 'chill',
+  LIGHTNING: 'shock',
+  WIND: 'gale',
+};
+
 export function buildCompendiumCatalog(): CompendiumCatalog {
   const enemies: CompendiumEnemyEntry[] = Object.values(ENEMY_TEMPLATES).map(
     (template) => ({
@@ -142,15 +171,50 @@ export function buildCompendiumCatalog(): CompendiumCatalog {
     })
   );
 
-  const skills: CompendiumSkillEntry[] = HEROES.flatMap((hero) =>
-    getAllHeroSkills(hero.id).map((ability) => ({ hero, ability }))
+  const heroSkills: CompendiumSkillEntry[] = HEROES.flatMap((hero) =>
+    [...hero.abilities, ...(HERO_EXTRA_SKILLS[hero.id] ?? [])].map((ability) => ({
+      hero,
+      ability,
+    }))
   );
+  const generalSkills: CompendiumSkillEntry[] = GENERAL_EXTRA_SKILLS.map(
+    (ability) => ({ ability })
+  );
+
+  const elementOrder: ElementType[] = [
+    'FIRE',
+    'SLASH',
+    'PIERCE',
+    'ICE',
+    'LIGHTNING',
+    'WIND',
+  ];
+  const elements: CompendiumElementEntry[] = elementOrder.map((element) => {
+    const meta = ELEMENT_META[element];
+    const statusId = ELEMENT_STATUS_MAP[element];
+    const pairedStatus =
+      STATUSES.find((s) => s.id === statusId) ?? STATUSES[0];
+    const isOuter =
+      element === 'ICE' || element === 'LIGHTNING' || element === 'WIND';
+    return {
+      element,
+      label: meta.label,
+      color: meta.color,
+      bg: meta.bg,
+      border: meta.border,
+      pairedStatus,
+      areaNote: isOuter
+        ? 'Appears in Canal Docks & Rooftop Gardens (Areas 2–3)'
+        : 'Found across all District areas',
+    };
+  });
 
   return {
     enemies,
     stickers: STICKER_POOL,
     artifacts: ARTIFACTS,
-    skills,
+    skills: [...heroSkills, ...generalSkills],
     statuses: STATUSES,
+    elements,
   };
 }

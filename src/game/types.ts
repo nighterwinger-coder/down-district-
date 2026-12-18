@@ -12,24 +12,34 @@ export type ScreenState =
   | 'RUN_VICTORY'
   | 'GAME_OVER';
 
-export type ElementType = 'FIRE' | 'SLASH' | 'PIERCE';
+export type ElementType = 'FIRE' | 'SLASH' | 'PIERCE' | 'ICE' | 'LIGHTNING' | 'WIND';
 
 export type NodeType = 'START' | 'BATTLE' | 'ELITE' | 'SHOP' | 'EVENT' | 'BOSS';
 
 export type DioramaMood = 'DAY_ALLEY' | 'DUSK_ELITE' | 'MIDNIGHT_BOSS' | 'WARM_SHOP';
 
-export type StatusId = 'burn' | 'bleed' | 'mark';
+export type StatusId = 'burn' | 'bleed' | 'mark' | 'chill' | 'shock' | 'gale';
 
 export type StatusStacks = Partial<Record<StatusId, number>>;
 
-export type StatusTrigger = 'TURN_START' | 'ON_ATTACK' | 'ON_HIT_RECEIVED';
+export type StatusTrigger =
+  | 'TURN_START'
+  | 'ON_ATTACK'
+  | 'ON_HIT_RECEIVED'
+  | 'ON_STACK_THRESHOLD'
+  | 'ON_WEAKNESS_HIT';
 
-export type StatusDecayRule = 'HALF_ROUND_UP' | 'MINUS_ONE' | 'CONSUME_ALL';
+export type StatusDecayRule =
+  | 'HALF_ROUND_UP'
+  | 'MINUS_ONE'
+  | 'CONSUME_ALL'
+  | 'CLEAR_ON_TRIGGER'
+  | 'MINUS_ONE_TURN_END';
 
 export interface StatusDefinition {
   id: StatusId;
   name: string;
-  icon: 'flame' | 'droplet' | 'crosshair';
+  icon: 'flame' | 'droplet' | 'crosshair' | 'snowflake' | 'zap' | 'wind';
   maxStacks: number;
   trigger: StatusTrigger;
   triggerLabel: string;
@@ -83,12 +93,15 @@ export type EnemyArtId =
   | 'dock_crab'
   | 'fog_eel'
   | 'tar_gull'
+  | 'sleet_heron'
   | 'crane_warden'
   | 'harbor_leviathan'
   | 'hedge_sprite'
   | 'terracotta_potter'
   | 'wind_beetle'
+  | 'spark_mantis'
   | 'trellis_knight'
+  | 'squall_sentinel'
   | 'greenhouse_monarch';
 
 export interface EnemyIntent {
@@ -119,6 +132,7 @@ export interface EnemyInstance extends EnemyTemplate {
   statuses?: StatusStacks;
   intentIndex: number;
   downed: boolean;
+  frozen?: boolean;
   defeated: boolean;
   hitAnimKey: number;
   lungeAnimKey: number;

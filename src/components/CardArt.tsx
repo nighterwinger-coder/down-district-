@@ -8,10 +8,12 @@ import {
   Lamp,
   Scissors,
   Shield,
+  Snowflake,
   Sparkles,
   Stamp,
   Swords,
   Wind,
+  Zap,
 } from 'lucide-react';
 import heroMinaArt from '../assets/images/hero_mina_1797407605402.jpg';
 import heroColeArt from '../assets/images/hero_cole_1797477012692.jpg';
@@ -47,6 +49,9 @@ export const ElementIcon: React.FC<{ element: ElementType; className?: string }>
 }) => {
   if (element === 'FIRE') return <Flame className={className} strokeWidth={2.3} />;
   if (element === 'SLASH') return <Swords className={className} strokeWidth={2.3} />;
+  if (element === 'ICE') return <Snowflake className={className} strokeWidth={2.3} />;
+  if (element === 'LIGHTNING') return <Zap className={className} strokeWidth={2.3} />;
+  if (element === 'WIND') return <Wind className={className} strokeWidth={2.3} />;
   return <Crosshair className={className} strokeWidth={2.3} />;
 };
 
@@ -592,6 +597,113 @@ export const EnemyIllustration: React.FC<{ artId: EnemyArtId; className?: string
           <path d="M136 126 L148 48 L130 62 L126 122 Z" fill="#9fb0a8" stroke="#1e2421" strokeWidth="2" />
           <circle cx="132" cy="126" r="6" fill="#d9a44c" stroke="#24180e" strokeWidth="2" />
           <rect x="128" y="132" width="10" height="28" rx="3" fill="#6e442c" stroke="#24180e" strokeWidth="2.2" />
+        </svg>
+      );
+
+    case 'sleet_heron':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Sleet Heron">
+          {/* Frost mist halo */}
+          <circle cx="92" cy="96" r="62" fill="#9ad4f5" opacity="0.22" />
+          {/* Tall heron legs in dock frost */}
+          <line x1="78" y1="138" x2="72" y2="184" stroke="#263e52" strokeWidth="4" strokeLinecap="round" />
+          <line x1="104" y1="138" x2="112" y2="184" stroke="#263e52" strokeWidth="4" strokeLinecap="round" />
+          <path d="M62 184 L82 184 M102 184 L122 184" stroke="#263e52" strokeWidth="3.5" strokeLinecap="round" />
+          {/* Layered paper frost wings & cloak */}
+          <path
+            d="M42 128 Q56 76 112 78 L142 118 Q104 146 58 142 Z"
+            fill="#476e8c"
+            stroke="#1b2d3b"
+            strokeWidth="2.8"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M28 118 Q54 88 94 94 Q74 128 36 138 Z"
+            fill="#b8dff5"
+            stroke="#1b2d3b"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+          {/* Long S-curved neck & frost-crested head */}
+          <path
+            d="M78 96 Q64 58 84 36 Q102 22 116 34 Q102 48 96 68 Q94 84 102 98 Z"
+            fill="#e4f3fc"
+            stroke="#1b2d3b"
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+          />
+          {/* Ice-feather crest */}
+          <polygon points="82,30 62,16 74,38 56,34 76,46" fill="#6ab9e8" stroke="#1b2d3b" strokeWidth="2" strokeLinejoin="round" />
+          {/* Sharp icicle bill */}
+          <polygon points="112,34 160,44 110,48" fill="#8fd3f7" stroke="#1b2d3b" strokeWidth="2.4" strokeLinejoin="round" />
+          {/* Piercing frost eye */}
+          <circle cx="102" cy="36" r="4" fill="#183247" />
+          <circle cx="103" cy="35" r="1.6" fill="#e6f9ff" />
+          {/* Hanging icicle tail feathers */}
+          <polygon points="44,132 34,158 54,142" fill="#cdebfa" stroke="#1b2d3b" strokeWidth="2" />
+          <polygon points="58,136 52,166 70,144" fill="#8fd3f7" stroke="#1b2d3b" strokeWidth="2" />
+        </svg>
+      );
+
+    case 'spark_mantis':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Storm Mantis">
+          {/* Static spark aura */}
+          <circle cx="90" cy="94" r="64" fill="#f5d358" opacity="0.2" />
+          <path d="M26 70 L46 58 L38 78 L58 68" fill="none" stroke="#f0be35" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M154 70 L134 58 L142 78 L122 68" fill="none" stroke="#f0be35" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Mantis hind legs */}
+          <path d="M76 134 L46 154 L36 184" fill="none" stroke="#2c2440" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M104 134 L134 154 L144 184" fill="none" stroke="#2c2440" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          {/*Segmented thunder-indigo thorax & abdomen */}
+          <ellipse cx="90" cy="136" rx="22" ry="30" fill="#3b335c" stroke="#1c162e" strokeWidth="2.8" />
+          <path d="M72 132 L108 132 M74 146 L106 146" stroke="#f5cb53" strokeWidth="2.4" />
+          <polygon points="80,80 100,80 96,120 84,120" fill="#52467d" stroke="#1c162e" strokeWidth="2.6" strokeLinejoin="round" />
+          {/* Crackling scythe forelegs */}
+          <path d="M80 86 L42 68 L28 112 L50 96 L48 124" fill="#f2c444" stroke="#1c162e" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M100 86 L138 68 L152 112 L130 96 L132 124" fill="#f2c444" stroke="#1c162e" strokeWidth="2.5" strokeLinejoin="round" />
+          {/* Triangular mantis head & glowing amber eyes */}
+          <polygon points="66,42 114,42 90,78" fill="#635494" stroke="#1c162e" strokeWidth="2.8" strokeLinejoin="round" />
+          <circle cx="72" cy="48" r="8" fill="#ffe169" stroke="#1c162e" strokeWidth="2.2" />
+          <circle cx="108" cy="48" r="8" fill="#ffe169" stroke="#1c162e" strokeWidth="2.2" />
+          <circle cx="73" cy="48" r="3" fill="#1c162e" />
+          <circle cx="107" cy="48" r="3" fill="#1c162e" />
+          {/* Lightning bolt antennae */}
+          <path d="M82 42 L68 18 L78 18 L64 4" fill="none" stroke="#ffdf6b" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M98 42 L112 18 L102 18 L116 4" fill="none" stroke="#ffdf6b" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'squall_sentinel':
+      return (
+        <svg viewBox="0 0 180 200" className={className} aria-label="Squall Sentinel">
+          {/* Swirling wind arcs behind */}
+          <circle cx="90" cy="88" r="68" fill="#6ec4a4" opacity="0.2" />
+          <path d="M20 72 Q52 24 102 32" fill="none" stroke="#53a88a" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M160 112 Q132 162 82 154" fill="none" stroke="#53a88a" strokeWidth="3.5" strokeLinecap="round" />
+          {/* Spinning brass-and-canvas windvane blades */}
+          <polygon points="90,82 54,18 76,12 96,74" fill="#d9efe5" stroke="#1c382f" strokeWidth="2.4" strokeLinejoin="round" />
+          <polygon points="90,82 146,42 156,62 98,90" fill="#a8dec6" stroke="#1c382f" strokeWidth="2.4" strokeLinejoin="round" />
+          <polygon points="90,82 132,144 112,154 84,90" fill="#d9efe5" stroke="#1c382f" strokeWidth="2.4" strokeLinejoin="round" />
+          <polygon points="90,82 32,118 24,98 84,74" fill="#a8dec6" stroke="#1c382f" strokeWidth="2.4" strokeLinejoin="round" />
+          {/* Armored weather-tower torso */}
+          <path
+            d="M58 76 L122 76 L132 164 L90 184 L48 164 Z"
+            fill="#2b4f45"
+            stroke="#162923"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          {/* Central turbine eye core */}
+          <circle cx="90" cy="98" r="20" fill="#d49e42" stroke="#1f160d" strokeWidth="2.6" />
+          <circle cx="90" cy="98" r="10" fill="#baf7dc" stroke="#162923" strokeWidth="2" />
+          {/* Brass crest helmet */}
+          <polygon points="68,62 90,26 112,62" fill="#d49e42" stroke="#1f160d" strokeWidth="2.6" strokeLinejoin="round" />
+          <rect x="74" y="54" width="32" height="10" rx="2" fill="#162923" />
+          <line x1="79" y1="59" x2="101" y2="59" stroke="#96f7d2" strokeWidth="3.5" strokeLinecap="round" />
+          {/* Paired gale-glaive arms */}
+          <path d="M48 106 L22 146 L42 154 L56 124 Z" fill="#6ab598" stroke="#162923" strokeWidth="2.4" strokeLinejoin="round" />
+          <path d="M132 106 L158 146 L138 154 L124 124 Z" fill="#6ab598" stroke="#162923" strokeWidth="2.4" strokeLinejoin="round" />
         </svg>
       );
 

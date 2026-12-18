@@ -46,6 +46,51 @@ export const STATUSES: StatusDefinition[] = [
     bg: '#e7d9ef',
     border: '#81579a',
   },
+  {
+    id: 'chill',
+    name: 'Chill',
+    icon: 'snowflake',
+    maxStacks: 4,
+    trigger: 'ON_STACK_THRESHOLD',
+    triggerLabel: 'Attack Dmg / 4 Stacks',
+    decayRule: 'CLEAR_ON_TRIGGER',
+    decayLabel: 'Clears when Frozen triggers',
+    description:
+      'Ice hits add 1 Chill (max 4): each stack lowers attack damage by 10%. At 4 stacks the enemy becomes Frozen, skips its next attack, and Chill clears (Frozen enemies gain no Chill until they act; Bosses instead deal 40% less attack damage for one turn).',
+    color: '#1d5582',
+    bg: '#d6eefc',
+    border: '#498ec2',
+  },
+  {
+    id: 'shock',
+    name: 'Shock',
+    icon: 'zap',
+    maxStacks: 3,
+    trigger: 'ON_STACK_THRESHOLD',
+    triggerLabel: 'At 3 Stacks',
+    decayRule: 'CLEAR_ON_TRIGGER',
+    decayLabel: 'Clears on discharge',
+    description:
+      'Lightning hits add 1 Shock (max 3). At 3 stacks it discharges, dealing 15 damage to that enemy and 8 to each other living enemy, then clears.',
+    color: '#7a5108',
+    bg: '#fbf0bd',
+    border: '#c49520',
+  },
+  {
+    id: 'gale',
+    name: 'Gale',
+    icon: 'wind',
+    maxStacks: 3,
+    trigger: 'ON_WEAKNESS_HIT',
+    triggerLabel: 'On Weakness Hit',
+    decayRule: 'MINUS_ONE_TURN_END',
+    decayLabel: 'Loses 1 at end of enemy turn',
+    description:
+      'Wind hits add 1 Gale (max 3). While affected, a weakness hit adds 1 extra Break. Gale loses 1 stack at the end of the enemy turn.',
+    color: '#1c634e',
+    bg: '#d4efe4',
+    border: '#43947a',
+  },
 ];
 
 export const STATUS_BY_ID: Record<StatusId, StatusDefinition> = STATUSES.reduce(
@@ -102,11 +147,15 @@ export function sanitizeStatusStacks(raw: unknown): StatusStacks {
 
 export function addStatusStacks(
   current: StatusStacks | undefined,
-  additions: StatusStacks | undefined
+  additions: StatusStacks | undefined,
+  options?: { isFrozen?: boolean }
 ): StatusStacks {
   const next: StatusStacks = sanitizeStatusStacks(current);
   if (!additions) return next;
   for (const def of STATUSES) {
+    if (def.id === 'chill' && options?.isFrozen) {
+      continue;
+    }
     const addAmt = additions[def.id];
     if (typeof addAmt === 'number' && addAmt > 0) {
       const existing = getStatusStacks(next, def.id);
@@ -183,4 +232,24 @@ export function consumeMarkOnHit(statuses: StatusStacks | undefined): {
     markUsed,
     nextStatuses: setStatusStacks(statuses, 'mark', 0),
   };
+}
+
+export function getChillAttackMultiplier(statuses: StatusStacks | undefined): number {
+  const stacks = Math.min(4, getStatusStacks(statuses, 'chill'));
+  return Math.max(0.6, 1 - stacks * 0.1);
+}
+
+export function getChilledDamage(
+  rawDamage: number,
+  statuses: StatusStacks | undefined
+): number {
+  const stacks = Math.min(4, getStatusStacks(statuses, 'chill'));
+  if (stacks <= 0) return rawDamage;
+  return Math.max(0, Math.round(rawDamage * Math.max(0.6, 1 - stacks * 0.1)));
+}
+
+export function decayGaleOnTurnEnd(statuses: StatusStacks | undefined): StatusStacks {
+  const stacks = getStatusStacks(statuses, 'gale');
+  if (stacks <= 0) return sanitizeStatusStacks(statuses);
+  return setStatusStacks(statuses, 'gale', stacks - 1);
 }

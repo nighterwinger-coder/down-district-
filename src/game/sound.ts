@@ -83,13 +83,24 @@ class PapercraftAudio {
     this.playTone(510, 680, 0.11, 'sine', 0.06, 0.05);
   }
 
-  attack(element: 'FIRE' | 'SLASH' | 'PIERCE') {
+  attack(element: 'FIRE' | 'SLASH' | 'PIERCE' | 'ICE' | 'LIGHTNING' | 'WIND') {
     if (element === 'FIRE') {
       this.playNoise(0.24, 650, 0.15);
       this.playTone(210, 95, 0.22, 'sawtooth', 0.09);
     } else if (element === 'SLASH') {
       this.playNoise(0.14, 2400, 0.14);
       this.playTone(620, 180, 0.12, 'sawtooth', 0.08);
+    } else if (element === 'ICE') {
+      this.playNoise(0.12, 3600, 0.1);
+      this.playTone(1046.5, 620, 0.15, 'sine', 0.11);
+      this.playTone(1396.9, 987.77, 0.12, 'triangle', 0.07, 0.03);
+    } else if (element === 'LIGHTNING') {
+      this.playNoise(0.15, 2900, 0.15);
+      this.playTone(920, 220, 0.09, 'square', 0.09);
+      this.playTone(1280, 420, 0.11, 'sawtooth', 0.07, 0.04);
+    } else if (element === 'WIND') {
+      this.playNoise(0.22, 1350, 0.13);
+      this.playTone(460, 740, 0.16, 'sine', 0.08);
     } else {
       this.playNoise(0.09, 3200, 0.11);
       this.playTone(880, 260, 0.11, 'triangle', 0.12);

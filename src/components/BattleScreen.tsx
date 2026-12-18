@@ -15,8 +15,11 @@ import { sfx } from '../game/sound';
 import {
   addStatusStacks,
   consumeMarkOnHit,
+  decayGaleOnTurnEnd,
   getActiveStatusEntries,
+  getChilledDamage,
   getStatusStacks,
+  setStatusStacks,
   triggerBleedOnAttack,
   triggerBurnOnTurnStart,
 } from '../game/statuses';
@@ -451,7 +454,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       if (ability.slot === 'STRIKE') base += mods.strikeDmg;
 
       const elementBonus = (el: Ability['element']) =>
-        el === 'FIRE' ? mods.fireDmg : el === 'SLASH' ? mods.slashDmg : mods.pierceDmg;
+        el === 'FIRE'
+          ? mods.fireDmg
+          : el === 'SLASH'
+          ? mods.slashDmg
+          : el === 'PIERCE'
+          ? mods.pierceDmg
+          : 0;
       const elemMod = ability.secondaryElement
         ? Math.max(elementBonus(ability.element), elementBonus(ability.secondaryElement))
         : elementBonus(ability.element);
@@ -536,6 +545,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
         const hitElements = ability.secondaryElement
           ? [ability.element, ability.secondaryElement]
           : [ability.element];
+        const shockDischargers: string[] = [];
 
         const nextEnemies = enemiesRef.current.map((enemy) => {
           if (enemy.defeated) return enemy;
@@ -549,6 +559,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const hitsWeakness = hitElements.includes(effectiveWeakness);
           const wasDowned = enemy.downed;
           const wasSteady = Boolean(enemy.steady);
+          const wasFrozenBeforeHit = Boolean(enemy.frozen);
+          const hadGaleBeforeHit = getStatusStacks(enemy.statuses, 'gale') > 0;
           const mult = hitsWeakness ? weaknessMult : wasDowned ? 1.25 : 1;
           const rawDmg = Math.round(precomputedBaseDmg * mult);
           const dealsDamage = rawDmg > 0;
@@ -566,7 +578,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           const nextWeakness =
             ability.setWeakness && !isDefeated ? ability.setWeakness : enemy.weakness;
 
-          // Break meter: weakness hits add 1 Break (unless Down or Steady); full meter triggers Down & resets
+          // Break meter: weakness hits add 1 Break (+1 extra if Gale is active), unless Down or Steady
           const breakMax = getEnemyBreakMax(enemy);
           const prevBreak = Math.min(
             breakMax - 1,
@@ -579,7 +591,8 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           let triggersDown = false;
 
           if (hitsWeakness && dealsDamage && !wasDowned && !wasSteady) {
-            const candidateBreak = prevBreak + 1;
+            const breakGain = 1 + (hadGaleBeforeHit ? 1 : 0);
+            const candidateBreak = prevBreak + breakGain;
             if (candidateBreak >= breakMax) {
               nextBreakCount = 0;
               triggersDown = true;
@@ -605,12 +618,38 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           }
 
           // Apply skill status stacks after hit resolution (AoE hits apply to every target)
-          const nextStatuses =
-            dealsDamage && !isDefeated
-              ? addStatusStacks(markResult.nextStatuses, ability.applyStatuses)
-              : markResult.nextStatuses;
+          let nextStatuses = markResult.nextStatuses;
+          let nextFrozen = Boolean(enemy.frozen);
+
+          if (dealsDamage) {
+            const prevShock = getStatusStacks(markResult.nextStatuses, 'shock');
+            const addShock = ability.applyStatuses?.shock ?? 0;
+            if (addShock > 0 && prevShock + addShock >= 3) {
+              shockDischargers.push(enemy.uid);
+            }
+
+            if (!isDefeated) {
+              nextStatuses = addStatusStacks(
+                markResult.nextStatuses,
+                ability.applyStatuses,
+                { isFrozen: wasFrozenBeforeHit }
+              );
+
+              if (addShock > 0 && prevShock + addShock >= 3) {
+                nextStatuses = setStatusStacks(nextStatuses, 'shock', 0);
+              }
+
+              // Chill threshold: at 4 stacks non-boss becomes Frozen & Chill clears; Boss keeps 4 stacks for 1 turn (-40% attack dmg)
+              if (getStatusStacks(nextStatuses, 'chill') >= 4 && enemy.tier !== 'BOSS') {
+                nextFrozen = true;
+                nextStatuses = setStatusStacks(nextStatuses, 'chill', 0);
+                pushPopup(enemy.uid, 'FROZEN!', 'block', 'SKIPS ATK');
+              }
+            }
+          }
 
           if (isDefeated) {
+            nextFrozen = false;
             onStatEvent('enemy');
             schedule(() => sfx.enemyDefeat(), 80);
           }
@@ -651,6 +690,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             breakCount: nextBreakCount,
             statuses: nextStatuses,
             downed: nextDowned,
+            frozen: nextFrozen,
             defeated: isDefeated,
             hitAnimKey: enemy.hitAnimKey + 1,
             lastAnim: 'hit' as const,
@@ -658,8 +698,44 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           };
         });
 
-        enemiesRef.current = nextEnemies;
-        setEnemies(nextEnemies);
+        let finalEnemies = nextEnemies;
+
+        // Shock discharge: deals 15 damage to that enemy and 8 to each other living enemy, then clears
+        if (shockDischargers.length > 0) {
+          sfx.attack('LIGHTNING');
+          onShakeDiorama();
+          let working = [...nextEnemies];
+          for (const sourceUid of shockDischargers) {
+            working = working.map((e) => {
+              if (e.defeated) return e;
+              const splashDmg = e.uid === sourceUid ? 15 : 8;
+              const nextHp = Math.max(0, e.hp - splashDmg);
+              const defeatedByShock = nextHp <= 0;
+              if (defeatedByShock) {
+                onStatEvent('enemy');
+                schedule(() => sfx.enemyDefeat(), 110);
+              }
+              pushPopup(
+                e.uid,
+                `-${splashDmg} SHOCK`,
+                e.uid === sourceUid ? 'weak' : 'damage',
+                e.uid === sourceUid ? 'DISCHARGE!' : undefined
+              );
+              return {
+                ...e,
+                hp: nextHp,
+                defeated: defeatedByShock,
+                frozen: defeatedByShock ? false : e.frozen,
+                hitAnimKey: e.hitAnimKey + 1,
+                lastAnim: 'hit' as const,
+              };
+            });
+          }
+          finalEnemies = working;
+        }
+
+        enemiesRef.current = finalEnemies;
+        setEnemies(finalEnemies);
 
         if (healsApplied > 0) {
           const healTotal = healsApplied * 4;
@@ -678,7 +754,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           onShakeDiorama();
         }
 
-        if (checkVictory(nextEnemies)) {
+        if (checkVictory(finalEnemies)) {
           return;
         }
 
@@ -931,7 +1007,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           enemy = clearedBlock.find((e) => e.uid === uid) ?? enemy;
         }
 
-        // Downed enemy skips attack, recovers, and becomes Steady for the next player turn (Break does not decay when Down)
+        // Downed enemy skips attack, recovers, becomes Steady, and loses 1 Gale stack (Break does not decay when Down)
         if (enemy.downed) {
           pushPopup(enemy.uid, 'RECOVER', 'energy', 'STEADY');
           const afterRecover = enemiesRef.current.map((e) =>
@@ -940,6 +1016,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   ...e,
                   downed: false,
                   steady: true,
+                  statuses: decayGaleOnTurnEnd(e.statuses),
                   intentIndex: (e.intentIndex + 1) % e.intents.length,
                 }
               : e
@@ -949,8 +1026,31 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           return;
         }
 
+        // Frozen enemy skips its attack, clears Frozen once it has acted, decays Break and Gale
+        if (enemy.frozen) {
+          pushPopup(enemy.uid, 'FROZEN', 'block', 'SKIPPED');
+          const afterFrozen = enemiesRef.current.map((e) =>
+            e.uid === uid
+              ? {
+                  ...e,
+                  frozen: false,
+                  breakCount: Math.max(0, (e.breakCount ?? 0) - 1),
+                  statuses: decayGaleOnTurnEnd(e.statuses),
+                  intentIndex: (e.intentIndex + 1) % e.intents.length,
+                }
+              : e
+          );
+          enemiesRef.current = afterFrozen;
+          setEnemies(afterFrozen);
+          return;
+        }
+
         const intent = enemy.intents[enemy.intentIndex % enemy.intents.length];
         const isAttacking = Boolean(intent.damage && intent.damage > 0);
+        const chilledAttackDamage =
+          intent.damage !== undefined
+            ? getChilledDamage(intent.damage, enemy.statuses)
+            : undefined;
 
         // Bleed: when the enemy attacks, it takes 2 damage per stack, then loses 1
         if (isAttacking) {
@@ -983,21 +1083,25 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           }
         }
 
-        // Perform intent (block + attack anim) and decay Break by 1 at end of enemy turn
-        const afterIntentSetup = enemiesRef.current.map((e) =>
-          e.uid === uid
-            ? {
-                ...e,
-                block: intent.block ?? 0,
-                breakCount: Math.max(0, (e.breakCount ?? 0) - 1),
-                intentIndex: (e.intentIndex + 1) % e.intents.length,
-                lungeAnimKey: intent.damage ? e.lungeAnimKey + 1 : e.lungeAnimKey,
-                guardAnimKey:
-                  intent.block && !intent.damage ? e.guardAnimKey + 1 : e.guardAnimKey,
-                lastAnim: intent.damage ? ('lunge' as const) : ('guard' as const),
-              }
-            : e
-        );
+        // Perform intent (block + attack anim), decay Break by 1, decay Gale by 1, and clear Boss 4-stack Chill after 1 turn
+        const afterIntentSetup = enemiesRef.current.map((e) => {
+          if (e.uid !== uid) return e;
+          let endStatuses = decayGaleOnTurnEnd(e.statuses);
+          if (e.tier === 'BOSS' && getStatusStacks(endStatuses, 'chill') >= 4) {
+            endStatuses = setStatusStacks(endStatuses, 'chill', 0);
+          }
+          return {
+            ...e,
+            block: intent.block ?? 0,
+            breakCount: Math.max(0, (e.breakCount ?? 0) - 1),
+            statuses: endStatuses,
+            intentIndex: (e.intentIndex + 1) % e.intents.length,
+            lungeAnimKey: intent.damage ? e.lungeAnimKey + 1 : e.lungeAnimKey,
+            guardAnimKey:
+              intent.block && !intent.damage ? e.guardAnimKey + 1 : e.guardAnimKey,
+            lastAnim: intent.damage ? ('lunge' as const) : ('guard' as const),
+          };
+        });
         enemiesRef.current = afterIntentSetup;
         setEnemies(afterIntentSetup);
 
@@ -1005,7 +1109,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           pushPopup(enemy.uid, `+${intent.block}`, 'block');
         }
 
-        if (intent.damage) {
+        if (chilledAttackDamage !== undefined && intent.damage) {
           const hits = intent.hits ?? 1;
           for (let h = 0; h < hits; h++) {
             schedule(() => {
@@ -1015,7 +1119,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
               );
               if (!attackerStillAlive) return;
 
-              const raw = intent.damage!;
+              const raw = chilledAttackDamage;
               const currentBlk = heroBlockRef.current;
               const absorbed = Math.min(currentBlk, raw);
               const hpLoss = Math.max(0, raw - absorbed);

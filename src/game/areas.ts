@@ -30,15 +30,15 @@ export const VISIT_TIER_MULTIPLIERS: VisitTierMultipliers[] = [
   },
   {
     step: 2,
-    hpMultiplier: 1.9,
-    damageMultiplier: 1.8,
+    hpMultiplier: 1.7,
+    damageMultiplier: 1.55,
     goldMultiplier: 1.2,
     bonusGold: { normal: 24, elite: 45, boss: 110 },
   },
   {
     step: 3,
-    hpMultiplier: 2.6,
-    damageMultiplier: 2.4,
+    hpMultiplier: 2.3,
+    damageMultiplier: 2.05,
     goldMultiplier: 1.4,
     bonusGold: { normal: 30, elite: 58, boss: 145 },
   },
@@ -173,16 +173,17 @@ export const AREAS: AreaDefinition[] = [
     enemyPools: {
       normalEarly: [
         { title: 'Timber Slip', ids: ['dock_crab', 'fog_eel'], hpScales: [0.95, 0.95] },
-        { title: 'Pilings Walk', ids: ['tar_gull', 'dock_crab'], hpScales: [0.95, 0.95] },
+        { title: 'Pilings Walk', ids: ['sleet_heron', 'dock_crab'], hpScales: [0.95, 0.95] },
+        { title: 'Harbor Pier', ids: ['tar_gull', 'sleet_heron'], hpScales: [0.95, 0.95] },
       ],
       normalMid: [
-        { title: 'Lock Yard', ids: ['dock_crab', 'fog_eel', 'tar_gull'] },
-        { title: 'Salt Berth', ids: ['fog_eel', 'tar_gull'] },
-        { title: 'Drawbridge', ids: ['dock_crab', 'tar_gull'] },
+        { title: 'Lock Yard', ids: ['dock_crab', 'fog_eel', 'sleet_heron'] },
+        { title: 'Salt Berth', ids: ['sleet_heron', 'tar_gull'] },
+        { title: 'Drawbridge', ids: ['dock_crab', 'fog_eel', 'tar_gull'] },
       ],
       elite: [
         { title: 'Crane Yard', ids: ['crane_warden', 'fog_eel'] },
-        { title: 'Gantry Row', ids: ['crane_warden', 'tar_gull'] },
+        { title: 'Gantry Row', ids: ['squall_sentinel', 'sleet_heron'] },
       ],
       boss: {
         title: 'Harbor Basin',
@@ -225,16 +226,17 @@ export const AREAS: AreaDefinition[] = [
     enemyPools: {
       normalEarly: [
         { title: 'Ivy Walk', ids: ['hedge_sprite', 'wind_beetle'], hpScales: [0.95, 0.95] },
-        { title: 'Cedar Deck', ids: ['terracotta_potter', 'hedge_sprite'], hpScales: [0.95, 0.95] },
+        { title: 'Cedar Deck', ids: ['terracotta_potter', 'spark_mantis'], hpScales: [0.95, 0.95] },
+        { title: 'Sun Arbor', ids: ['spark_mantis', 'hedge_sprite'], hpScales: [0.95, 0.95] },
       ],
       normalMid: [
-        { title: 'Sun Arbor', ids: ['hedge_sprite', 'terracotta_potter', 'wind_beetle'] },
-        { title: 'Herb Bed', ids: ['terracotta_potter', 'wind_beetle'] },
+        { title: 'Sun Arbor', ids: ['hedge_sprite', 'terracotta_potter', 'spark_mantis'] },
+        { title: 'Herb Bed', ids: ['terracotta_potter', 'wind_beetle', 'spark_mantis'] },
         { title: 'Moss Terrace', ids: ['hedge_sprite', 'wind_beetle'] },
       ],
       elite: [
         { title: 'Trellis Arch', ids: ['trellis_knight', 'hedge_sprite'] },
-        { title: 'Briar Roof', ids: ['trellis_knight', 'wind_beetle'] },
+        { title: 'Briar Roof', ids: ['squall_sentinel', 'spark_mantis'] },
       ],
       boss: {
         title: 'Grand Glasshouse',

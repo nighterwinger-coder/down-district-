@@ -1023,7 +1023,9 @@ export default function App() {
       }
 
       if (isBoss && hasMoreAreas) {
-        const offeredSkills = pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 3);
+        const offeredSkills = pickRandomHeroSkills(selectedHeroId, equippedSkillIds, 3, {
+          ensureNewElement: visitStep === 1,
+        });
         if (offeredSkills.length > 0) {
           setPendingSkillDraft(true);
           setSkillDraftIds(offeredSkills.map((s) => s.id));
@@ -1057,6 +1059,7 @@ export default function App() {
       selectedHeroId,
       stickers,
       visitOrder,
+      visitStep,
     ]
   );
 
