@@ -1,5 +1,5 @@
 import React from 'react';
-import { Coins, Heart, ArrowRight } from 'lucide-react';
+import { ArrowRight, Coins, Heart } from 'lucide-react';
 import { UpgradeSticker } from '../game/types';
 import { StickerIcon } from './CardArt';
 
@@ -15,7 +15,7 @@ interface VictoryDraftProps {
 
 export const VictoryDraft: React.FC<VictoryDraftProps> = ({
   heading = 'Room Cleared!',
-  subheading = 'Choose 1 passive upgrade sticker to paste onto your deck',
+  subheading = 'Choose 1 passive upgrade sticker to attach to your deck',
   goldEarned,
   healAmount,
   choices,
@@ -25,62 +25,81 @@ export const VictoryDraft: React.FC<VictoryDraftProps> = ({
   return (
     <div className="flex h-full w-full flex-col items-center justify-start sm:justify-center gap-4 sm:gap-6 px-3 pt-12 pb-5 sm:px-4 sm:py-6 overflow-y-auto">
       {/* Header Plaque */}
-      <div className="paper-shadow-lg flex max-w-full flex-col items-center border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-5 sm:px-8 py-3.5 sm:py-4 text-center -rotate-[0.5deg]">
-        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#2a1f18]">
+      <div className="tac-panel-dark relative flex max-w-full flex-col items-center rounded-[5px] border border-[#263547] px-5 sm:px-8 py-3.5 sm:py-4 text-center">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2 border-[#f4b942]"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 right-0 h-3 w-3 border-b-2 border-r-2 border-[#38bdf8]"
+        />
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#f4f7fa]">
           {heading}
         </h1>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-4 text-sm font-bold font-mono tabular-nums">
-          <span className="inline-flex items-center gap-1.5 text-[#8a601b]">
-            <Coins className="h-4 w-4 fill-[#e5b95c]" />+{goldEarned} Gold
+          <span className="inline-flex items-center gap-1.5 text-[#f4b942]">
+            <Coins className="h-4 w-4" />+{goldEarned} Gold
           </span>
-          <span aria-hidden="true" className="text-[#b09a78]">·</span>
-          <span className="inline-flex items-center gap-1.5 text-[#36643f]">
-            <Heart className="h-4 w-4 fill-[#5c9455]" />+{healAmount} HP recovered
+          <span aria-hidden="true" className="text-[#4b5c6e]">·</span>
+          <span className="inline-flex items-center gap-1.5 text-[#34d399]">
+            <Heart className="h-4 w-4 fill-[#10b981] text-[#10b981]" />+{healAmount} HP recovered
           </span>
         </div>
-        <p className="mt-2 text-xs sm:text-sm font-medium text-[#594638]">
+        <p className="mt-2 text-xs sm:text-sm font-medium text-[#9bb0c4]">
           {subheading}
         </p>
       </div>
 
       {/* 3 Passive Sticker Cards */}
-      <div className="grid w-full max-w-[840px] grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6 items-stretch">
-        {choices.map((sticker, idx) => {
-          const tilt = idx === 0 ? 'sm:-rotate-2' : idx === 2 ? 'sm:rotate-2' : 'sm:rotate-0';
+      <div className="grid w-full max-w-[840px] grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5 items-stretch">
+        {choices.map((sticker) => {
+          const isRare = sticker.rarity === 'RARE';
           return (
             <button
               key={sticker.id}
               type="button"
               onClick={() => onPickSticker(sticker)}
-              className={`cutout-btn paper-grain card-paper-hero flex flex-col items-center justify-between rounded-[6px] border-[3px] p-5 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${tilt} ${
-                sticker.rarity === 'RARE'
-                  ? 'border-[#b8861e] ring-2 ring-[#f4cb58]'
-                  : 'border-[#2a1f18]'
+              className={`tac-btn tac-panel-light relative flex flex-col items-center justify-between rounded-[5px] border p-5 text-center text-[#0f1722] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8] ${
+                isRare
+                  ? 'border-[#f4b942] ring-2 ring-[#f4b942]/75'
+                  : 'border-[#c5d1de] hover:border-[#38bdf8]'
               }`}
             >
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-0 left-0 right-0 h-[3px] rounded-t-[4px] ${
+                  isRare ? 'bg-[#f4b942]' : 'bg-[#38bdf8]'
+                }`}
+              />
+
               <div className="flex flex-col items-center">
                 <div
-                  className="paper-shadow-sm flex h-14 w-14 items-center justify-center rounded-full border-[2.5px] border-[#2a1f18] text-[#fbf4e4]"
+                  className="tac-shadow-sm flex h-14 w-14 items-center justify-center rounded-[6px] border border-[#0f1722] text-[#f8fafc]"
                   style={{ backgroundColor: sticker.tint }}
                 >
                   <StickerIcon icon={sticker.icon} className="h-7 w-7" />
                 </div>
 
-                <div className="mt-3 text-[10px] font-extrabold tracking-widest text-[#7d6550]">
-                  {sticker.rarity === 'RARE' ? 'RARE STICKER' : 'STICKER'}
+                <div
+                  className={`mt-3 font-mono text-[10px] font-extrabold tracking-widest ${
+                    isRare ? 'text-[#d98218]' : 'text-[#0ea5e9]'
+                  }`}
+                >
+                  {isRare ? 'RARE STICKER' : 'STICKER'}
                 </div>
 
-                <h2 className="mt-1 font-display text-lg font-extrabold leading-tight text-[#2a1f18]">
+                <h2 className="mt-1 font-display text-lg font-extrabold leading-tight text-[#0f1722]">
                   {sticker.name}
                 </h2>
 
-                <p className="mt-2 text-xs sm:text-sm font-medium leading-snug text-[#4d3c30]">
+                <p className="mt-2 text-xs sm:text-sm font-medium leading-snug text-[#4b5c6e]">
                   {sticker.summary}
                 </p>
               </div>
 
-              <div className="mt-5 w-full border-t border-dashed border-[#a69274] pt-2.5 text-xs font-extrabold text-[#8c3d19]">
-                Pick Sticker
+              <div className="mt-5 w-full border-t border-[#c5d1de] pt-2.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#0f1722]">
+                Select Sticker
               </div>
             </button>
           );
@@ -91,7 +110,7 @@ export const VictoryDraft: React.FC<VictoryDraftProps> = ({
       <button
         type="button"
         onClick={onSkip}
-        className="paper-shadow-sm inline-flex min-h-[44px] items-center justify-center gap-2 border-2 border-[#2a1f18] bg-[#dfd1b5] px-5 py-2 text-xs font-bold text-[#2a1f18] hover:bg-[#e9dcc2] cursor-pointer"
+        className="tac-btn tac-panel-dark inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[4px] border border-[#263547] hover:border-[#f4b942] px-5 py-2 text-xs font-bold text-[#dce5ef] hover:text-[#f4b942] cursor-pointer"
       >
         <span>Skip Sticker & Take +25 Gold</span>
         <ArrowRight className="h-3.5 w-3.5 shrink-0" />

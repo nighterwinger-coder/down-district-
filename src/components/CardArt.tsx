@@ -25,13 +25,13 @@ import enemyGutterBruteArt from '../assets/images/enemy_gutter_brute_17974770127
 import enemyLampblackSovereignArt from '../assets/images/enemy_lampblack_sovereign_1797477012870.jpg';
 import { ElementType, EnemyArtId, HeroDefinition, UpgradeSticker } from '../game/types';
 
-const HERO_ART_SRC: Partial<Record<HeroDefinition['id'], { src: string; alt: string }>> = {
+export const HERO_ART_SRC: Partial<Record<HeroDefinition['id'], { src: string; alt: string }>> = {
   mina: { src: heroMinaArt, alt: 'Mina Vance' },
   cole: { src: heroColeArt, alt: 'Cole Reyes' },
   bram: { src: heroBramArt, alt: 'Bram Mercer' },
 };
 
-const ENEMY_RASTER_ART: Partial<Record<EnemyArtId, { src: string; alt: string }>> = {
+export const ENEMY_RASTER_ART: Partial<Record<EnemyArtId, { src: string; alt: string }>> = {
   alley_imp: { src: enemyAlleyImpArt, alt: 'Alley Imp' },
   tin_hound: { src: enemyTinHoundArt, alt: 'Tin Hound' },
   cinder_moth: { src: enemySootMothArt, alt: 'Soot Moth' },

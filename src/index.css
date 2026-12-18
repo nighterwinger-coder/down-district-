@@ -1,32 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Fraunces", Georgia, serif;
-  --font-ui: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-ui: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  /* Tactile papercraft / cardstock palette */
-  --color-wood-dark: #422b1e;
-  --color-wood-mid: #6b4730;
-  --color-wood-light: #8d6345;
-  --color-cardstock: #f3e9d4;
-  --color-cardstock-warm: #e8d9bd;
-  --color-cardstock-edge: #c7b28f;
-  --color-ink: #2a1f18;
-  --color-ink-soft: #594638;
-  --color-brick: #a2553f;
-  --color-brick-dark: #7d3e2d;
-  --color-ochre: #c38c46;
-  --color-ochre-dark: #97692e;
-  --color-forest: #496b50;
-  --color-forest-dark: #334d39;
-  --color-slate-sky: #4e6b7f;
-  --color-slate-road: #4d5154;
-  --color-sidewalk: #a5a29c;
-  --color-lamp: #f6c96c;
-  --color-crimson: #b83b32;
-  --color-ember: #d45d2a;
-  --color-steel: #3f6a86;
+  /* Fantasian Miniature + Tactical Arknights UI Palette */
+  --color-obsidian: #0b1017;
+  --color-slate-panel: #101822;
+  --color-slate-surface: #16212e;
+  --color-slate-border: #263547;
+  --color-ivory-plate: #f4f7fa;
+  --color-ivory-soft: #e6ecf2;
+  --color-ivory-border: #c5d1de;
+  --color-ink-dark: #0f1722;
+  --color-ink-muted: #4b5c6e;
+  --color-cyan-tac: #0ea5e9;
+  --color-cyan-glow: #38bdf8;
+  --color-amber-tac: #f4b942;
+  --color-amber-deep: #d98218;
+  --color-crimson-tac: #dc3545;
+  --color-emerald-tac: #10b981;
 }
 
 @layer base {
@@ -36,84 +30,78 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-ui);
-    background-color: #231914;
+    background-color: #0b1017;
+    color: #f4f7fa;
   }
 }
 
-/* Tactile cardstock surface grain */
-.paper-grain {
-  background-image:
-    radial-gradient(rgba(42, 31, 24, 0.045) 1px, transparent 0),
-    radial-gradient(rgba(255, 250, 238, 0.35) 1px, transparent 0);
-  background-size: 14px 14px;
-  background-position: 0 0, 7px 7px;
+/* Tactile slate & ivory tactical panel elevation (no backdrop-blur over WebGL) */
+.tac-panel-dark {
+  background-color: rgba(13, 19, 27, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  box-shadow:
+    0 12px 28px rgba(4, 8, 14, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* Layered paper drop shadows */
-.paper-shadow-sm {
+.tac-panel-light {
+  background-color: rgba(244, 247, 250, 0.97);
+  border: 1px solid #c5d1de;
   box-shadow:
-    0 2px 0 rgba(42, 31, 24, 0.25),
-    0 4px 10px rgba(18, 12, 8, 0.28);
+    0 12px 30px rgba(5, 10, 18, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-.paper-shadow-md {
-  box-shadow:
-    0 4px 0 rgba(42, 31, 24, 0.32),
-    0 10px 22px rgba(14, 10, 6, 0.42);
+.tac-shadow-sm {
+  box-shadow: 0 4px 12px rgba(4, 8, 15, 0.42);
 }
 
-.paper-shadow-lg {
-  box-shadow:
-    0 6px 0 rgba(42, 31, 24, 0.34),
-    0 18px 34px rgba(10, 7, 4, 0.55);
+.tac-shadow-lg {
+  box-shadow: 0 18px 42px rgba(4, 8, 15, 0.66);
 }
 
-.cutout-btn {
+.tac-btn {
   box-shadow:
-    0 4px 0 rgba(42, 31, 24, 0.45),
-    0 8px 16px rgba(14, 10, 6, 0.35);
+    0 4px 14px rgba(4, 8, 15, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
-              filter 140ms ease;
+              border-color 140ms ease,
+              background-color 140ms ease;
 }
 
-.cutout-btn:hover:not(:disabled) {
-  transform: translateY(-3px) scale(1.02);
+.tac-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
   box-shadow:
-    0 7px 0 rgba(42, 31, 24, 0.45),
-    0 12px 22px rgba(14, 10, 6, 0.4);
+    0 8px 20px rgba(4, 8, 15, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
-.cutout-btn:active:not(:disabled) {
-  transform: translateY(2px) scale(0.985);
-  box-shadow:
-    0 2px 0 rgba(42, 31, 24, 0.45),
-    0 4px 8px rgba(14, 10, 6, 0.3);
+.tac-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 2px 8px rgba(4, 8, 15, 0.42);
 }
 
-/* Torn parchment edge using subtle clip-path */
-.parchment-torn {
-  clip-path: polygon(
-    0% 4%, 4% 0%, 14% 3%, 28% 0%, 42% 2%, 57% 0%, 71% 3%, 85% 0%, 96% 2%, 100% 0%,
-    99% 25%, 100% 54%, 98% 78%, 100% 98%,
-    92% 100%, 77% 97%, 63% 100%, 48% 98%, 32% 100%, 16% 97%, 5% 100%, 0% 96%,
-    2% 72%, 0% 44%, 1% 20%
-  );
+/* Luminous Fantasian title glow */
+.title-luminous {
+  text-shadow:
+    0 0 24px rgba(255, 224, 150, 0.55),
+    0 2px 12px rgba(10, 15, 24, 0.72);
 }
 
-/* Soft grounded elliptical shadows beneath upright cards */
+/* Soft grounded elliptical shadows beneath upright cards (2D fallback) */
 .card-ground-shadow {
   border-radius: 9999px;
   background: radial-gradient(
     ellipse at center,
-    rgba(12, 8, 5, 0.78) 0%,
-    rgba(12, 8, 5, 0.44) 52%,
-    rgba(12, 8, 5, 0) 78%
+    rgba(6, 10, 16, 0.78) 0%,
+    rgba(6, 10, 16, 0.42) 52%,
+    rgba(6, 10, 16, 0) 78%
   );
   filter: blur(2.5px);
 }
 
-/* Responsive depth stagger for enemy slots: back enemies sit slightly higher and smaller */
+/* Responsive depth stagger for enemy slots (2D fallback) */
 .enemy-depth-slot {
   transform-origin: bottom center;
   transform: translateY(var(--mob-y, 0px)) scale(var(--mob-scale, 1));
@@ -125,30 +113,18 @@
   }
 }
 
-/* Subtle pointer-driven battle street parallax */
-.battle-bg-parallax {
-  transform: translate3d(
-      calc(var(--parallax-x, 0) * -10px),
-      calc(var(--parallax-y, 0) * -6px),
-      0
-    )
-    scale(1.05);
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
-}
-
-/* Attack lunge animations (starting and ending upright) */
+/* Attack lunge animations */
 @keyframes heroLunge {
   0% { transform: translateX(0) rotate(0deg) scale(1); }
-  32% { transform: translateX(72px) translateY(-8px) rotate(6deg) scale(1.06); }
-  65% { transform: translateX(14px) rotate(-2deg) scale(1.02); }
+  32% { transform: translateX(72px) translateY(-8px) rotate(4deg) scale(1.06); }
+  65% { transform: translateX(14px) rotate(-1.5deg) scale(1.02); }
   100% { transform: translateX(0) rotate(0deg) scale(1); }
 }
 
 @keyframes enemyLunge {
   0% { transform: translateX(0) rotate(0deg) scale(1); }
-  32% { transform: translateX(-68px) translateY(-6px) rotate(-7deg) scale(1.06); }
-  65% { transform: translateX(-14px) rotate(2deg) scale(1.02); }
+  32% { transform: translateX(-68px) translateY(-6px) rotate(-5deg) scale(1.06); }
+  65% { transform: translateX(-14px) rotate(1.5deg) scale(1.02); }
   100% { transform: translateX(0) rotate(0deg) scale(1); }
 }
 
@@ -179,10 +155,10 @@
 /* Hit shake and flash feedback */
 @keyframes cardHitShake {
   0% { transform: translateX(0) rotate(0deg); filter: brightness(1); }
-  15% { transform: translateX(-10px) rotate(-4deg); filter: brightness(1.6) contrast(1.1); }
-  35% { transform: translateX(9px) rotate(4deg); filter: brightness(1.3); }
-  55% { transform: translateX(-6px) rotate(-2.5deg); filter: brightness(1.1); }
-  75% { transform: translateX(4px) rotate(1.5deg); filter: brightness(1); }
+  15% { transform: translateX(-10px) rotate(-3deg); filter: brightness(1.55) contrast(1.1); }
+  35% { transform: translateX(9px) rotate(3deg); filter: brightness(1.25); }
+  55% { transform: translateX(-6px) rotate(-2deg); filter: brightness(1.1); }
+  75% { transform: translateX(4px) rotate(1deg); filter: brightness(1); }
   100% { transform: translateX(0) rotate(0deg); filter: brightness(1); }
 }
 
@@ -190,10 +166,10 @@
   animation: cardHitShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
 }
 
-/* Knocked-down card tumble anchored at bottom edge */
+/* Knocked-down card tumble anchored at bottom edge (2D fallback) */
 .card-down-state {
   transform-origin: bottom center;
-  transform: perspective(680px) rotateX(48deg) rotateZ(5deg) scale(0.95);
+  transform: perspective(680px) rotateX(48deg) rotateZ(4deg) scale(0.95);
   filter: saturate(0.72) brightness(0.93);
   transition: transform 360ms cubic-bezier(0.2, 0.9, 0.3, 1.2), filter 300ms ease;
 }
@@ -211,10 +187,10 @@
 
 /* Floating damage numbers */
 @keyframes damageFloat {
-  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.55) rotate(-8deg); }
-  18% { opacity: 1; transform: translate(-50%, -18px) scale(1.18) rotate(-4deg); }
-  45% { opacity: 1; transform: translate(-50%, -34px) scale(1) rotate(2deg); }
-  100% { opacity: 0; transform: translate(-50%, -68px) scale(0.9) rotate(4deg); }
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+  18% { opacity: 1; transform: translate(-50%, -18px) scale(1.12); }
+  45% { opacity: 1; transform: translate(-50%, -34px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -68px) scale(0.92); }
 }
 
 .animate-damage-float {
@@ -223,10 +199,10 @@
 
 /* Banner ribbon pop */
 @keyframes ribbonPop {
-  0% { opacity: 0; transform: translate(-50%, -12px) scale(0.6) rotate(-5deg); }
-  20% { opacity: 1; transform: translate(-50%, 0px) scale(1.08) rotate(-2deg); }
-  80% { opacity: 1; transform: translate(-50%, 0px) scale(1) rotate(-2deg); }
-  100% { opacity: 0; transform: translate(-50%, -16px) scale(0.95) rotate(-2deg); }
+  0% { opacity: 0; transform: translate(-50%, -10px) scale(0.72); }
+  20% { opacity: 1; transform: translate(-50%, 0px) scale(1.04); }
+  80% { opacity: 1; transform: translate(-50%, 0px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -14px) scale(0.96); }
 }
 
 .animate-ribbon-pop {
@@ -243,87 +219,15 @@
   animation: dizzyOrbit 3.4s linear infinite;
 }
 
-/* Warm streetlamp ambient flicker */
-@keyframes lampGlow {
-  0%, 100% { opacity: 0.72; }
-  48% { opacity: 0.84; }
-  52% { opacity: 0.68; }
-  75% { opacity: 0.8; }
-}
-
-.animate-lamp-glow {
-  animation: lampGlow 4.5s ease-in-out infinite;
-}
-
-/* Gentle drifting paper dust motes */
-@keyframes moteDrift {
-  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
-  15% { opacity: 0.5; }
-  85% { opacity: 0.4; }
-  100% { transform: translate(28px, -64px) rotate(90deg); opacity: 0; }
-}
-
-.animate-mote {
-  animation: moteDrift 9s ease-in-out infinite;
-}
-
 /* Defeated enemy fade & fall */
 @keyframes cardDefeat {
   0% { opacity: 1; transform: scale(1) rotate(0deg); }
-  40% { opacity: 0.85; transform: scale(0.92) rotate(12deg) translateY(10px); }
-  100% { opacity: 0; transform: scale(0.55) rotate(24deg) translateY(70px); }
+  40% { opacity: 0.85; transform: scale(0.92) rotate(10deg) translateY(10px); }
+  100% { opacity: 0; transform: scale(0.55) rotate(20deg) translateY(70px); }
 }
 
 .animate-card-defeat {
   animation: cardDefeat 480ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-dizzy-orbit,
-  .animate-lamp-glow,
-  .animate-mote {
-    animation: none !important;
-  }
-
-  .battle-bg-parallax {
-    transform: scale(1.02) !important;
-    transition: none !important;
-  }
-}
-
-/* Wooden frame bevel highlights */
-.wood-frame-outer {
-  background:
-    repeating-linear-gradient(
-      92deg,
-      rgba(30, 18, 10, 0.09) 0px,
-      rgba(30, 18, 10, 0.09) 2px,
-      transparent 2px,
-      transparent 9px
-    ),
-    linear-gradient(155deg, #8b6040 0%, #6b452c 45%, #4a2e1d 100%);
-  box-shadow:
-    inset 0 2px 3px rgba(255, 224, 182, 0.25),
-    inset 0 -3px 6px rgba(20, 10, 4, 0.55),
-    0 24px 60px rgba(0, 0, 0, 0.65);
-}
-
-.wood-inner-shadow {
-  box-shadow:
-    inset 0 18px 28px rgba(18, 11, 7, 0.58),
-    inset 0 -14px 22px rgba(18, 11, 7, 0.45),
-    inset 18px 0 26px rgba(18, 11, 7, 0.52),
-    inset -18px 0 26px rgba(18, 11, 7, 0.52);
-}
-
-/* Enemy card gentle lavender cardstock */
-.card-paper-enemy {
-  background: linear-gradient(165deg, #f3edf3 0%, #e7dce8 65%, #d6c5d8 100%);
-}
-
-/* Hero card warm cream cardstock */
-.card-paper-hero {
-  background: linear-gradient(165deg, #fbf4e4 0%, #f1e3c6 62%, #e2cfa9 100%);
 }
 
 /* Subtle screen shake on heavy impact / All-Out Attack */
@@ -337,4 +241,19 @@
 
 .animate-diorama-shake {
   animation: dioramaShake 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* Sleek tactical card surface gradients for 2D fallback */
+.card-tac-hero {
+  background: linear-gradient(165deg, #f8fafc 0%, #eaf0f6 65%, #d9e3ee 100%);
+}
+
+.card-tac-enemy {
+  background: linear-gradient(165deg, #1b2432 0%, #131b26 65%, #0c121a 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-dizzy-orbit {
+    animation: none !important;
+  }
 }

@@ -36,7 +36,13 @@ import {
 } from '../game/types';
 import { ArtifactBar } from './ArtifactBar';
 import { ElementIcon, HeroPortrait } from './CardArt';
-import { EnemyCombatCard, HeroCombatCard } from './CombatCard';
+import {
+  EnemyCombatCard,
+  EnemyStageHudOverlay,
+  HeroCombatCard,
+  HeroStageHudOverlay,
+} from './CombatCard';
+import { useDioramaStage } from './ShadowboxDiorama';
 import { StatusTooltipCard } from './StatusBadge';
 
 interface BattleScreenProps {
@@ -140,6 +146,14 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
   );
 
   const oneMoreActive = freeActionsLeft > 0;
+  const {
+    setStageContent,
+    resetStageContent,
+    subscribeAnchors,
+    webglUnavailable,
+  } = useDioramaStage();
+  const heroHudSlotRef = useRef<HTMLDivElement>(null);
+  const enemyHudSlotRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Sync live battle snapshot only while phase is PLAYER,
   // so quitting or refreshing during the enemy turn resumes just before End Turn.
@@ -1458,6 +1472,92 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
     phase,
   ]);
 
+  const handleSelectEnemy = useCallback(
+    (uid: string) => {
+      if (isPaused || phase !== 'PLAYER') return;
+      sfx.cardClick();
+      setSelectedEnemyUid(uid);
+    },
+    [isPaused, phase]
+  );
+
+  // Sync Battle Hero & Enemy tarot cards into the 3D Paper Mario diorama
+  useEffect(() => {
+    setStageContent({
+      mode: 'BATTLE',
+      hero: {
+        hero,
+        oneMoreActive,
+        lungeKey: heroLungeKey,
+        hitKey: heroHitKey,
+        guardKey: heroGuardKey,
+        lastAnim: heroLastAnim,
+      },
+      enemies: enemies.map((e) => ({
+        enemy: e,
+        selected: e.uid === selectedEnemyUid,
+      })),
+      canTarget: !isPaused && phase === 'PLAYER',
+      onSelectEnemy: handleSelectEnemy,
+    });
+  }, [
+    enemies,
+    handleSelectEnemy,
+    hero,
+    heroGuardKey,
+    heroHitKey,
+    heroLastAnim,
+    heroLungeKey,
+    isPaused,
+    oneMoreActive,
+    phase,
+    selectedEnemyUid,
+    setStageContent,
+  ]);
+
+  useEffect(() => {
+    return () => {
+      resetStageContent();
+    };
+  }, [resetStageContent]);
+
+  // Position crisp DOM HUD overlays over the hovering 3D cards at 60fps without React re-renders
+  useEffect(() => {
+    if (webglUnavailable) return undefined;
+
+    return subscribeAnchors((snap) => {
+      const topClearance = snap.stageWidth < 640 ? 112 : 92;
+      const bottomDeckReserve = snap.stageWidth < 640 ? 176 : 150;
+
+      const applyAnchor = (
+        el: HTMLDivElement | null | undefined,
+        anchor: (typeof snap.hero) | undefined
+      ) => {
+        if (!el) return;
+        if (!anchor || !anchor.visible) {
+          el.style.opacity = '0';
+          el.style.pointerEvents = 'none';
+          return;
+        }
+        el.style.opacity = '1';
+        const left = anchor.x - anchor.widthPx * 0.5;
+        const maxTop = Math.max(
+          topClearance,
+          snap.stageHeight - bottomDeckReserve - anchor.heightPx
+        );
+        const top = Math.max(topClearance, Math.min(maxTop, anchor.topY));
+        el.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
+        el.style.width = `${anchor.widthPx.toFixed(1)}px`;
+        el.style.height = `${anchor.heightPx.toFixed(1)}px`;
+      };
+
+      applyAnchor(heroHudSlotRef.current, snap.hero);
+      Object.entries(snap.enemies).forEach(([uid, anchor]) => {
+        applyAnchor(enemyHudSlotRefs.current[uid], anchor);
+      });
+    });
+  }, [subscribeAnchors, webglUnavailable]);
+
   // Build compact column-based mini route strip matching the reference bottom parchment
   const routeSteps = useMemo(() => {
     const activeNode = mapNodes.find((n) => n.id === currentNodeId);
@@ -1538,19 +1638,19 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       {/* Top Perimeter HUD */}
       <div className="relative z-30 flex flex-col gap-1 min-w-0">
         <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-1.5 sm:gap-2">
-          {/* Top-left compact hero plaque */}
-          <div className="paper-shadow-md flex items-center gap-2 sm:gap-2.5 border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-2 py-1 sm:px-2.5 sm:py-1.5 shrink-0">
-            <div className="h-8 w-8 sm:h-11 sm:w-11 overflow-hidden rounded-[3px] border-2 border-[#2a1f18] bg-[#efe3ca] shrink-0">
+          {/* Top-left compact obsidian Hero plaque */}
+          <div className="tac-panel-dark flex items-center gap-2 sm:gap-2.5 rounded-[4px] border border-[#38bdf8]/40 px-2 py-1 sm:px-2.5 sm:py-1.5 shrink-0">
+            <div className="h-8 w-8 sm:h-11 sm:w-11 overflow-hidden rounded-[3px] border border-[#38bdf8]/50 bg-[#e6ecf2] shrink-0">
               <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
             </div>
             <div className="leading-tight">
-              <div className="flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#2a1f18] font-mono tabular-nums">
-                <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#c94e42] text-[#2a1f18]" />
+              <div className="flex items-center gap-1 text-[11px] sm:text-xs font-extrabold text-[#f4f7fa] font-mono tabular-nums">
+                <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#dc3545] text-[#dc3545]" />
                 <span>
                   {heroHp}/{maxHp}
                 </span>
               </div>
-              <div className="mt-0.5 text-[10px] sm:text-[11px] font-bold text-[#2c5e78] font-mono tabular-nums">
+              <div className="mt-0.5 text-[10px] sm:text-[11px] font-bold text-[#38bdf8] font-mono tabular-nums">
                 EP {energy}/{turnMaxEnergy}
                 {freeActionsLeft > 1
                   ? ` · FREE ×${freeActionsLeft}`
@@ -1564,15 +1664,23 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           {/* Reserved mobile slot so Pause + Mute never overlap the stage banner */}
           <div className="h-9 w-[82px] shrink-0 sm:hidden" aria-hidden="true" />
 
-          {/* Top-center angled kraft-paper stage banner (full second line on phones, centered on desktop) */}
-          <div className="paper-shadow-md order-3 sm:order-none w-full sm:w-auto border-[2.5px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-7 py-1 sm:py-1.5 text-center">
-            <div className="font-display text-xs sm:text-lg font-extrabold tracking-tight text-[#2a1f18] leading-tight truncate sm:whitespace-nowrap">
+          {/* Top-center sleek obsidian telemetry header */}
+          <div className="tac-panel-dark relative order-3 sm:order-none w-full sm:w-auto rounded-[4px] border border-[#263547] px-3 sm:px-7 py-1 sm:py-1.5 text-center">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 border-t-2 border-l-2 border-[#38bdf8]"
+            />
+            <div className="font-display text-xs sm:text-lg font-extrabold tracking-tight text-[#f4f7fa] leading-tight truncate sm:whitespace-nowrap">
               {stageLabel} · {areaName} · {roomTitle}
             </div>
             <div className="mt-0.5 flex items-center justify-center gap-2.5 sm:gap-3 text-[10px] sm:text-[11px] font-bold tracking-wide font-mono tabular-nums">
               <span
                 className={
-                  phase === 'ENEMY' ? 'text-[#9c2d17]' : 'text-[#2c5e78]'
+                  phase === 'ENEMY'
+                    ? 'text-[#f87171]'
+                    : oneMoreActive
+                    ? 'text-[#f4b942]'
+                    : 'text-[#38bdf8]'
                 }
               >
                 {phase === 'ENEMY'
@@ -1583,23 +1691,23 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                   ? 'ONE MORE!'
                   : `TURN ${turn}`}
               </span>
-              <span aria-hidden="true" className="text-[#a89578]">|</span>
-              <span className="inline-flex items-center gap-1 text-[#825b19]">
-                <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#e5b95c]" />
+              <span aria-hidden="true" className="text-[#4b5c6e]">|</span>
+              <span className="inline-flex items-center gap-1 text-[#f4b942]">
+                <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 {gold}g
               </span>
-              <span aria-hidden="true" className="sm:hidden text-[#a89578]">|</span>
-              <span className="sm:hidden inline-flex items-center gap-1 text-[#4a392d]">
-                <Sparkles className="h-3 w-3 text-[#a8741e]" />
+              <span aria-hidden="true" className="sm:hidden text-[#4b5c6e]">|</span>
+              <span className="sm:hidden inline-flex items-center gap-1 text-[#dce5ef]">
+                <Sparkles className="h-3 w-3 text-[#f4b942]" />
                 {stickers.length}
               </span>
             </div>
           </div>
 
           {/* Top-right stickers counter (keeps spacing balanced with Pause & Mute buttons) */}
-          <div className="paper-shadow-sm hidden sm:flex items-center gap-1.5 border-2 border-[#2a1f18] bg-[#efe3c8] px-2.5 py-1.5 text-[11px] font-bold text-[#4a392d] mr-24">
-            <Sparkles className="h-3.5 w-3.5 text-[#a8741e]" />
-            <span className="font-mono tabular-nums">{stickers.length}</span>
+          <div className="tac-panel-dark hidden sm:flex items-center gap-1.5 rounded-[4px] border border-[#263547] px-2.5 py-1.5 text-[11px] font-bold text-[#dce5ef] mr-24">
+            <Sparkles className="h-3.5 w-3.5 text-[#f4b942]" />
+            <span className="font-mono tabular-nums text-[#f4f7fa]">{stickers.length}</span>
             <span>Stickers</span>
           </div>
         </div>
@@ -1615,13 +1723,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
       {/* Center Stage Banner Flash */}
       {bannerText && (
         <div className="pointer-events-none fixed left-1/2 top-[22%] z-50 animate-ribbon-pop">
-          <div className="paper-shadow-lg border-[3px] border-[#2a1f18] bg-[#f4cb58] px-5 sm:px-7 py-1.5 sm:py-2 font-display text-lg sm:text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-2 whitespace-nowrap">
+          <div className="tac-shadow-lg rounded-[4px] border-2 border-[#f4b942] bg-[#0f1722]/95 px-5 sm:px-8 py-1.5 sm:py-2 font-display text-lg sm:text-2xl font-extrabold tracking-wider text-[#f4b942] whitespace-nowrap">
             {bannerText}
           </div>
         </div>
       )}
 
-      {/* Main Battle Field: Enemies 2x2 grid above Hero on phones; Hero left, 1-row Enemies right on desktop, grounded above action deck */}
+      {/* Main Battle Field: 3D Floating Cards (projected HUD overlays) or 2D fallback */}
       <div
         onClick={() => {
           if (inspectedStatus?.pinned) setInspectedStatus(null);
@@ -1630,9 +1738,10 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           enemies.length >= 4 ? 'gap-1' : 'gap-1.5'
         }`}
       >
-        {/* Floating Status Inspector Tooltip (safe on 360px phones and desktop) */}
+        {/* Floating Status Inspector Tooltip */}
         {liveInspectedStatus && (
           <div
+            data-hud-interactive="true"
             onClick={(e) => e.stopPropagation()}
             className="pointer-events-none absolute left-1/2 top-1 z-40 -translate-x-1/2"
           >
@@ -1646,61 +1755,115 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           </div>
         )}
 
-        {/* Player Hero Card (bottom on mobile, grounded left on desktop) */}
-        <div className="flex shrink-0 items-end justify-center">
-          <HeroCombatCard
-            hero={hero}
-            hp={heroHp}
-            maxHp={maxHp}
-            block={heroBlock}
-            retaliate={heroRetaliate}
-            burnRetaliate={heroBurnRetaliate}
-            energy={energy}
-            maxEnergy={turnMaxEnergy}
-            lungeKey={heroLungeKey}
-            hitKey={heroHitKey}
-            guardKey={heroGuardKey}
-            lastAnim={heroLastAnim}
-            oneMoreActive={oneMoreActive}
-            compactMobile={enemies.length >= 4}
-            popups={popups.filter((p) => p.targetId === 'hero')}
-          />
-        </div>
+        {webglUnavailable && (
+          <>
+            {/* 2D Fallback Player Hero Card */}
+            <div className="flex shrink-0 items-end justify-center">
+              <HeroCombatCard
+                hero={hero}
+                hp={heroHp}
+                maxHp={maxHp}
+                block={heroBlock}
+                retaliate={heroRetaliate}
+                burnRetaliate={heroBurnRetaliate}
+                energy={energy}
+                maxEnergy={turnMaxEnergy}
+                lungeKey={heroLungeKey}
+                hitKey={heroHitKey}
+                guardKey={heroGuardKey}
+                lastAnim={heroLastAnim}
+                oneMoreActive={oneMoreActive}
+                compactMobile={enemies.length >= 4}
+                popups={popups.filter((p) => p.targetId === 'hero')}
+              />
+            </div>
 
-        {/* Up to 4 Shadow Monster Cards (2x2 grid above hero on phones, 1 row on desktop) */}
-        <div
-          className={`grid items-end justify-items-center gap-x-2.5 sm:flex sm:w-auto sm:flex-nowrap sm:items-end sm:justify-end sm:gap-2 md:gap-3 lg:gap-5 ${
-            enemies.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'
-          } ${enemies.length >= 4 ? 'gap-y-0.5 pt-2 sm:pt-0' : 'gap-y-1'}`}
-        >
-          {enemies.map((enemy, idx) => (
-            <EnemyCombatCard
-              key={enemy.uid}
-              enemy={enemy}
-              index={idx}
-              totalEnemies={enemies.length}
-              selected={enemy.uid === selectedEnemyUid}
-              canTarget={!isPaused && phase === 'PLAYER'}
-              inspectedStatus={liveInspectedStatus}
-              onInspectStatus={handleInspectStatus}
-              onLeaveStatus={handleLeaveStatus}
-              className={
-                enemies.length === 3 && idx === 2
-                  ? 'col-span-2 justify-self-center sm:col-span-1'
-                  : ''
-              }
-              onSelect={() => {
-                if (isPaused || phase !== 'PLAYER') return;
-                sfx.cardClick();
-                setSelectedEnemyUid(enemy.uid);
-              }}
-              popups={popups.filter((p) => p.targetId === enemy.uid)}
-            />
-          ))}
-        </div>
+            {/* 2D Fallback Up to 4 Shadow Monster Cards */}
+            <div
+              className={`grid items-end justify-items-center gap-x-2.5 sm:flex sm:w-auto sm:flex-nowrap sm:items-end sm:justify-end sm:gap-2 md:gap-3 lg:gap-5 ${
+                enemies.length <= 1 ? 'grid-cols-1' : 'grid-cols-2'
+              } ${enemies.length >= 4 ? 'gap-y-0.5 pt-2 sm:pt-0' : 'gap-y-1'}`}
+            >
+              {enemies.map((enemy, idx) => (
+                <EnemyCombatCard
+                  key={enemy.uid}
+                  enemy={enemy}
+                  index={idx}
+                  totalEnemies={enemies.length}
+                  selected={enemy.uid === selectedEnemyUid}
+                  canTarget={!isPaused && phase === 'PLAYER'}
+                  inspectedStatus={liveInspectedStatus}
+                  onInspectStatus={handleInspectStatus}
+                  onLeaveStatus={handleLeaveStatus}
+                  className={
+                    enemies.length === 3 && idx === 2
+                      ? 'col-span-2 justify-self-center sm:col-span-1'
+                      : ''
+                  }
+                  onSelect={() => handleSelectEnemy(enemy.uid)}
+                  popups={popups.filter((p) => p.targetId === enemy.uid)}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Bottom Action Deck + Torn Parchment Stage Strip */}
+      {/* Projected DOM HUD overlays anchored to the 3D Hero & Enemy cards */}
+      {!webglUnavailable && (
+        <div
+          onClick={() => {
+            if (inspectedStatus?.pinned) setInspectedStatus(null);
+          }}
+          className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
+        >
+          <div
+            ref={heroHudSlotRef}
+            className="pointer-events-none absolute left-0 top-0"
+            style={{ opacity: 0, zIndex: 14 }}
+          >
+            <HeroStageHudOverlay
+              hp={heroHp}
+              maxHp={maxHp}
+              block={heroBlock}
+              retaliate={heroRetaliate}
+              burnRetaliate={heroBurnRetaliate}
+              energy={energy}
+              maxEnergy={turnMaxEnergy}
+              oneMoreActive={oneMoreActive}
+              popups={popups.filter((p) => p.targetId === 'hero')}
+            />
+          </div>
+
+          {enemies.map((enemy) => {
+            const isSelected = enemy.uid === selectedEnemyUid;
+            return (
+              <div
+                key={enemy.uid}
+                ref={(el) => {
+                  enemyHudSlotRefs.current[enemy.uid] = el;
+                }}
+                className="pointer-events-none absolute left-0 top-0"
+                style={{ opacity: 0, zIndex: isSelected ? 24 : 15 }}
+              >
+                <EnemyStageHudOverlay
+                  enemy={enemy}
+                  totalEnemies={enemies.length}
+                  selected={isSelected}
+                  canTarget={!isPaused && phase === 'PLAYER'}
+                  onSelect={() => handleSelectEnemy(enemy.uid)}
+                  inspectedStatus={liveInspectedStatus}
+                  onInspectStatus={handleInspectStatus}
+                  onLeaveStatus={handleLeaveStatus}
+                  popups={popups.filter((p) => p.targetId === enemy.uid)}
+                />
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Bottom Action Deck + Sleek Route Progress Strip */}
       <div className="relative z-30 flex flex-col items-center gap-1.5 sm:gap-2 w-full">
         {/* Contextual ALL-OUT ATTACK button when every living enemy is DOWN! */}
         {allLivingDowned && !allOutUsedThisTurn && phase === 'PLAYER' && (
@@ -1708,14 +1871,14 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             type="button"
             disabled={isPaused}
             onClick={handleAllOutAttack}
-            className="cutout-btn mb-0.5 sm:mb-1 min-h-[44px] inline-flex items-center justify-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-5 sm:px-7 py-1.5 sm:py-2 font-display text-sm sm:text-lg font-extrabold tracking-wide text-[#7c1d15] -rotate-1 cursor-pointer animate-bounce disabled:opacity-45 disabled:cursor-not-allowed"
+            className="tac-btn mb-0.5 sm:mb-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-[4px] border-2 border-[#0f1722] bg-[#f4b942] hover:bg-[#f7c85c] px-5 sm:px-7 py-1.5 sm:py-2 font-display text-sm sm:text-lg font-extrabold tracking-wide text-[#0f1722] ring-2 ring-[#f4b942]/50 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
-            <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 fill-[#d94d26] text-[#2a1f18]" />
+            <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 fill-[#dc3545] text-[#0f1722]" />
             <span>ALL-OUT ATTACK! (Key A)</span>
           </button>
         )}
 
-        {/* Stylized Angled Paper-Cutout Action Buttons (3x2 grid on phones >= 44px tall; single row on desktop) */}
+        {/* Crisp Flat Tactical Action Cards (3x2 grid on phones; single row on desktop) */}
         <div className="grid w-full grid-cols-6 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-stretch sm:justify-center sm:gap-2.5">
           {activeSkills.map((ab, idx) => {
             const meta = ELEMENT_META[ab.element];
@@ -1741,8 +1904,6 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             const hitsWeakness = isAoeAbility
               ? livingEnemies.some(checkWeak)
               : Boolean(targetEnemy && checkWeak(targetEnemy));
-            const tilt =
-              idx === 0 ? 'sm:-rotate-1' : idx === 1 ? 'sm:rotate-[0.6deg]' : 'sm:-rotate-[0.5deg]';
 
             return (
               <button
@@ -1751,36 +1912,49 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 disabled={!affordable}
                 onClick={() => handleUseAbility(ab)}
                 title={ab.description}
-                className={`cutout-btn relative col-span-2 flex min-h-[52px] sm:min-w-[144px] flex-col items-center justify-between border-[2.5px] px-1.5 sm:px-3 py-1.5 sm:py-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${tilt} ${
+                className={`tac-btn relative col-span-2 flex min-h-[54px] sm:min-w-[148px] flex-col items-center justify-between rounded-[4px] border px-1.5 sm:px-3 pt-2 pb-1.5 sm:pb-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8] ${
                   hitsWeakness && affordable
-                    ? 'border-[#b83b32] bg-[#fae3a8] ring-2 ring-[#f4cb58]'
-                    : 'border-[#2a1f18] bg-[#f4ebd6]'
+                    ? 'tac-panel-light border-[#f4b942] ring-2 ring-[#f4b942]/80 text-[#0f1722]'
+                    : 'tac-panel-light border-[#c5d1de] hover:border-[#38bdf8] text-[#0f1722]'
                 }`}
               >
+                {/* Top Elemental Accent Strip */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 left-0 right-0 h-[3px] rounded-t-[3px]"
+                  style={{ backgroundColor: meta.bg }}
+                />
+
                 {/* Weak match callout */}
                 {hitsWeakness && affordable && (
-                  <span className="absolute -top-2 left-1/2 -translate-x-1/2 border border-[#2a1f18] bg-[#b83b32] px-1.5 py-[1px] text-[8px] sm:text-[9px] font-extrabold tracking-wider text-[#fff4e0] whitespace-nowrap">
+                  <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 rounded-[2px] border border-[#0f1722] bg-[#dc3545] px-1.5 py-[1px] font-mono text-[8px] sm:text-[9px] font-extrabold tracking-wider text-[#f8fafc] whitespace-nowrap">
                     WEAK!
                   </span>
                 )}
 
-                <div className="flex w-full items-center justify-between gap-1 text-[9px] sm:text-[10px] font-mono font-bold text-[#6e5847]">
+                <div className="flex w-full items-center justify-between gap-1 text-[9px] sm:text-[10px] font-mono font-bold text-[#4b5c6e]">
                   <span>[{idx + 1}]</span>
-                  <span className={oneMoreActive ? 'text-[#9c2d17]' : 'text-[#2c5e78]'}>
+                  <span
+                    className={`rounded-[2px] px-1 py-0.25 ${
+                      oneMoreActive
+                        ? 'bg-[#f4b942] text-[#0f1722]'
+                        : 'bg-[#0f1722] text-[#38bdf8]'
+                    }`}
+                  >
                     {cost === 0 ? 'FREE' : `${cost} EP`}
                   </span>
                 </div>
 
                 <div className="mt-0.5 flex items-center gap-1 sm:gap-1.5 max-w-full">
                   <span
-                    className="inline-flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[3px] border border-[#2a1f18]"
+                    className="inline-flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[3px] border border-[#0f1722]/30"
                     style={{ backgroundColor: meta.bg, color: meta.color }}
                   >
                     <ElementIcon element={ab.element} className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   </span>
                   {meta2 && ab.secondaryElement && (
                     <span
-                      className="inline-flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[3px] border border-[#2a1f18] -ml-1"
+                      className="inline-flex h-5 w-5 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-[3px] border border-[#0f1722]/30 -ml-1"
                       style={{ backgroundColor: meta2.bg, color: meta2.color }}
                     >
                       <ElementIcon
@@ -1789,12 +1963,12 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                       />
                     </span>
                   )}
-                  <span className="font-display text-[11px] sm:text-sm font-extrabold text-[#2a1f18] truncate sm:whitespace-nowrap">
+                  <span className="font-display text-[11px] sm:text-sm font-extrabold text-[#0f1722] truncate sm:whitespace-nowrap">
                     {ab.name}
                   </span>
                 </div>
 
-                <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#523f31] whitespace-nowrap truncate max-w-full">
+                <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#4b5c6e] whitespace-nowrap truncate max-w-full">
                   {dmg} {meta2 ? `${meta.label}/${meta2.label}` : meta.label}
                   {forceFirstAttackAoe && !ab.aoe
                     ? ' · All (1st)'
@@ -1838,23 +2012,27 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             type="button"
             disabled={!canGuard}
             onClick={handleGuard}
-            className="cutout-btn relative col-span-3 flex min-h-[48px] sm:min-w-[122px] flex-col items-center justify-between border-[2.5px] border-[#2a1f18] bg-[#e2e9e2] px-2 sm:px-3 py-1.5 sm:py-2 text-center sm:rotate-[0.8deg] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+            className="tac-btn tac-panel-dark relative col-span-3 flex min-h-[50px] sm:min-w-[126px] flex-col items-center justify-between rounded-[4px] border border-[#10b981]/50 hover:border-[#34d399] px-2 sm:px-3 pt-2 pb-1.5 sm:pb-2 text-center text-[#f4f7fa] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
           >
-            <div className="flex w-full items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold text-[#4a5d4e]">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-0 right-0 h-[3px] rounded-t-[3px] bg-[#10b981]"
+            />
+            <div className="flex w-full items-center justify-between text-[9px] sm:text-[10px] font-mono font-bold text-[#9bb0c4]">
               <span>[4]</span>
-              <span className={guardCost === 0 ? 'text-[#9c2d17]' : 'text-[#2c5e78]'}>
+              <span className={guardCost === 0 ? 'text-[#f4b942]' : 'text-[#38bdf8]'}>
                 {firstGuardIsFree ? '0 EP (1st)' : guardCost === 0 ? 'FREE' : '1 EP'}
               </span>
             </div>
             <div className="mt-0.5 flex items-center gap-1.5">
-              <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-[3px] border border-[#2a1f18] bg-[#cddccf] text-[#2e5438]">
+              <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-[3px] bg-[#10b981]/20 border border-[#10b981]/50 text-[#34d399]">
                 <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               </span>
-              <span className="font-display text-xs sm:text-sm font-extrabold text-[#2a1f18] whitespace-nowrap">
+              <span className="font-display text-xs sm:text-sm font-extrabold text-[#f4f7fa] whitespace-nowrap">
                 Guard
               </span>
             </div>
-            <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#3f5243] whitespace-nowrap">
+            <div className="mt-0.5 text-[9px] sm:text-[10px] font-bold text-[#34d399] whitespace-nowrap">
               +{hero.guardBlock + mods.guardBlock} Block
             </div>
           </button>
@@ -1864,13 +2042,13 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
             type="button"
             disabled={isPaused || phase !== 'PLAYER'}
             onClick={handleEndTurn}
-            className={`cutout-btn relative col-span-3 flex min-h-[48px] sm:min-w-[116px] flex-col items-center justify-center border-[2.5px] px-2 sm:px-3 py-1.5 sm:py-2 text-center sm:-rotate-1 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${
+            className={`tac-btn relative col-span-3 flex min-h-[50px] sm:min-w-[120px] flex-col items-center justify-center rounded-[4px] border px-2 sm:px-3 py-1.5 sm:py-2 text-center cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8] ${
               outOfEnergyAndActions
-                ? 'border-[#2a1f18] bg-[#c96244] text-[#fff6e5] ring-2 ring-[#f4cb58]'
-                : 'border-[#2a1f18] bg-[#d9cbb2] text-[#2a1f18]'
+                ? 'border-[#0f1722] bg-[#f4b942] hover:bg-[#f7c85c] text-[#0f1722] ring-2 ring-[#f4b942]/75'
+                : 'tac-panel-dark border-[#263547] hover:border-[#38bdf8] text-[#f4f7fa]'
             }`}
           >
-            <span className="text-[9px] sm:text-[10px] font-mono font-bold opacity-80">[E]</span>
+            <span className="text-[9px] sm:text-[10px] font-mono font-bold opacity-75">[E]</span>
             <div className="flex items-center gap-1 font-display text-xs sm:text-sm font-extrabold whitespace-nowrap">
               <CornerDownLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>End Turn</span>
@@ -1878,17 +2056,17 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
           </button>
         </div>
 
-        {/* Torn-Parchment Mini Route Strip */}
-        <div className="parchment-torn hidden sm:flex items-center gap-2 sm:gap-4 bg-[#efe3c8] px-6 py-1.5 paper-shadow-sm">
+        {/* Sleek Obsidian Horizontal Route Progress Strip */}
+        <div className="tac-panel-dark hidden sm:flex items-center gap-2 sm:gap-3.5 rounded-[4px] px-5 py-1.5">
           {routeSteps.map((step, i) => (
             <React.Fragment key={step.col}>
               <div
-                className={`flex items-center gap-1 text-[10px] font-extrabold tracking-wide whitespace-nowrap ${
+                className={`flex items-center gap-1 font-mono text-[10px] font-bold tracking-wide whitespace-nowrap ${
                   step.isCurrent
-                    ? 'text-[#a8382c]'
+                    ? 'text-[#38bdf8]'
                     : step.cleared
-                    ? 'text-[#496b50]'
-                    : 'text-[#6e5a4a]'
+                    ? 'text-[#34d399]'
+                    : 'text-[#64748b]'
                 }`}
               >
                 {step.type === 'SHOP' ? (
@@ -1903,9 +2081,7 @@ export const BattleScreen: React.FC<BattleScreenProps> = ({
                 <span>{step.isCurrent ? `${step.label} (Now)` : step.label}</span>
               </div>
               {i < routeSteps.length - 1 && (
-                <span aria-hidden="true" className="text-[10px] text-[#9e896b]">
-                  ----
-                </span>
+                <span aria-hidden="true" className="h-px w-4 bg-[#263547]" />
               )}
             </React.Fragment>
           ))}

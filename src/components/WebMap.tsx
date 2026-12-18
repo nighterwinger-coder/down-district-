@@ -43,9 +43,8 @@ interface WebMapProps {
 const MAP_THEME_STYLE: Record<
   AreaTheme,
   {
-    parchmentBg: string;
-    tapeBg: string;
-    tapeBorder: string;
+    boardBg: string;
+    borderAccent: string;
     gridLine: string;
     pathTaken: string;
     pathNext: string;
@@ -54,47 +53,44 @@ const MAP_THEME_STYLE: Record<
   }
 > = {
   CITY_STREET: {
-    parchmentBg: '#efe4cb',
-    tapeBg: 'rgba(217, 199, 160, 0.85)',
-    tapeBorder: '#b09a72',
-    gridLine: '#8c7658',
-    pathTaken: '#496b50',
-    pathNext: '#b8502e',
-    pathIdle: '#857054',
-    labelText: '#3c2f25',
+    boardBg: '#0e151f',
+    borderAccent: 'rgba(244, 185, 66, 0.35)',
+    gridLine: '#38bdf8',
+    pathTaken: '#34d399',
+    pathNext: '#38bdf8',
+    pathIdle: '#334155',
+    labelText: '#dce5ef',
   },
   CANAL_DOCKS: {
-    parchmentBg: '#dfe7e6',
-    tapeBg: 'rgba(176, 196, 198, 0.88)',
-    tapeBorder: '#6f878a',
-    gridLine: '#4c6d75',
-    pathTaken: '#2f5b69',
-    pathNext: '#b84a32',
-    pathIdle: '#617a80',
-    labelText: '#22353d',
+    boardBg: '#0c1622',
+    borderAccent: 'rgba(56, 189, 248, 0.42)',
+    gridLine: '#38bdf8',
+    pathTaken: '#34d399',
+    pathNext: '#38bdf8',
+    pathIdle: '#2c4154',
+    labelText: '#dce5ef',
   },
   ROOFTOP_GARDENS: {
-    parchmentBg: '#e9f0df',
-    tapeBg: 'rgba(202, 212, 174, 0.88)',
-    tapeBorder: '#829463',
-    gridLine: '#5c7848',
-    pathTaken: '#4b6e40',
-    pathNext: '#9c5634',
-    pathIdle: '#71855b',
-    labelText: '#293822',
+    boardBg: '#0e181d',
+    borderAccent: 'rgba(52, 211, 153, 0.38)',
+    gridLine: '#34d399',
+    pathTaken: '#34d399',
+    pathNext: '#f4b942',
+    pathIdle: '#2f453e',
+    labelText: '#dce5ef',
   },
 };
 
 const NODE_STYLE: Record<
   NodeType,
-  { bg: string; iconColor: string; label: string }
+  { bg: string; border: string; iconColor: string; label: string }
 > = {
-  START: { bg: '#d9cbb2', iconColor: '#2a1f18', label: 'Start' },
-  BATTLE: { bg: '#f2e4ca', iconColor: '#8c3329', label: 'Battle' },
-  ELITE: { bg: '#e3cfe6', iconColor: '#5c2d6e', label: 'Elite' },
-  SHOP: { bg: '#dce6d5', iconColor: '#2e5938', label: 'Rest / Shop' },
-  EVENT: { bg: '#f5dfc0', iconColor: '#8f4716', label: 'Event' },
-  BOSS: { bg: '#f2cb68', iconColor: '#691b14', label: 'Boss' },
+  START: { bg: '#16212e', border: '#64748b', iconColor: '#f4f7fa', label: 'Start' },
+  BATTLE: { bg: '#1e1b26', border: '#dc3545', iconColor: '#f87171', label: 'Battle' },
+  ELITE: { bg: '#221830', border: '#a855f7', iconColor: '#e9d5ff', label: 'Elite' },
+  SHOP: { bg: '#112520', border: '#10b981', iconColor: '#34d399', label: 'Rest / Shop' },
+  EVENT: { bg: '#261e14', border: '#f4b942', iconColor: '#f4b942', label: 'Event' },
+  BOSS: { bg: '#f4b942', border: '#f8fafc', iconColor: '#0f1722', label: 'Boss' },
 };
 
 const COL_X_PERCENT = [7, 24, 42, 60, 77, 92];
@@ -166,26 +162,26 @@ export const WebMap: React.FC<WebMapProps> = ({
     <div className="flex h-full w-full flex-col justify-between gap-2.5 sm:gap-3 px-2.5 py-2 sm:px-7 sm:py-5">
       {/* Top Status Plaque */}
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        {/* Compact Hero card badge */}
-        <div className="paper-shadow-md flex items-center gap-2 sm:gap-3 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-2 sm:px-3 py-1 sm:py-1.5">
-          <div className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 overflow-hidden rounded-[3px] border-2 border-[#2a1f18]">
+        {/* Compact Obsidian Hero Status */}
+        <div className="tac-panel-dark flex items-center gap-2 sm:gap-3 rounded-[4px] border border-[#38bdf8]/40 px-2 sm:px-3 py-1 sm:py-1.5">
+          <div className="h-8 w-8 sm:h-10 sm:w-10 shrink-0 overflow-hidden rounded-[3px] border border-[#38bdf8]/50 bg-[#e6ecf2]">
             <HeroPortrait heroId={hero.id} className="h-full w-full object-cover" />
           </div>
           <div>
-            <div className="font-display text-xs sm:text-sm font-extrabold leading-tight text-[#2a1f18]">
+            <div className="font-display text-xs sm:text-sm font-extrabold leading-tight text-[#f4f7fa]">
               {hero.name}
             </div>
-            <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs font-bold font-mono tabular-nums text-[#2a1f18]">
-              <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[#8f2d24]">
-                <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#c94e42]" />
+            <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs font-bold font-mono tabular-nums text-[#dce5ef]">
+              <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[#f87171]">
+                <Heart className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#dc3545] text-[#dc3545]" />
                 {hp}/{maxHp}
               </span>
-              <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[#2c5e78]">
-                <Zap className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#4f8eb0]" />
+              <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[#38bdf8]">
+                <Zap className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#38bdf8]" />
                 {hero.maxEnergy}
               </span>
-              <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[#8a601b]">
-                <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-[#e5b95c]" />
+              <span className="inline-flex items-center gap-0.5 sm:gap-1 text-[#f4b942]">
+                <Coins className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 {gold}g
               </span>
             </div>
@@ -195,68 +191,69 @@ export const WebMap: React.FC<WebMapProps> = ({
         {/* Reserved top-right slot for floating Pause & Mute buttons on small phones */}
         <div aria-hidden="true" className="h-9 w-[82px] shrink-0 sm:hidden" />
 
-        {/* Map Title Banner */}
-        <div className="paper-shadow-md order-3 w-full sm:order-none sm:w-auto sm:mr-[92px] lg:mr-0 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-3 sm:px-5 py-1.5 sm:py-2 text-center">
-          <div className="font-display text-base sm:text-xl font-extrabold text-[#2a1f18] leading-none">
+        {/* Map Title Header */}
+        <div className="tac-panel-dark relative order-3 w-full sm:order-none sm:w-auto sm:mr-[92px] lg:mr-0 rounded-[4px] border border-[#263547] px-3 sm:px-5 py-1.5 sm:py-2 text-center">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 h-2.5 w-2.5 border-t-2 border-l-2 border-[#38bdf8]"
+          />
+          <div className="font-display text-base sm:text-xl font-extrabold text-[#f4f7fa] leading-none">
             {headingLabel}
           </div>
-          <div className="mt-0.5 text-[10px] sm:text-[11px] font-medium text-[#594638]">
+          <div className="mt-1 text-[10px] sm:text-[11px] font-medium text-[#9bb0c4]">
             {mapHint}
           </div>
         </div>
 
         {/* Quiet Legend */}
-        <div className="paper-shadow-sm hidden lg:flex items-center gap-3 border-2 border-[#2a1f18] bg-[#efe3c8] px-3 py-1.5 text-[11px] font-bold text-[#3f3127] mr-24">
+        <div className="tac-panel-dark hidden lg:flex items-center gap-3 rounded-[4px] border border-[#263547] px-3 py-1.5 text-[11px] font-bold text-[#dce5ef] mr-24">
           <span className="inline-flex items-center gap-1">
-            <Swords className="h-3.5 w-3.5 text-[#8c3329]" /> Battle
+            <Swords className="h-3.5 w-3.5 text-[#f87171]" /> Battle
           </span>
           <span className="inline-flex items-center gap-1">
-            <Store className="h-3.5 w-3.5 text-[#2e5938]" /> Shop
+            <Store className="h-3.5 w-3.5 text-[#34d399]" /> Shop
           </span>
           <span className="inline-flex items-center gap-1">
-            <HelpCircle className="h-3.5 w-3.5 text-[#8f4716]" /> Event
+            <HelpCircle className="h-3.5 w-3.5 text-[#f4b942]" /> Event
           </span>
           <span className="inline-flex items-center gap-1">
-            <Skull className="h-3.5 w-3.5 text-[#5c2d6e]" /> Elite
+            <Skull className="h-3.5 w-3.5 text-[#c084fc]" /> Elite
           </span>
           <span className="inline-flex items-center gap-1">
-            <Skull className="h-3.5 w-3.5 text-[#9c2d17]" /> Boss
+            <Skull className="h-3.5 w-3.5 text-[#f4b942]" /> Boss
           </span>
         </div>
       </div>
 
-      {/* Main Tactile Blueprint Parchment Web Map */}
+      {/* Main Obsidian Tactical Schematic Map */}
       <div
-        className="paper-grain paper-shadow-lg relative flex-1 min-h-[250px] sm:min-h-[280px] w-full overflow-x-auto overflow-y-hidden rounded-[6px] border-[3px] border-[#2a1f18] p-2.5 sm:p-5"
-        style={{ backgroundColor: themeStyle.parchmentBg }}
+        className="tac-shadow-lg relative flex-1 min-h-[250px] sm:min-h-[280px] w-full overflow-x-auto overflow-y-hidden rounded-[6px] border p-2.5 sm:p-5"
+        style={{
+          backgroundColor: themeStyle.boardBg,
+          borderColor: themeStyle.borderAccent,
+        }}
       >
-        <div className="relative h-full min-w-[580px] w-full sm:min-w-0">
-          {/* Corner masking tape strips */}
-          <div
-            className="pointer-events-none absolute left-4 top-2 h-5 w-16 -rotate-12 border"
-            style={{
-              backgroundColor: themeStyle.tapeBg,
-              borderColor: themeStyle.tapeBorder,
-            }}
-          />
-          <div
-            className="pointer-events-none absolute right-4 top-2 h-5 w-16 rotate-12 border"
-            style={{
-              backgroundColor: themeStyle.tapeBg,
-              borderColor: themeStyle.tapeBorder,
-            }}
-          />
+        {/* Subtle Corner Tactical Brackets */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-2 left-2 h-4 w-4 border-t-2 border-l-2 border-[#38bdf8]/50"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-2 right-2 h-4 w-4 border-b-2 border-r-2 border-[#f4b942]/50"
+        />
 
-          {/* Subtle grid drafting lines */}
+        <div className="relative h-full min-w-[580px] w-full sm:min-w-0">
+          {/* Subtle technical grid lines */}
           <div
-            className="pointer-events-none absolute inset-0 opacity-20"
+            className="pointer-events-none absolute inset-0 opacity-12"
             style={{
               backgroundImage: `linear-gradient(to right, ${themeStyle.gridLine} 1px, transparent 1px), linear-gradient(to bottom, ${themeStyle.gridLine} 1px, transparent 1px)`,
               backgroundSize: '44px 44px',
             }}
           />
 
-          {/* SVG Branching Path Lines */}
+          {/* SVG Branching Route Paths */}
           <svg
             className="pointer-events-none absolute inset-0 h-full w-full"
             viewBox="0 0 1000 500"
@@ -287,16 +284,16 @@ export const WebMap: React.FC<WebMapProps> = ({
                         ? themeStyle.pathNext
                         : themeStyle.pathIdle
                     }
-                    strokeWidth={isNextChoice ? 5 : isTaken ? 4 : 2.5}
-                    strokeDasharray={isTaken ? undefined : '9 7'}
-                    opacity={isTaken || isNextChoice ? 0.95 : 0.55}
+                    strokeWidth={isNextChoice ? 4.5 : isTaken ? 3.5 : 2}
+                    strokeDasharray={isTaken ? undefined : '8 6'}
+                    opacity={isTaken || isNextChoice ? 0.95 : 0.5}
                   />
                 );
               });
             })}
           </svg>
 
-          {/* Interactive Paper-Cutout Map Nodes */}
+          {/* Interactive Tactical Map Nodes */}
           <div className="relative h-full w-full">
             {nodes.map((node) => {
               const isCurrent = node.id === currentNodeId;
@@ -332,22 +329,32 @@ export const WebMap: React.FC<WebMapProps> = ({
                     }
                     title={nodeTooltip}
                     aria-label={`${nodeTooltip}${isAvailable ? ' — available' : ''}`}
-                    className={`relative flex items-center justify-center border-[3px] transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58] ${
-                      isBoss ? 'h-16 w-16 sm:h-[74px] sm:w-[74px] rounded-[10px] rotate-45' : 'h-12 w-12 sm:h-14 sm:w-14 rounded-full'
+                    className={`relative flex items-center justify-center border-2 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4b942] ${
+                      isBoss
+                        ? 'h-15 w-15 sm:h-[70px] sm:w-[70px] rounded-[8px] rotate-45'
+                        : 'h-12 w-12 sm:h-14 sm:w-14 rounded-full'
                     } ${
                       isAvailable
-                        ? 'paper-shadow-lg cursor-pointer border-[#b83b32] ring-4 ring-[#f4cb58] scale-110 hover:scale-125'
+                        ? 'tac-shadow-lg cursor-pointer ring-3 ring-[#38bdf8] scale-110 hover:scale-120'
                         : isCurrent
-                        ? 'paper-shadow-md border-[#2a1f18] ring-4 ring-[#496b50]/70 cursor-default'
+                        ? 'tac-shadow-lg ring-3 ring-[#10b981] cursor-default'
                         : node.cleared
-                        ? 'border-[#496b50] opacity-75 cursor-default'
-                        : 'border-[#5c4a3a] opacity-65 cursor-not-allowed'
+                        ? 'opacity-80 cursor-default'
+                        : 'opacity-55 cursor-not-allowed'
                     }`}
-                    style={{ backgroundColor: style.bg, color: style.iconColor }}
+                    style={{
+                      backgroundColor: style.bg,
+                      color: style.iconColor,
+                      borderColor: isAvailable
+                        ? '#f4b942'
+                        : isCurrent
+                        ? '#34d399'
+                        : style.border,
+                    }}
                   >
                     <span className={isBoss ? '-rotate-45 flex items-center justify-center' : ''}>
                       {node.cleared && node.type !== 'START' ? (
-                        <Check className="h-6 w-6 text-[#2f5b38]" strokeWidth={3} />
+                        <Check className="h-6 w-6 text-[#34d399]" strokeWidth={3} />
                       ) : (
                         <NodeIcon
                           type={node.type}
@@ -356,10 +363,10 @@ export const WebMap: React.FC<WebMapProps> = ({
                       )}
                     </span>
 
-                    {/* "YOU" pin marker above current node */}
+                    {/* Current location marker */}
                     {isCurrent && (
                       <span
-                        className={`paper-shadow-sm absolute -top-7 left-1/2 -translate-x-1/2 border-2 border-[#2a1f18] bg-[#496b50] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider text-[#f5efe2] whitespace-nowrap ${
+                        className={`tac-shadow-sm absolute -top-7 left-1/2 -translate-x-1/2 rounded-[2px] border border-[#0f1722] bg-[#10b981] px-1.5 py-0.5 font-mono text-[9px] font-extrabold tracking-wider text-[#0f1722] whitespace-nowrap ${
                           isBoss ? '-rotate-45' : ''
                         }`}
                       >
@@ -369,9 +376,9 @@ export const WebMap: React.FC<WebMapProps> = ({
                   </button>
 
                   <div
-                    className={`mt-1.5 px-1.5 py-0.5 text-center text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap ${
+                    className={`mt-1.5 rounded-[2px] px-1.5 py-0.5 text-center font-display text-[10px] sm:text-[11px] font-bold leading-tight whitespace-nowrap ${
                       isAvailable
-                        ? 'bg-[#f4cb58] border border-[#2a1f18] text-[#2a1f18] paper-shadow-sm'
+                        ? 'bg-[#f4b942] border border-[#0f1722] text-[#0f1722] tac-shadow-sm'
                         : ''
                     }`}
                     style={isAvailable ? undefined : { color: themeStyle.labelText }}
@@ -386,14 +393,14 @@ export const WebMap: React.FC<WebMapProps> = ({
           {previewNode && (
             <div
               role="status"
-              className="pointer-events-none paper-shadow-sm absolute bottom-2 left-1/2 z-30 -translate-x-1/2 max-w-[92%] border-2 border-[#2a1f18] bg-[#fbf4e4] px-3 py-1 text-center text-[11px] font-bold text-[#2a1f18]"
+              className="pointer-events-none tac-panel-light absolute bottom-2 left-1/2 z-30 -translate-x-1/2 max-w-[92%] rounded-[4px] px-3 py-1 text-center text-[11px] font-bold text-[#0f1722]"
             >
               <span>
                 {previewNode.label} · {NODE_STYLE[previewNode.type].label}
                 {previewNode.fourEnemyFight ? ' · 4-Enemy Brawl' : ''}
               </span>
               {previewEnemyNames.length > 0 && (
-                <span className="ml-1.5 font-semibold text-[#7a2920]">
+                <span className="ml-1.5 font-semibold text-[#dc3545]">
                   ({previewEnemyNames.join(', ')})
                 </span>
               )}
@@ -406,12 +413,12 @@ export const WebMap: React.FC<WebMapProps> = ({
       <div className="flex flex-col gap-1.5 min-w-0">
         <ArtifactBar artifactIds={artifacts} />
 
-        <div className="paper-shadow-sm flex items-center gap-3 border-2 border-[#2a1f18] bg-[#efe3c8] px-3 py-1.5 overflow-x-auto">
-          <span className="shrink-0 text-[11px] font-extrabold tracking-wide text-[#594638]">
+        <div className="tac-panel-dark flex items-center gap-3 rounded-[4px] px-3 py-1.5 overflow-x-auto">
+          <span className="shrink-0 font-mono text-[11px] font-extrabold tracking-wide text-[#38bdf8]">
             Stickers ({stickers.length}):
           </span>
           {stickers.length === 0 ? (
-            <span className="text-[11px] text-[#786352]">
+            <span className="text-[11px] text-[#9bb0c4]">
               Win battles or visit shops to collect passive upgrade stickers.
             </span>
           ) : (
@@ -420,7 +427,7 @@ export const WebMap: React.FC<WebMapProps> = ({
                 <div
                   key={s.id}
                   title={`${s.name}: ${s.summary}`}
-                  className="flex shrink-0 items-center gap-1.5 border-[1.5px] border-[#2a1f18] bg-[#fbf4e4] px-2 py-0.5 text-[11px] font-bold text-[#2a1f18]"
+                  className="flex shrink-0 items-center gap-1.5 rounded-[3px] border border-[#263547] bg-[#16212e] px-2 py-0.5 text-[11px] font-bold text-[#f4f7fa]"
                 >
                   <span style={{ color: s.tint }}>
                     <StickerIcon icon={s.icon} className="h-3.5 w-3.5" />

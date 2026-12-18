@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BookOpen, Play, RotateCcw } from 'lucide-react';
 import { getArea, TOTAL_AREAS_PER_RUN } from '../game/areas';
 import { HEROES } from '../game/data';
 import { SavedRun } from '../game/types';
 import { EnemyIllustration, HeroPortrait } from './CardArt';
+import { useDioramaStage } from './ShadowboxDiorama';
 
 interface TitleScreenProps {
   onStart: () => void;
@@ -29,132 +30,112 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       ? savedRun.visitOrder.length
       : savedArea?.number ?? 1;
 
+  const { setStageContent, resetStageContent, webglUnavailable } = useDioramaStage();
+
+  useEffect(() => {
+    setStageContent({
+      mode: 'TITLE',
+      hero: { hero: savedHero ?? HEROES[0] },
+      enemies: [],
+    });
+    return () => {
+      resetStageContent();
+    };
+  }, [resetStageContent, savedHero, setStageContent]);
+
   return (
-    <div className="relative flex h-full w-full flex-col items-center justify-between gap-4 overflow-y-auto px-4 pt-12 pb-5 sm:px-6 sm:py-10">
-      {/* Peeking live diorama cards flanking the street */}
-      <div className="pointer-events-none hidden md:block absolute left-[11%] bottom-[13%] z-0">
-        <div className="animate-float-hero card-paper-hero paper-shadow-lg w-[158px] aspect-[3/4] rounded-[6px] border-[3px] border-[#2a1f18] p-2 -rotate-6 opacity-95">
-          <div className="h-full w-full overflow-hidden rounded-[3px] border-[1.5px] border-[#597d94] bg-[#f4ebd3]">
-            <HeroPortrait heroId={savedHero?.id ?? 'mina'} fit="contain" />
+    <div className="relative flex h-full w-full flex-col items-center justify-between gap-4 overflow-y-auto px-4 pt-12 pb-6 sm:px-8 sm:py-10">
+      {/* 2D fallback peeking cards when WebGL is unavailable */}
+      {webglUnavailable && (
+        <>
+          <div className="pointer-events-none hidden md:block absolute left-[11%] bottom-[13%] z-0">
+            <div className="card-tac-hero tac-shadow-lg w-[158px] aspect-[3/4] rounded-[6px] border-2 border-[#38bdf8] p-2 opacity-95">
+              <div className="h-full w-full overflow-hidden rounded-[3px] border border-[#c5d1de] bg-[#e6ecf2]">
+                <HeroPortrait heroId={savedHero?.id ?? 'mina'} fit="contain" />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div className="pointer-events-none hidden md:block absolute right-[11%] bottom-[14%] z-0">
-        <div className="animate-float-enemy card-paper-enemy paper-shadow-lg w-[156px] aspect-[3/4] rounded-[6px] border-[3px] border-[#2a1f18] p-2 rotate-6 opacity-95">
-          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-[3px] border-[1.5px] border-[#826491] bg-[#e7dfec]">
-            <EnemyIllustration artId="lampblack_sovereign" />
+          <div className="pointer-events-none hidden md:block absolute right-[11%] bottom-[14%] z-0">
+            <div className="card-tac-enemy tac-shadow-lg w-[156px] aspect-[3/4] rounded-[6px] border-2 border-[#f4b942]/70 p-2 opacity-95">
+              <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-[3px] border border-[#263547] bg-[#16212e]">
+                <EnemyIllustration artId="lampblack_sovereign" />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </>
+      )}
 
-      {/* Upper calm sky title lockup */}
-      <div className="relative z-10 mt-2 sm:mt-4 flex flex-col items-center text-center">
-        {/* Bespoke inline SVG woodcut/paper-cutout title lockup */}
-        <svg
-          viewBox="0 0 640 165"
-          className="w-[min(580px,90vw)] h-auto drop-shadow-[0_6px_0_rgba(26,18,12,0.55)]"
-          role="img"
-          aria-label="Down District"
-        >
-          {/* Layered folded parchment ribbon */}
-          <polygon
-            points="44,32 596,24 612,92 586,136 52,144 26,86"
-            fill="#c7b28f"
-            stroke="#2a1f18"
-            strokeWidth="4"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points="36,22 604,16 594,126 42,134"
-            fill="#f4ebd6"
-            stroke="#2a1f18"
-            strokeWidth="4.5"
-            strokeLinejoin="round"
-          />
-          {/* Corner brass brads */}
-          <circle cx="56" cy="40" r="6" fill="#c38c46" stroke="#2a1f18" strokeWidth="2.5" />
-          <circle cx="584" cy="34" r="6" fill="#c38c46" stroke="#2a1f18" strokeWidth="2.5" />
-          <circle cx="60" cy="116" r="6" fill="#c38c46" stroke="#2a1f18" strokeWidth="2.5" />
-          <circle cx="578" cy="108" r="6" fill="#c38c46" stroke="#2a1f18" strokeWidth="2.5" />
-          {/* Inner hairline border */}
-          <polygon
-            points="48,32 592,26 584,116 54,122"
-            fill="none"
-            stroke="#a2553f"
-            strokeWidth="2"
-            strokeDasharray="6 4"
-          />
-          <text
-            x="320"
-            y="76"
-            textAnchor="middle"
-            fontFamily="Fraunces, Georgia, serif"
-            fontWeight="800"
-            fontSize="54"
-            fill="#2a1f18"
-            letterSpacing="2"
-          >
-            Down
-          </text>
-          <text
-            x="320"
-            y="112"
-            textAnchor="middle"
-            fontFamily="Bricolage Grotesque, system-ui, sans-serif"
-            fontWeight="800"
-            fontSize="26"
-            fill="#a2553f"
-            letterSpacing="9"
-          >
+      {/* Luminous Fantasian-inspired floating Title Lockup */}
+      <div className="relative z-10 mt-4 sm:mt-8 flex flex-col items-center text-center select-none">
+        <div className="flex items-center gap-3 mb-2">
+          <span className="h-px w-8 sm:w-14 bg-gradient-to-r from-transparent to-[#f4b942]/80" />
+          <span className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.28em] text-[#ffdf96]">
+            Tactical Card Roguelite
+          </span>
+          <span className="h-px w-8 sm:w-14 bg-gradient-to-l from-transparent to-[#f4b942]/80" />
+        </div>
+
+        <h1 className="title-luminous font-display text-5xl sm:text-7xl font-black tracking-[0.06em] uppercase text-[#f8fafc] leading-none">
+          DOWN
+        </h1>
+        <div className="mt-1 sm:mt-1.5 flex items-center gap-3">
+          <span className="h-px w-6 sm:w-10 bg-[#38bdf8]/75" />
+          <span className="font-display text-lg sm:text-2xl font-extrabold tracking-[0.42em] uppercase text-[#38bdf8] pl-[0.42em] drop-shadow-[0_2px_10px_rgba(6,10,16,0.9)]">
             DISTRICT
-          </text>
-        </svg>
+          </span>
+          <span className="h-px w-6 sm:w-10 bg-[#38bdf8]/75" />
+        </div>
 
         {bestWins > 0 && (
-          <div className="mt-3 text-xs font-semibold tracking-wide text-[#f6e8c8] drop-shadow-[0_2px_2px_rgba(0,0,0,0.65)] font-mono tabular-nums">
+          <div className="tac-panel-dark mt-4 rounded-[3px] px-3 py-1 font-mono text-[11px] font-bold tracking-wider text-[#f4b942] tabular-nums">
             Districts Cleared: {bestWins}
           </div>
         )}
       </div>
 
-      {/* Primary Center-Lower Paper-Cutout CTA(s) */}
-      <div className="relative z-10 flex w-full max-w-full flex-col items-center gap-3 mb-1 sm:mb-4">
+      {/* Lower Tactical Action Bar */}
+      <div className="relative z-10 flex w-full max-w-xl flex-col items-center gap-3 mb-1 sm:mb-4">
         {savedRun && savedHero ? (
           <>
-            <button
-              type="button"
-              onClick={onContinueRun}
-              className="cutout-btn group inline-flex min-h-[48px] items-center justify-center gap-2.5 sm:gap-3 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 sm:px-9 py-3 sm:py-3.5 font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-1 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
-            >
-              <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-[#2a1f18] transition-transform duration-150 group-hover:translate-x-0.5" />
-              <span className="whitespace-nowrap">CONTINUE RUN</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 w-full">
+              <button
+                type="button"
+                onClick={onContinueRun}
+                className="tac-btn group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-[4px] border border-[#0f1722] bg-[#f4b942] hover:bg-[#f7c85c] px-7 sm:px-8 py-2.5 font-display text-lg sm:text-xl font-extrabold tracking-wide text-[#0f1722] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
+              >
+                <Play className="h-5 w-5 fill-[#0f1722] transition-transform duration-150 group-hover:translate-x-0.5" />
+                <span className="whitespace-nowrap">CONTINUE RUN</span>
+              </button>
 
-            <div className="paper-shadow-sm max-w-full border-2 border-[#2a1f18] bg-[#f3e9d4]/95 px-3 sm:px-3.5 py-1 text-center text-[11px] sm:text-xs font-bold text-[#3f3127] font-mono tabular-nums">
-              {savedHero.name} · Area {savedStep}/{TOTAL_AREAS_PER_RUN} ({savedArea?.name ?? 'District Alley'}) · HP {savedRun.battleSnapshot?.heroHp ?? savedRun.hp}/{savedRun.maxHp} · {savedRun.gold}g
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={onStart}
-                className="cutout-btn inline-flex min-h-[44px] items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#e6d7ba] px-5 py-2 font-display text-base font-extrabold text-[#2a1f18] rotate-[0.6deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+                className="tac-btn tac-panel-dark inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[4px] border border-[#38bdf8]/40 hover:border-[#38bdf8] px-5 py-2.5 font-display text-sm sm:text-base font-extrabold text-[#f4f7fa] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
               >
-                <RotateCcw className="h-4 w-4" />
+                <RotateCcw className="h-4 w-4 text-[#38bdf8]" />
                 <span className="whitespace-nowrap">NEW RUN</span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenCompendium}
-                className="cutout-btn inline-flex min-h-[44px] items-center justify-center gap-2 border-[2.5px] border-[#2a1f18] bg-[#efe3c8] px-5 py-2 font-display text-base font-extrabold text-[#2a1f18] -rotate-[0.6deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+                className="tac-btn tac-panel-dark inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[4px] border border-[#263547] hover:border-[#f4b942] px-5 py-2.5 font-display text-sm sm:text-base font-extrabold text-[#dce5ef] hover:text-[#f4f7fa] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
               >
-                <BookOpen className="h-4 w-4" />
+                <BookOpen className="h-4 w-4 text-[#f4b942]" />
                 <span className="whitespace-nowrap">COMPENDIUM</span>
               </button>
             </div>
-            <p className="max-w-full text-center text-[11px] font-semibold text-[#f5ebd4] drop-shadow-[0_2px_3px_rgba(14,10,6,0.9)] sm:whitespace-nowrap">
+
+            <div className="tac-panel-dark max-w-full rounded-[4px] px-3.5 py-1.5 text-center font-mono text-[11px] sm:text-xs font-semibold text-[#dce5ef] tabular-nums">
+              {savedHero.name} · Area {savedStep}/{TOTAL_AREAS_PER_RUN} ({savedArea?.name ?? 'District Alley'}) · HP{' '}
+              <span className="text-[#34d399]">
+                {savedRun.battleSnapshot?.heroHp ?? savedRun.hp}/{savedRun.maxHp}
+              </span>{' '}
+              · <span className="text-[#f4b942]">{savedRun.gold}g</span>
+            </div>
+
+            <p className="max-w-full text-center text-[11px] font-medium text-[#c5d1de] drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
               Starting a new run overwrites your saved run
             </p>
           </>
@@ -164,24 +145,23 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={onStart}
-                className="cutout-btn group inline-flex min-h-[52px] items-center justify-center gap-3 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-8 sm:px-10 py-3.5 sm:py-4 font-display text-2xl font-extrabold tracking-wide text-[#2a1f18] -rotate-1 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+                className="tac-btn group inline-flex min-h-[50px] items-center justify-center gap-3 rounded-[4px] border border-[#0f1722] bg-[#f4b942] hover:bg-[#f7c85c] px-8 sm:px-10 py-3 font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#0f1722] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
               >
-                <Play className="h-6 w-6 fill-[#2a1f18] transition-transform duration-150 group-hover:translate-x-0.5" />
+                <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-[#0f1722] transition-transform duration-150 group-hover:translate-x-0.5" />
                 <span className="whitespace-nowrap">START</span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenCompendium}
-                className="cutout-btn inline-flex min-h-[48px] items-center justify-center gap-2 border-[3px] border-[#2a1f18] bg-[#efe3c8] px-6 py-3 font-display text-lg font-extrabold text-[#2a1f18] rotate-[0.8deg] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+                className="tac-btn tac-panel-dark inline-flex min-h-[50px] items-center justify-center gap-2 rounded-[4px] border border-[#38bdf8]/40 hover:border-[#38bdf8] px-6 py-3 font-display text-base sm:text-lg font-extrabold text-[#f4f7fa] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
               >
-                <BookOpen className="h-5 w-5" />
+                <BookOpen className="h-5 w-5 text-[#38bdf8]" />
                 <span className="whitespace-nowrap">COMPENDIUM</span>
               </button>
             </div>
 
-            {/* Single flat control-hint line on wider screens, wraps cleanly on phones */}
-            <p className="max-w-full text-center text-xs sm:text-sm font-medium text-[#f5ebd4] drop-shadow-[0_2px_3px_rgba(14,10,6,0.9)] sm:whitespace-nowrap">
+            <p className="max-w-full text-center text-xs sm:text-sm font-medium text-[#dce5ef] drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)] sm:whitespace-nowrap">
               Click or Enter to start · Keys 1–4 in battle · E ends turn · Esc pauses
             </p>
           </>

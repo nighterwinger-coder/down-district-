@@ -146,20 +146,20 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="District Compendium"
-      className="absolute inset-0 z-[70] flex items-center justify-center bg-[#1b120d]/75 p-2 sm:p-4"
+      className="absolute inset-0 z-[70] flex items-center justify-center bg-[#090e15]/82 p-2 sm:p-4"
     >
-      <div className="paper-grain paper-shadow-lg relative flex max-h-full w-full max-w-[940px] flex-col overflow-hidden rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f3e9d4]">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-2 border-b-[2.5px] border-[#2a1f18] bg-[#e9dcc2] px-3 py-2.5 sm:px-5 sm:py-3">
+      <div className="tac-panel-light relative flex max-h-full w-full max-w-[960px] flex-col overflow-hidden rounded-[5px] text-[#0f1722]">
+        {/* Obsidian Header */}
+        <div className="flex items-center justify-between gap-2 border-b border-[#263547] bg-[#0f1722] px-3 py-2.5 sm:px-5 sm:py-3 text-[#f4f7fa]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-[4px] border-2 border-[#2a1f18] bg-[#f4cb58] text-[#2a1f18]">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-[4px] border border-[#f4b942] bg-[#f4b942] text-[#0f1722]">
               <BookOpen className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-display text-lg sm:text-2xl font-extrabold leading-none text-[#2a1f18]">
+              <h2 className="font-display text-lg sm:text-2xl font-extrabold leading-none">
                 Compendium
               </h2>
-              <div className="mt-0.5 text-[11px] sm:text-xs font-bold font-mono tabular-nums text-[#594638]">
+              <div className="mt-1 text-[11px] sm:text-xs font-bold font-mono tabular-nums text-[#38bdf8]">
                 Discovered: {totalUnlocked}/{totalEntries}
               </div>
             </div>
@@ -169,7 +169,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close compendium"
-            className="cutout-btn flex h-11 w-11 shrink-0 items-center justify-center border-[2.5px] border-[#2a1f18] bg-[#fbf4e4] text-[#2a1f18] hover:bg-[#f4cb58] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] border border-[#263547] bg-[#16212e] text-[#f4f7fa] hover:border-[#f4b942] hover:text-[#f4b942] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -179,7 +179,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
         <div
           role="tablist"
           aria-label="Compendium categories"
-          className="flex flex-wrap sm:grid sm:grid-cols-7 gap-1.5 sm:gap-1.5 border-b-2 border-dashed border-[#a69274] bg-[#efe3c8] px-3 py-2 sm:px-5"
+          className="flex flex-wrap sm:grid sm:grid-cols-7 gap-1.5 border-b border-[#c5d1de] bg-[#16212e] px-3 py-2 sm:px-5"
         >
           {tabs.map((item) => {
             const active = tab === item.id;
@@ -190,10 +190,10 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                 type="button"
                 aria-selected={active}
                 onClick={() => setTab(item.id)}
-                className={`flex min-h-[44px] flex-1 basis-[calc(50%-0.25rem)] sm:basis-auto items-center justify-center gap-1 border-2 px-1.5 py-1.5 text-xs sm:text-[13px] font-extrabold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f4cb58] ${
+                className={`flex min-h-[42px] flex-1 basis-[calc(50%-0.25rem)] sm:basis-auto items-center justify-center gap-1 rounded-[3px] border px-1.5 py-1.5 text-xs sm:text-[13px] font-extrabold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8] ${
                   active
-                    ? 'paper-shadow-sm border-[#2a1f18] bg-[#f4cb58] text-[#2a1f18]'
-                    : 'border-[#9e896b] bg-[#fbf4e4] text-[#4d3c30] hover:bg-[#f5ebd2]'
+                    ? 'border-[#f4b942] bg-[#f4b942] text-[#0f1722] tac-shadow-sm'
+                    : 'border-[#263547] bg-[#101822] text-[#dce5ef] hover:border-[#38bdf8] hover:text-[#f4f7fa]'
                 }`}
               >
                 {item.icon}
@@ -207,7 +207,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
         </div>
 
         {/* Scrollable Content Grid */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 bg-[#e6ecf2]">
           {tab === 'ENEMIES' && (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {catalog.enemies.map(({ template, areas }) => {
@@ -216,13 +216,13 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                   return (
                     <div
                       key={template.id}
-                      className="flex items-center gap-3 rounded-[5px] border-2 border-dashed border-[#9e896b] bg-[#e9dec4]/75 p-3 text-[#6e5a4a]"
+                      className="flex items-center gap-3 rounded-[4px] border border-dashed border-[#9bb0c4] bg-[#f4f7fa]/75 p-3 text-[#4b5c6e]"
                     >
-                      <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-[4px] border-2 border-[#9e896b] bg-[#dfd2b5]">
+                      <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-[4px] border border-[#c5d1de] bg-[#dce5ef]">
                         <HelpCircle className="h-7 w-7 opacity-65" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display text-base font-extrabold text-[#4d3c30]">
+                        <div className="font-display text-base font-extrabold text-[#0f1722]">
                           ???
                         </div>
                         <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold">
@@ -240,12 +240,12 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                 return (
                   <div
                     key={template.id}
-                    className="paper-shadow-sm flex flex-col justify-between gap-2.5 rounded-[5px] border-2 border-[#2a1f18] bg-[#fbf4e4] p-3"
+                    className="tac-shadow-sm flex flex-col justify-between gap-2.5 rounded-[4px] border border-[#c5d1de] bg-white p-3"
                   >
                     <div className="flex items-start gap-3">
                       <div
-                        className={`flex h-24 w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] border-2 border-[#2a1f18] ${
-                          hasRasterEnemyArt(template.artId) ? 'bg-[#e7dfec] p-0' : 'bg-[#ede4ef] p-1'
+                        className={`flex h-24 w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[4px] border border-[#263547] ${
+                          hasRasterEnemyArt(template.artId) ? 'bg-[#16212e] p-0' : 'bg-[#1a2534] p-1'
                         }`}
                       >
                         <EnemyIllustration
@@ -256,11 +256,11 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="border border-[#2a1f18] bg-[#e6d7b8] px-1.5 py-[1px] text-[9px] font-extrabold tracking-wider text-[#4d3729]">
+                          <span className="rounded-[2px] bg-[#0f1722] px-1.5 py-[1px] font-mono text-[9px] font-extrabold tracking-wider text-[#f4f7fa]">
                             {template.tier}
                           </span>
                           <span
-                            className="inline-flex items-center gap-1 border px-1.5 py-[1px] text-[9px] font-extrabold"
+                            className="inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-[1px] font-mono text-[9px] font-extrabold"
                             style={{
                               backgroundColor: weakMeta.bg,
                               color: weakMeta.color,
@@ -275,23 +275,23 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                           </span>
                         </div>
 
-                        <h3 className="mt-1 font-display text-base font-extrabold leading-tight text-[#2a1f18]">
+                        <h3 className="mt-1 font-display text-base font-extrabold leading-tight text-[#0f1722]">
                           {template.name}
                         </h3>
-                        <div className="mt-0.5 text-[11px] font-semibold text-[#634e3e]">
+                        <div className="mt-0.5 text-[11px] font-semibold text-[#4b5c6e]">
                           {areas.join(', ')}
                         </div>
 
                         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-mono font-bold tabular-nums">
-                          <span className="inline-flex items-center gap-1 text-[#8f2d24]">
-                            <Heart className="h-3 w-3 fill-[#c94e42]" />
+                          <span className="inline-flex items-center gap-1 text-[#dc3545]">
+                            <Heart className="h-3 w-3 fill-[#dc3545]" />
                             Base HP {template.maxHp}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[#7a311e]">
-                            <Swords className="h-3 w-3" />
+                          <span className="inline-flex items-center gap-1 text-[#0f1722]">
+                            <Swords className="h-3 w-3 text-[#0ea5e9]" />
                             Dmg {baseDmgSummary}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[#8a5514]">
+                          <span className="inline-flex items-center gap-1 text-[#d98218]">
                             Break {template.breakMax ?? defaultBreakMaxForTier(template.tier)}
                           </span>
                         </div>
@@ -299,8 +299,8 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                     </div>
 
                     {/* Attack Pattern */}
-                    <div className="border-t border-dashed border-[#c2ae8c] pt-2">
-                      <div className="text-[10px] font-extrabold tracking-wider text-[#6e5847]">
+                    <div className="border-t border-[#e6ecf2] pt-2">
+                      <div className="font-mono text-[10px] font-extrabold tracking-wider text-[#4b5c6e]">
                         ATTACK PATTERN (BASE)
                       </div>
                       <div className="mt-1 flex flex-col gap-1">
@@ -309,20 +309,20 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                           return (
                             <div
                               key={`${template.id}-intent-${idx}`}
-                              className="flex items-center justify-between gap-2 rounded-[3px] border border-[#dfd1b5] bg-[#f3ead5] px-2 py-1 text-[11px]"
+                              className="flex items-center justify-between gap-2 rounded-[3px] border border-[#e6ecf2] bg-[#f4f7fa] px-2 py-1 text-[11px]"
                             >
-                              <span className="font-bold text-[#2a1f18] truncate">
+                              <span className="font-bold text-[#0f1722] truncate">
                                 {idx + 1}. {intent.label}
                               </span>
                               <span className="flex shrink-0 items-center gap-2 font-mono font-extrabold tabular-nums">
                                 {dmgText && (
-                                  <span className="inline-flex items-center gap-0.5 text-[#9c2d17]">
+                                  <span className="inline-flex items-center gap-0.5 text-[#dc3545]">
                                     <Swords className="h-3 w-3" />
                                     {dmgText}
                                   </span>
                                 )}
                                 {intent.block !== undefined && (
-                                  <span className="inline-flex items-center gap-0.5 text-[#2e5438]">
+                                  <span className="inline-flex items-center gap-0.5 text-[#047857]">
                                     <Shield className="h-3 w-3" />
                                     +{intent.block}
                                   </span>
@@ -348,11 +348,11 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                 return (
                   <div
                     key={hero.id}
-                    className="paper-shadow-sm flex flex-col justify-between gap-2.5 rounded-[5px] border-2 border-[#2a1f18] bg-[#fbf4e4] p-3"
+                    className="tac-shadow-sm flex flex-col justify-between gap-2.5 rounded-[4px] border border-[#c5d1de] bg-white p-3"
                   >
                     <div>
                       <div className="flex items-start gap-3">
-                        <div className="h-24 w-[76px] shrink-0 overflow-hidden rounded-[4px] border-2 border-[#2a1f18] bg-[#f4ebd3]">
+                        <div className="h-24 w-[76px] shrink-0 overflow-hidden rounded-[4px] border border-[#0f1722] bg-[#e6ecf2]">
                           <HeroPortrait
                             heroId={hero.id}
                             fit="contain"
@@ -362,7 +362,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center justify-between gap-1">
-                            <span className="border border-[#2a1f18] bg-[#e6d7b8] px-1.5 py-[1px] text-[9px] font-extrabold tracking-wider uppercase text-[#4d3729]">
+                            <span className="rounded-[2px] bg-[#0f1722] px-1.5 py-[1px] font-mono text-[9px] font-extrabold tracking-wider uppercase text-[#38bdf8]">
                               {hero.title}
                             </span>
                             <div className="flex items-center gap-1">
@@ -386,24 +386,24 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                             </div>
                           </div>
 
-                          <h3 className="mt-1 font-display text-base font-extrabold leading-tight text-[#2a1f18]">
+                          <h3 className="mt-1 font-display text-base font-extrabold leading-tight text-[#0f1722]">
                             {hero.name}
                           </h3>
-                          <p className="mt-0.5 text-[11px] font-semibold leading-snug text-[#634e3e]">
+                          <p className="mt-0.5 text-[11px] font-semibold leading-snug text-[#4b5c6e]">
                             {hero.tagline}
                           </p>
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-mono font-bold tabular-nums">
-                            <span className="inline-flex items-center gap-1 text-[#8f2d24]">
-                              <Heart className="h-3 w-3 fill-[#c94e42]" />
+                            <span className="inline-flex items-center gap-1 text-[#dc3545]">
+                              <Heart className="h-3 w-3 fill-[#dc3545]" />
                               {hero.maxHp}
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[#2c5e78]">
-                              <Zap className="h-3 w-3 fill-[#5ca3c7]" />
+                            <span className="inline-flex items-center gap-1 text-[#0ea5e9]">
+                              <Zap className="h-3 w-3 fill-[#0ea5e9]" />
                               {hero.maxEnergy} EP
                             </span>
-                            <span className="inline-flex items-center gap-1 text-[#3f5945]">
-                              <Shield className="h-3 w-3 fill-[#9dc4a6]" />
+                            <span className="inline-flex items-center gap-1 text-[#047857]">
+                              <Shield className="h-3 w-3 fill-[#10b981]/30" />
                               +{hero.guardBlock}
                             </span>
                           </div>
@@ -411,8 +411,8 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                       </div>
 
                       {hero.passive && (
-                        <div className="mt-2.5 rounded-[3px] border border-[#c9a34e] bg-[#f7ecd2] px-2.5 py-1.5 text-[11px] leading-snug text-[#3d2d20]">
-                          <span className="font-extrabold uppercase tracking-wider text-[#8a5514]">
+                        <div className="mt-2.5 rounded-[3px] border border-[#d98218]/45 bg-[#fef6e4] px-2.5 py-1.5 text-[11px] leading-snug text-[#2d1e07]">
+                          <span className="font-extrabold uppercase tracking-wider text-[#b45309]">
                             Passive · {hero.passive.name}:{' '}
                           </span>
                           <span className="font-medium">{hero.passive.description}</span>
@@ -420,8 +420,8 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                       )}
                     </div>
 
-                    <div className="border-t border-dashed border-[#c2ae8c] pt-2">
-                      <div className="text-[10px] font-extrabold tracking-wider text-[#6e5847]">
+                    <div className="border-t border-[#e6ecf2] pt-2">
+                      <div className="font-mono text-[10px] font-extrabold tracking-wider text-[#4b5c6e]">
                         STARTING SKILLS
                       </div>
                       <div className="mt-1 flex flex-col gap-1">
@@ -430,10 +430,10 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                           return (
                             <div
                               key={ab.id}
-                              className="flex items-start justify-between gap-2 rounded-[3px] border border-[#dfd1b5] bg-[#f3ead5] px-2 py-1 text-[11px]"
+                              className="flex items-start justify-between gap-2 rounded-[3px] border border-[#e6ecf2] bg-[#f4f7fa] px-2 py-1 text-[11px]"
                             >
                               <div className="min-w-0">
-                                <div className="flex items-center gap-1 font-bold text-[#2a1f18]">
+                                <div className="flex items-center gap-1 font-bold text-[#0f1722]">
                                   <span
                                     className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] border"
                                     style={{
@@ -446,11 +446,11 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                                   </span>
                                   <span className="truncate">{ab.name}</span>
                                 </div>
-                                <div className="mt-0.5 text-[10px] font-medium leading-snug text-[#594638]">
+                                <div className="mt-0.5 text-[10px] font-medium leading-snug text-[#4b5c6e]">
                                   {ab.description}
                                 </div>
                               </div>
-                              <span className="shrink-0 font-mono text-[10px] font-extrabold text-[#2c5e78] tabular-nums">
+                              <span className="shrink-0 font-mono text-[10px] font-extrabold text-[#0ea5e9] tabular-nums">
                                 {ab.cost} EP
                               </span>
                             </div>
@@ -472,13 +472,13 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                   return (
                     <div
                       key={sticker.id}
-                      className="flex items-center gap-3 rounded-[5px] border-2 border-dashed border-[#9e896b] bg-[#e9dec4]/75 p-3 text-[#6e5a4a]"
+                      className="flex items-center gap-3 rounded-[4px] border border-dashed border-[#9bb0c4] bg-[#f4f7fa]/75 p-3 text-[#4b5c6e]"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#9e896b] bg-[#dfd2b5]">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border border-[#c5d1de] bg-[#dce5ef]">
                         <HelpCircle className="h-5 w-5 opacity-65" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display text-base font-extrabold text-[#4d3c30]">
+                        <div className="font-display text-base font-extrabold text-[#0f1722]">
                           ???
                         </div>
                         <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold">
@@ -493,31 +493,35 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                 return (
                   <div
                     key={sticker.id}
-                    className={`paper-shadow-sm flex items-start gap-3 rounded-[5px] border-2 bg-[#fbf4e4] p-3 ${
+                    className={`tac-shadow-sm flex items-start gap-3 rounded-[4px] border bg-white p-3 ${
                       sticker.rarity === 'RARE'
-                        ? 'border-[#b8861e] ring-1 ring-[#f4cb58]'
-                        : 'border-[#2a1f18]'
+                        ? 'border-[#f4b942] ring-1 ring-[#f4b942]/65'
+                        : 'border-[#c5d1de]'
                     }`}
                   >
                     <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#2a1f18] text-[#fbf4e4]"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border border-[#0f1722] text-[#f8fafc]"
                       style={{ backgroundColor: sticker.tint }}
                     >
                       <StickerIcon icon={sticker.icon} className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[9px] font-extrabold tracking-widest text-[#7d6550]">
+                        <span
+                          className={`font-mono text-[9px] font-extrabold tracking-widest ${
+                            sticker.rarity === 'RARE' ? 'text-[#d98218]' : 'text-[#0ea5e9]'
+                          }`}
+                        >
                           {sticker.rarity} STICKER
                         </span>
-                        <span className="font-mono text-[10px] font-bold text-[#8a601b] tabular-nums">
+                        <span className="font-mono text-[10px] font-bold text-[#d98218] tabular-nums">
                           {sticker.cost}g
                         </span>
                       </div>
-                      <h3 className="mt-0.5 font-display text-base font-extrabold leading-tight text-[#2a1f18]">
+                      <h3 className="mt-0.5 font-display text-base font-extrabold leading-tight text-[#0f1722]">
                         {sticker.name}
                       </h3>
-                      <p className="mt-1 text-xs font-medium leading-snug text-[#4d3c30]">
+                      <p className="mt-1 text-xs font-medium leading-snug text-[#4b5c6e]">
                         {sticker.summary}
                       </p>
                     </div>
@@ -535,13 +539,13 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                   return (
                     <div
                       key={artifact.id}
-                      className="flex items-center gap-3 rounded-[5px] border-2 border-dashed border-[#9e896b] bg-[#e9dec4]/75 p-3 text-[#6e5a4a]"
+                      className="flex items-center gap-3 rounded-[4px] border border-dashed border-[#9bb0c4] bg-[#f4f7fa]/75 p-3 text-[#4b5c6e]"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#9e896b] bg-[#dfd2b5]">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border border-[#c5d1de] bg-[#dce5ef]">
                         <HelpCircle className="h-5 w-5 opacity-65" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display text-base font-extrabold text-[#4d3c30]">
+                        <div className="font-display text-base font-extrabold text-[#0f1722]">
                           ???
                         </div>
                         <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold">
@@ -556,22 +560,22 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                 return (
                   <div
                     key={artifact.id}
-                    className="paper-shadow-sm flex items-start gap-3 rounded-[5px] border-2 border-[#b8861e] ring-1 ring-[#f4cb58] bg-[#fbf4e4] p-3"
+                    className="tac-shadow-sm flex items-start gap-3 rounded-[4px] border border-[#f4b942] ring-1 ring-[#f4b942]/50 bg-white p-3"
                   >
                     <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-[#2a1f18] text-[#fbf4e4]"
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border border-[#0f1722] text-[#f8fafc]"
                       style={{ backgroundColor: artifact.tint }}
                     >
                       <ArtifactIcon icon={artifact.icon} className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[9px] font-extrabold tracking-widest text-[#8c5a18]">
+                      <div className="font-mono text-[9px] font-extrabold tracking-widest text-[#d98218]">
                         ARTIFACT
                       </div>
-                      <h3 className="mt-0.5 font-display text-base font-extrabold leading-tight text-[#2a1f18]">
+                      <h3 className="mt-0.5 font-display text-base font-extrabold leading-tight text-[#0f1722]">
                         {artifact.name}
                       </h3>
-                      <p className="mt-1 text-xs font-medium leading-snug text-[#4d3c30]">
+                      <p className="mt-1 text-xs font-medium leading-snug text-[#4b5c6e]">
                         {artifact.summary}
                       </p>
                     </div>
@@ -591,13 +595,13 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                   return (
                     <div
                       key={ability.id}
-                      className="flex items-center gap-3 rounded-[5px] border-2 border-dashed border-[#9e896b] bg-[#e9dec4]/75 p-3 text-[#6e5a4a]"
+                      className="flex items-center gap-3 rounded-[4px] border border-dashed border-[#9bb0c4] bg-[#f4f7fa]/75 p-3 text-[#4b5c6e]"
                     >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border-2 border-[#9e896b] bg-[#dfd2b5]">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[4px] border border-[#c5d1de] bg-[#dce5ef]">
                         <HelpCircle className="h-5 w-5 opacity-65" />
                       </div>
                       <div className="min-w-0">
-                        <div className="font-display text-base font-extrabold text-[#4d3c30]">
+                        <div className="font-display text-base font-extrabold text-[#0f1722]">
                           ???
                         </div>
                         <div className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold">
@@ -616,19 +620,19 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                 return (
                   <div
                     key={ability.id}
-                    className="paper-shadow-sm flex flex-col justify-between gap-2 rounded-[5px] border-2 border-[#2a1f18] bg-[#fbf4e4] p-3"
+                    className="tac-shadow-sm flex flex-col justify-between gap-2 rounded-[4px] border border-[#c5d1de] bg-white p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
                         {hero ? (
-                          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-[3px] border border-[#2a1f18] bg-[#efe3ca]">
+                          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-[3px] border border-[#0f1722] bg-[#e6ecf2]">
                             <HeroPortrait
                               heroId={hero.id}
                               className="h-full w-full object-cover"
                             />
                           </div>
                         ) : (
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border border-[#2a1f18] bg-[#f4cb58]/35 text-[#2a1f18]">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border border-[#0f1722] bg-[#0f1722] text-[#f4b942]">
                             <ElementIcon
                               element={ability.element}
                               className="h-5 w-5"
@@ -636,10 +640,10 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                           </div>
                         )}
                         <div className="min-w-0">
-                          <div className="text-[10px] font-bold text-[#6e5847] truncate">
+                          <div className="font-mono text-[10px] font-bold text-[#0ea5e9] truncate">
                             {hero ? hero.name : 'All Heroes (General)'} · {ability.slot}
                           </div>
-                          <h3 className="font-display text-base font-extrabold leading-tight text-[#2a1f18]">
+                          <h3 className="font-display text-base font-extrabold leading-tight text-[#0f1722]">
                             {ability.name}
                           </h3>
                         </div>
@@ -648,7 +652,7 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
 
                     <SkillBadgeRow ability={ability} />
 
-                    <p className="text-xs font-medium leading-snug text-[#4d3c30]">
+                    <p className="text-xs font-medium leading-snug text-[#4b5c6e]">
                       {ability.description}
                     </p>
                   </div>
@@ -662,13 +666,13 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
               {catalog.statuses.map((status) => (
                 <div
                   key={status.id}
-                  className="paper-shadow-sm flex flex-col justify-between gap-2.5 rounded-[5px] border-2 border-[#2a1f18] bg-[#fbf4e4] p-3.5"
+                  className="tac-shadow-sm flex flex-col justify-between gap-2.5 rounded-[4px] border border-[#c5d1de] bg-white p-3.5"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border-2 border-[#2a1f18]"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border border-[#0f1722]"
                           style={{
                             backgroundColor: status.bg,
                             color: status.color,
@@ -677,34 +681,34 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                           <StatusIcon icon={status.icon} className="h-5 w-5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[9px] font-extrabold tracking-widest uppercase text-[#7d6550]">
+                          <div className="font-mono text-[9px] font-extrabold tracking-widest uppercase text-[#0ea5e9]">
                             STATUS EFFECT
                           </div>
-                          <h3 className="font-display text-lg font-extrabold leading-tight text-[#2a1f18]">
+                          <h3 className="font-display text-lg font-extrabold leading-tight text-[#0f1722]">
                             {status.name}
                           </h3>
                         </div>
                       </div>
-                      <span className="shrink-0 border border-[#2a1f18] bg-[#f3ead5] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#4a392d] tabular-nums">
+                      <span className="shrink-0 rounded-[2px] bg-[#0f1722] px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#f4b942] tabular-nums">
                         Max {status.maxStacks}
                       </span>
                     </div>
 
-                    <p className="mt-2.5 text-xs font-medium leading-relaxed text-[#4d3c30]">
+                    <p className="mt-2.5 text-xs font-medium leading-relaxed text-[#4b5c6e]">
                       {status.description}
                     </p>
                   </div>
 
-                  <div className="space-y-1 border-t border-dashed border-[#c2ae8c] pt-2 text-[11px]">
+                  <div className="space-y-1 border-t border-[#e6ecf2] pt-2 text-[11px]">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#6e5847]">Trigger</span>
-                      <span className="font-extrabold text-[#2a1f18] text-right">
+                      <span className="font-bold text-[#4b5c6e]">Trigger</span>
+                      <span className="font-extrabold text-[#0f1722] text-right">
                         {status.triggerLabel}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-[#6e5847]">Decay</span>
-                      <span className="font-extrabold text-[#2a1f18] text-right">
+                      <span className="font-bold text-[#4b5c6e]">Decay</span>
+                      <span className="font-extrabold text-[#0f1722] text-right">
                         {status.decayLabel}
                       </span>
                     </div>
@@ -719,13 +723,13 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
               {catalog.elements.map((entry) => (
                 <div
                   key={entry.element}
-                  className="paper-shadow-sm flex flex-col justify-between gap-2.5 rounded-[5px] border-2 border-[#2a1f18] bg-[#fbf4e4] p-3.5"
+                  className="tac-shadow-sm flex flex-col justify-between gap-2.5 rounded-[4px] border border-[#c5d1de] bg-white p-3.5"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border-2 border-[#2a1f18]"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[5px] border border-[#0f1722]"
                           style={{
                             backgroundColor: entry.bg,
                             color: entry.color,
@@ -734,16 +738,16 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                           <ElementIcon element={entry.element} className="h-5 w-5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[9px] font-extrabold tracking-widest uppercase text-[#7d6550]">
+                          <div className="font-mono text-[9px] font-extrabold tracking-widest uppercase text-[#0ea5e9]">
                             ELEMENT
                           </div>
-                          <h3 className="font-display text-lg font-extrabold leading-tight text-[#2a1f18]">
+                          <h3 className="font-display text-lg font-extrabold leading-tight text-[#0f1722]">
                             {entry.label}
                           </h3>
                         </div>
                       </div>
                       <span
-                        className="inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[10px] font-extrabold"
+                        className="inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 font-mono text-[10px] font-extrabold"
                         style={{
                           backgroundColor: entry.pairedStatus.bg,
                           color: entry.pairedStatus.color,
@@ -758,12 +762,12 @@ export const CompendiumModal: React.FC<CompendiumModalProps> = ({
                       </span>
                     </div>
 
-                    <p className="mt-2.5 text-xs font-medium leading-relaxed text-[#4d3c30]">
+                    <p className="mt-2.5 text-xs font-medium leading-relaxed text-[#4b5c6e]">
                       {entry.pairedStatus.description}
                     </p>
                   </div>
 
-                  <div className="border-t border-dashed border-[#c2ae8c] pt-2 text-[11px] font-bold text-[#6e5847]">
+                  <div className="border-t border-[#e6ecf2] pt-2 text-[11px] font-bold text-[#4b5c6e]">
                     {entry.areaNote}
                   </div>
                 </div>

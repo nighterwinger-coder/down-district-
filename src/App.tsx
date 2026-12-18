@@ -1742,9 +1742,9 @@ export default function App() {
               setIsPaused((prev) => !prev);
             }}
             aria-label={isPaused ? 'Resume game' : 'Pause game'}
-            className="paper-shadow-sm flex h-9 w-9 items-center justify-center rounded-[4px] border-2 border-[#2a1f18] bg-[#f3e9d4]/95 text-[#2a1f18] hover:bg-[#faf1de] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+            className="tac-panel-dark flex h-9 w-9 items-center justify-center rounded-[4px] border border-[#38bdf8]/35 text-[#f4f7fa] hover:border-[#f4b942] hover:text-[#f4b942] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
           >
-            <Pause className="h-4 w-4 fill-[#2a1f18]" />
+            <Pause className="h-4 w-4 fill-current" />
           </button>
         )}
 
@@ -1752,7 +1752,7 @@ export default function App() {
           type="button"
           onClick={toggleMute}
           aria-label={muted ? 'Unmute sound effects' : 'Mute sound effects'}
-          className="paper-shadow-sm flex h-9 w-9 items-center justify-center rounded-[4px] border-2 border-[#2a1f18] bg-[#f3e9d4]/95 text-[#2a1f18] hover:bg-[#faf1de] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]"
+          className="tac-panel-dark flex h-9 w-9 items-center justify-center rounded-[4px] border border-[#38bdf8]/35 text-[#f4f7fa] hover:border-[#f4b942] hover:text-[#f4b942] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38bdf8]"
         >
           {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </button>

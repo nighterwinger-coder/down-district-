@@ -82,33 +82,42 @@ export const EventScreen: React.FC<EventScreenProps> = ({
   return (
     <div className="flex h-full w-full flex-col items-center justify-start sm:justify-center gap-3 sm:gap-5 px-3 pt-12 pb-6 sm:px-6 sm:py-6 overflow-y-auto">
       {/* Top Status Strip */}
-      <div className="paper-shadow-md flex items-center gap-3 sm:gap-5 border-[3px] border-[#2a1f18] bg-[#f3e9d4] px-4 py-1.5 font-mono text-xs sm:text-sm font-bold tabular-nums">
-        <span className="inline-flex items-center gap-1 text-[#8f2d24]">
-          <Heart className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-[#c94e42]" />
+      <div className="tac-panel-dark flex items-center gap-3 sm:gap-5 rounded-[4px] border border-[#263547] px-4 py-1.5 font-mono text-xs sm:text-sm font-bold tabular-nums">
+        <span className="inline-flex items-center gap-1 text-[#f87171]">
+          <Heart className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-[#dc3545] text-[#dc3545]" />
           {hp}/{maxHp}
         </span>
-        <span className="inline-flex items-center gap-1 text-[#8a601b]">
-          <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-[#e5b95c]" />
+        <span className="inline-flex items-center gap-1 text-[#f4b942]">
+          <Coins className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           {gold}g
         </span>
-        <span className="text-[#594638]">Stickers: {stickerCount}</span>
+        <span className="text-[#38bdf8]">Stickers: {stickerCount}</span>
       </div>
 
-      {/* Main Decision Card */}
-      <div className="paper-grain paper-shadow-lg flex w-full max-w-[760px] flex-col gap-4 rounded-[6px] border-[3px] border-[#2a1f18] bg-[#f4ebd6] p-4 sm:p-6">
-        <div className="flex items-start gap-3 sm:gap-4 border-b border-dashed border-[#a69274] pb-4">
-          <div className="paper-shadow-sm flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-full border-[3px] border-[#2a1f18] bg-[#e8b85c] text-[#2a1f18]">
+      {/* Main Decision Dossier */}
+      <div className="tac-panel-light relative flex w-full max-w-[760px] flex-col gap-4 rounded-[5px] p-4 sm:p-6 text-[#0f1722]">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 h-4 w-4 border-t-2 border-l-2 border-[#0ea5e9]"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 right-0 h-4 w-4 border-b-2 border-r-2 border-[#f4b942]"
+        />
+
+        <div className="flex items-start gap-3 sm:gap-4 border-b border-[#c5d1de] pb-4">
+          <div className="tac-shadow-sm flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-[5px] border border-[#38bdf8]/50 bg-[#0f1722] text-[#f4b942]">
             <EventArtIcon icon={eventDef.icon} className="h-6 w-6 sm:h-7 sm:w-7" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold tracking-widest text-[#8c3d19]">
+            <div className="inline-flex items-center gap-1.5 font-mono text-[10px] sm:text-[11px] font-extrabold tracking-widest text-[#0ea5e9]">
               <HelpCircle className="h-3.5 w-3.5" />
               <span>STREET EVENT</span>
             </div>
-            <h1 className="font-display text-xl sm:text-2xl font-extrabold leading-tight text-[#2a1f18]">
+            <h1 className="font-display text-xl sm:text-2xl font-extrabold leading-tight text-[#0f1722]">
               {eventDef.title}
             </h1>
-            <p className="mt-1.5 text-xs sm:text-sm font-medium leading-relaxed text-[#4a3b2e]">
+            <p className="mt-1.5 text-xs sm:text-sm font-medium leading-relaxed text-[#4b5c6e]">
               {eventDef.prompt}
             </p>
           </div>
@@ -117,22 +126,22 @@ export const EventScreen: React.FC<EventScreenProps> = ({
         {isResolved ? (
           <div className="flex flex-col items-center gap-4 py-2 text-center">
             {chosenChoice && (
-              <div className="text-xs font-extrabold uppercase tracking-wider text-[#6e5a47]">
+              <div className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#0ea5e9]">
                 Chose: {chosenChoice.label}
               </div>
             )}
-            <p className="max-w-[540px] text-sm sm:text-base font-medium leading-relaxed text-[#2a1f18]">
+            <p className="max-w-[540px] text-sm sm:text-base font-medium leading-relaxed text-[#0f1722]">
               {snapshot.resultText ?? chosenChoice?.resultText ?? 'The moment passes.'}
             </p>
             {snapshot.resultSummary && (
-              <div className="paper-shadow-sm border-2 border-[#2a1f18] bg-[#fbf4e4] px-4 py-2 font-mono text-xs sm:text-sm font-extrabold text-[#3b2d22]">
+              <div className="rounded-[4px] border border-[#263547] bg-[#0f1722] px-4 py-2 font-mono text-xs sm:text-sm font-extrabold text-[#f4b942]">
                 {snapshot.resultSummary}
               </div>
             )}
             <button
               type="button"
               onClick={onContinue}
-              className="cutout-btn mt-1 inline-flex min-h-[48px] items-center justify-center gap-2 border-[3px] border-[#2a1f18] bg-[#f4cb58] px-7 py-2.5 font-display text-base sm:text-lg font-extrabold text-[#2a1f18] cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fff4d4]"
+              className="tac-btn mt-1 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[4px] border border-[#0f1722] bg-[#f4b942] hover:bg-[#f7c85c] px-7 py-2.5 font-display text-base sm:text-lg font-extrabold text-[#0f1722] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ea5e9]"
             >
               <span>Return to District Map</span>
               <ArrowRight className="h-5 w-5 shrink-0" />
@@ -165,33 +174,33 @@ export const EventScreen: React.FC<EventScreenProps> = ({
                       onChoose(choice.id);
                     }
                   }}
-                  className={`flex min-h-[64px] w-full flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-[5px] border-[2.5px] p-3.5 text-left transition-all ${
+                  className={`flex min-h-[64px] w-full flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-[4px] border p-3.5 text-left transition-all ${
                     affordable
-                      ? 'paper-shadow-sm border-[#2a1f18] bg-[#fbf4e4] hover:bg-[#fff9ea] hover:-translate-y-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#f4cb58]'
-                      : 'border-[#9e8d74] bg-[#e5dcc8] opacity-60 cursor-not-allowed'
+                      ? 'tac-btn border-[#c5d1de] bg-white hover:border-[#0ea5e9] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0ea5e9]'
+                      : 'border-[#c5d1de] bg-[#e6ecf2] opacity-55 cursor-not-allowed'
                   }`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-display text-base font-extrabold text-[#2a1f18]">
+                      <span className="font-display text-base font-extrabold text-[#0f1722]">
                         {choice.label}
                       </span>
                       {reason && (
-                        <span className="rounded-[3px] border border-[#8f2d24] bg-[#f7d8d2] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#8f2d24]">
+                        <span className="rounded-[3px] border border-[#dc3545]/40 bg-[#fee2e2] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#b91c1c]">
                           {reason}
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs font-medium text-[#594638]">
+                    <p className="mt-0.5 text-xs font-medium text-[#4b5c6e]">
                       {choice.description}
                     </p>
                     {choice.reward?.gainSkill && offeredSkill && (
-                      <div className="mt-2 rounded-[4px] border border-[#7b9ab0] bg-[#e9f0f5] p-2 space-y-1">
-                        <div className="font-display text-xs font-extrabold text-[#2a1f18]">
+                      <div className="mt-2 rounded-[4px] border border-[#0ea5e9]/45 bg-[#eef7fc] p-2 space-y-1">
+                        <div className="font-display text-xs font-extrabold text-[#0f1722]">
                           Teaches: {offeredSkill.name}
                         </div>
                         <SkillBadgeRow ability={offeredSkill} />
-                        <div className="text-[11px] font-medium text-[#3d4f5c]">
+                        <div className="text-[11px] font-medium text-[#4b5c6e]">
                           {offeredSkill.description}
                         </div>
                       </div>
@@ -203,13 +212,13 @@ export const EventScreen: React.FC<EventScreenProps> = ({
                     <span
                       className={`rounded-[3px] border px-2 py-1 whitespace-nowrap ${
                         hasCost
-                          ? 'border-[#b0503b] bg-[#f8dbd2] text-[#8c2c1b]'
-                          : 'border-[#a89a82] bg-[#ece3cf] text-[#594638]'
+                          ? 'border-[#dc3545]/45 bg-[#fef2f2] text-[#b91c1c]'
+                          : 'border-[#c5d1de] bg-[#f4f7fa] text-[#4b5c6e]'
                       }`}
                     >
                       Cost: {costLabel}
                     </span>
-                    <span className="rounded-[3px] border border-[#496b50] bg-[#dce8da] px-2 py-1 text-[#294d30] whitespace-nowrap">
+                    <span className="rounded-[3px] border border-[#10b981]/50 bg-[#ecfdf5] px-2 py-1 text-[#047857] whitespace-nowrap">
                       Get: {rewardLabel}
                     </span>
                   </div>
